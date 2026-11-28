@@ -1863,6 +1863,14 @@
         ]
     },
     {
+        "keys": ["F"],
+        "command": "gs_branches_diff_branch_from_merge_base",
+        "context": [
+            { "key": "setting.command_mode", "operator": "equal", "operand": false },
+            { "key": "setting.git_savvy.branch_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
         "keys": ["H"],
         "command": "gs_branches_diff_commit_history",
         "context": [

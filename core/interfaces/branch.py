@@ -1,55 +1,58 @@
 from __future__ import annotations
-from contextlib import contextmanager
+
 import datetime
-from functools import partial
-from itertools import groupby
 import os
 import re
+from contextlib import contextmanager
+from functools import partial
+from itertools import groupby
 
 import sublime
 from sublime_plugin import WindowCommand
 
+from GitSavvy.core.fns import chain, filter_, pairwise
+from GitSavvy.core.runtime import enqueue_on_worker, on_new_thread, on_worker
+from GitSavvy.core.utils import flash, is_younger_than
+
 from ...common import ui, util
-from ..commands import GsNavigate
+from ..commands import GsNavigate, multi_selector
 from ..commands.log import LogMixin
-from ..commands import multi_selector
 from ..git_command import GitCommand
 from ..ui__busy_spinner import busy_indicator
-from ..ui_mixins.quick_panel import show_remote_panel, show_branch_panel
 from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..ui_mixins.quick_panel import show_branch_panel, show_remote_panel
 from ..utils import open_folder_in_new_window
-from GitSavvy.core.fns import chain, filter_, pairwise
-from GitSavvy.core.utils import flash, is_younger_than
-from GitSavvy.core.runtime import enqueue_on_worker, on_new_thread, on_worker
-
 
 __all__ = (
-    "gs_show_branch",
     "gs_branches_checkout",
+    "gs_branches_configure_tracking",
     "gs_branches_create_new",
     "gs_branches_create_new_worktree",
     "gs_branches_delete",
-    "gs_branches_rename",
-    "gs_branches_configure_tracking",
-    "gs_branches_push_selected",
-    "gs_branches_push_all",
-    "gs_branches_merge_selected",
-    "gs_branches_fetch_and_merge",
     "gs_branches_diff_branch",
+    "gs_branches_diff_branch_from_merge_base",
     "gs_branches_diff_commit_history",
-    "gs_branches_refresh",
-    "gs_branches_toggle_remotes",
-    "gs_branches_fetch",
     "gs_branches_edit_branch_description",
-    "gs_branches_navigate_branch",
-    "gs_branches_navigate_to_active_branch",
+    "gs_branches_fetch",
+    "gs_branches_fetch_and_merge",
     "gs_branches_log",
     "gs_branches_log_graph",
+    "gs_branches_merge_selected",
+    "gs_branches_navigate_branch",
+    "gs_branches_navigate_to_active_branch",
+    "gs_branches_push_all",
+    "gs_branches_push_selected",
+    "gs_branches_refresh",
+    "gs_branches_rename",
+    "gs_branches_toggle_remotes",
     "gs_branches_unset_upstream",
+    "gs_show_branch",
 )
 
 
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple, TypedDict, NamedTuple
+from collections.abc import Iterable
+from typing import NamedTuple, TypedDict
+
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
 from ..git_mixins.worktrees import Worktree
@@ -58,11 +61,11 @@ from ..git_mixins.worktrees import Worktree
 class BranchViewState(TypedDict, total=False):
     git_root: str
     long_status: str
-    branches: List[Branch]
-    descriptions: Dict[str, str]
-    remotes: Dict[str, str]
-    recent_commits: List[Commit]
-    worktrees: List[Worktree]
+    branches: list[Branch]
+    descriptions: dict[str, str]
+    remotes: dict[str, str]
+    recent_commits: list[Commit]
+    worktrees: list[Worktree]
     sort_by_recent: bool
     group_by_distance_to_head: bool
     show_remotes: bool
@@ -124,8 +127,8 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
       [t] configure tracking                        [u] unset upstream on selected branch
 
       [f] open diff                                 [l] show log in a quick panel
-      [H] compare commit history                    [g] show branch graph
-      [E] edit branch description
+      [F] open diff from merge base                 [g] show branch graph
+      [H] compare commit history                    [E] edit branch description
 
       [space] to select multiple items
       [ctrl-space] to clear selection
@@ -154,7 +157,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
     def title(self):
         # type: () -> str
-        return "BRANCHES: {}".format(os.path.basename(self.repo_path))
+        return f"BRANCHES: {os.path.basename(self.repo_path)}"
 
     def refresh_view_state(self):
         # type: () -> None
@@ -310,19 +313,13 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             return self._render_branch_list(None, local_branches, descriptions)
 
     def _render_detached_head(self, worktree: DetachedBranch) -> str:
-        return "  ▸ {hash} (DETACHED)".format(
-            hash=self.get_short_hash(worktree.commit_hash),
-        )
+        return f"  ▸ {self.get_short_hash(worktree.commit_hash)} (DETACHED)"
 
-    def _render_worktree_branches(self, branches: List[BranchWithWorktree | DetachedBranch]) -> str:
+    def _render_worktree_branches(self, branches: list[BranchWithWorktree | DetachedBranch]) -> str:
         return "\n{}\n".format(" " * 60).join(
-            "   <{hash}> {name}\n"
-            "      \\ checked out at: {path}"
-            .format(
-                hash=self.get_short_hash(branch.commit_hash),
-                name=branch.canonical_name,
-                path=self.nice_path(branch.worktree_path)
-            )
+            f"   <{self.get_short_hash(branch.commit_hash)}> {branch.canonical_name}\n"
+            f"      \\ checked out at: {self.nice_path(branch.worktree_path)}"
+
             for branch in branches
         )
 
@@ -342,14 +339,14 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             # to just "1 year ago".
             return re.sub(r", \d+ months? ago", " ago", d)
 
-        def mangle_date(branch: Branch, previous: Optional[Branch]):
+        def mangle_date(branch: Branch, previous: Branch | None):
             date = get_date(branch)
             if human_dates and previous and get_date(previous) == date:
                 return ""
             return date
 
         remote_name_length = len(remote_name + "/") if remote_name else 0
-        paired_with_previous: Iterable[Tuple[Optional[Branch], Branch]] = \
+        paired_with_previous: Iterable[tuple[Branch | None, Branch]] = \
             pairwise(chain([None], branches))  # type: ignore[list-item]
         return "\n".join(
             "  {indicator} {hash} {name_with_extras}{description}".format(
@@ -362,13 +359,13 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
                         (
                             "({branch}{status})".format(
                                 branch=branch.upstream.canonical_name,
-                                status=", {}".format(branch.upstream.status) if branch.upstream.status else ""
+                                status=f", {branch.upstream.status}" if branch.upstream.status else ""
                             ) if branch.upstream else ""
                         ),
                     ))),
                 ))),
                 description=(
-                    " - {}".format(descriptions[branch.canonical_name].rstrip())
+                    f" - {descriptions[branch.canonical_name].rstrip()}"
                     if descriptions.get(branch.canonical_name)
                     else ""
                 ),
@@ -450,7 +447,7 @@ class BranchInterfaceCommand(ui.InterfaceCommand):
                     )
             raise ValueError(
                 "View inconsistent with repository. "
-                "No branch data found for '{}'".format(canonical_name)
+                f"No branch data found for '{canonical_name}'"
             )
 
         LOCAL_BRANCH_NAMES_SELECTOR = (
@@ -661,7 +658,7 @@ class gs_branches_create_new_worktree(CommandForSingleItem):
         normalized_worktree_path = worktree_path.replace("\\", "/")
         displayed_path = self.nice_path(normalized_worktree_path)
         r = self.view.find(displayed_path, 0, flags=sublime.FindFlags.LITERAL)
-        previous_line = self.view.line((self.view.line(r).a - 1))
+        previous_line = self.view.line(self.view.line(r).a - 1)
         for r, scope in extract_tokens_with_scopes(self.view, previous_line):
             if "constant.other.git-savvy.branches.branch.sha1" in scope:
                 self.view.sel().clear()
@@ -826,7 +823,7 @@ class gs_branches_push_all(BranchInterfaceCommand):
 
     @on_worker
     def on_remote_selection(self, remote):
-        self.window.status_message("Pushing all branches to `{}`...".format(remote))
+        self.window.status_message(f"Pushing all branches to `{remote}`...")
         self.git("push", remote, "--all")
         self.window.status_message("Push successful.")
         util.view.refresh_gitsavvy(self.view)
@@ -843,7 +840,7 @@ class gs_branches_merge_selected(BranchInterfaceCommand):
         self.action([branch.canonical_name for branch in branches])
 
     @on_new_thread  # <- A merge could halt to edit the commit message
-    def action(self, branches: List[str]):
+    def action(self, branches: list[str]):
         try:
             self.merge(branches)
             self.window.status_message("Merge complete.")
@@ -862,7 +859,7 @@ class gs_branches_fetch_and_merge(BranchInterfaceCommand):
         self.action(branches)
 
     @on_new_thread  # <- A merge could halt to edit the commit message
-    def action(self, branches: List[Branch]):
+    def action(self, branches: list[Branch]):
         for branch in branches:
             if branch.is_remote:
                 self.fetch(branch.remote, branch.name)
@@ -881,7 +878,7 @@ class gs_branches_fetch_and_merge(BranchInterfaceCommand):
             util.view.refresh_gitsavvy(self.view)
 
 
-def active_branch_name(interface: BranchInterface) -> Optional[str]:
+def active_branch_name(interface: BranchInterface) -> str | None:
     try:
         return next(b for b in interface.state.get("branches", []) if b.active).name
     except StopIteration:
@@ -913,6 +910,23 @@ class gs_branches_diff_branch(BranchInterfaceCommand):
         self.window.run_command("gs_diff", {
             "base_commit": base_commit,
             "target_commit": target_commit,
+            "disable_stage": True,
+        })
+
+
+class gs_branches_diff_branch_from_merge_base(CommandForSingleBranch):
+
+    """
+    Show a diff of the working dir against the merge base of the selected
+    branch and HEAD, so that commits merged into the selected branch since
+    branching off are left out.
+    """
+
+    def run(self, edit):
+        # type: (object) -> None
+        merge_base = self.git("merge-base", self.selected_branch.canonical_name, "HEAD").strip()
+        self.window.run_command("gs_diff", {
+            "base_commit": merge_base,
             "disable_stage": True,
         })
 
@@ -991,12 +1005,12 @@ class gs_branches_edit_branch_description(CommandForSingleBranch):
 
         current_description = self.git(
             "config",
-            "branch.{}.description".format(self.selected_branch.name),
+            f"branch.{self.selected_branch.name}.description",
             throw_on_error=False
         ).strip(" \n")
 
         show_single_line_input_panel(
-            "Enter new description (for {}):".format(self.selected_branch.name),
+            f"Enter new description (for {self.selected_branch.name}):",
             current_description,
             partial(self.on_entered_description, self.selected_branch.name)
         )
@@ -1005,7 +1019,7 @@ class gs_branches_edit_branch_description(CommandForSingleBranch):
         self.git(
             "config",
             "--unset" if not new_description else None,
-            "branch.{}.description".format(branch_name),
+            f"branch.{branch_name}.description",
             new_description.strip("\n")
         )
         util.view.refresh_gitsavvy(self.view)
