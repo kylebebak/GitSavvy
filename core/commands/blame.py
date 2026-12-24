@@ -102,7 +102,8 @@ class gs_blame(BlameMixin):
             lineno = self.find_matching_lineno(
                 original_view.settings().get("git_savvy.commit_hash"),
                 self._commit_hash,
-                self.find_lineno())
+                self.find_lineno(),
+                self._file_path)
 
             for key in [
                 "git_savvy.blame_view.ignore_whitespace",
@@ -113,7 +114,8 @@ class gs_blame(BlameMixin):
 
         else:
             if self._commit_hash:
-                lineno = self.find_matching_lineno(None, self._commit_hash, coords[0] + 1)
+                lineno = self.find_matching_lineno(
+                    None, self._commit_hash, coords[0] + 1, self._file_path)
             else:
                 lineno = coords[0] + 1
             settings.set("git_savvy.blame_view.ignore_whitespace", False)
@@ -416,7 +418,7 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
 
         assert self.file_path
         if position == "older":
-            neighbor_hash = self.previous_commit(commit_hash, self.file_path, follow)
+            neighbor_hash = self.previous_commit_of_file(commit_hash, self.file_path, follow)
             if not neighbor_hash:
                 self.window.status_message("Already on the oldest revision.")
                 return

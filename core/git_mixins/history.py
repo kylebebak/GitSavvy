@@ -12,6 +12,10 @@ from ...common import util
 from ..exceptions import GitSavvyError
 
 
+# The hash of git's empty tree.  Diff against it to show a file as all new.
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
 class LogEntry(NamedTuple):
     short_hash: str
     long_hash: str
@@ -282,6 +286,11 @@ class HistoryMixin(mixin_base):
         if not file_path:
             file_path = self.file_path
 
+        if target_commit and not base_commit:
+            # `git diff -R` can't compare a blob with a working tree file,
+            # which we need if the file was renamed.  Diff forward instead.
+            return self.reverse_find_matching_lineno(target_commit, None, line, file_path)
+
         diff = self.no_context_diff(base_commit, target_commit, file_path)
         return self.adjust_line_according_to_diff(diff, line)
 
@@ -302,17 +311,36 @@ class HistoryMixin(mixin_base):
     @cached(not_if={"base_commit": is_dynamic_ref, "target_commit": is_dynamic_ref})
     def no_context_diff(self, base_commit, target_commit, file_path=None):
         # type: (Optional[str], Optional[str], Optional[str]) -> str
-        cmd = [
-            "diff",
-            "--no-color",
-            "-U0",
-            base_commit or "-R",
-            target_commit,
-        ]
-        if file_path:
-            cmd += ["--", file_path]
+        cmd = ["diff", "--no-color", "-U0"]
+        if base_commit and file_path:
+            cmd += self.diff_args_following_renames(base_commit, target_commit, file_path)
+        else:
+            cmd += [base_commit or "-R", target_commit]
+            if file_path:
+                cmd += ["--", file_path]
 
         return self.git(*cmd)
+
+    def diff_args_following_renames(self, base_commit, target_commit, file_path):
+        # type: (str, Optional[str], str) -> List[Optional[str]]
+        # `file_path` must be the HEAD-side name.  A pathspec only matches
+        # that one name, so if the file was named differently at either
+        # commit, compare the blobs directly.
+        base_name = self.file_path_at(file_path, base_commit)
+        target_name = self.file_path_at(file_path, target_commit)
+        if base_name == target_name == file_path:
+            return [base_commit, target_commit, "--", file_path]
+
+        head_name = self.get_rel_path(file_path)
+        base_name = self.get_rel_path(base_name)
+        target_name = self.get_rel_path(target_name)
+        if base_name == target_name == head_name:
+            return [base_commit, target_commit, "--", file_path]
+
+        base = "{}:{}".format(base_commit, base_name)
+        if target_commit:
+            return [base, "{}:{}".format(target_commit, target_name)]
+        return [base, "--", file_path]
 
     def adjust_line_according_to_diff(self, diff, line):
         # type: (str, int) -> int
@@ -413,6 +441,22 @@ class HistoryMixin(mixin_base):
             self._log_commits_linewise(current_commit, file_path, follow, limit=2),
             None
         )
+
+    def previous_commit_of_file(self, current_commit, file_path, follow):
+        # type: (Optional[str], str, bool) -> Optional[str]
+        """
+        Return the commit before `current_commit` that touched the file, or
+        `None` on the initial revision.  `file_path` is the HEAD-side name.
+        """
+        if not current_commit:
+            return self.previous_commit(current_commit, file_path, follow)
+
+        # `--follow` needs the file's name *at* `current_commit` (the range
+        # tip); the HEAD-side name may not exist there yet.
+        name = self.filename_at_commit(file_path, current_commit) if follow else file_path
+        previous = self.previous_commit(current_commit, name, follow)
+        # On the initial revision `previous_commit` returns the commit itself.
+        return None if previous == self.get_short_hash(current_commit) else previous
 
     @cached(not_if={"current_commit": is_dynamic_ref})
     def recent_commit(self, current_commit, file_path=None, follow=False):

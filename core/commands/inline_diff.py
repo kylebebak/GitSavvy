@@ -9,6 +9,7 @@ from . import diff
 from . import show_file_at_commit
 from .navigate import GsNavigate
 from ..git_command import GitCommand
+from ..git_mixins.history import EMPTY_TREE
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..runtime import enqueue_on_ui, enqueue_on_worker
 from ..utils import flash, focus_view
@@ -249,7 +250,8 @@ class gs_inline_diff(WindowCommand, GitCommand):
         repo_path = settings.get("git_savvy.repo_path")
         file_path = settings.get("git_savvy.file_path")
         target_commit = settings.get("git_savvy.show_file_at_commit_view.commit")
-        base_commit = self.previous_commit(target_commit, file_path)
+        base_commit = self.previous_commit_of_file(
+            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename")))
         self.window.run_command("gs_inline_diff_open", {
             "repo_path": repo_path,
             "file_path": file_path,
@@ -281,7 +283,8 @@ class gs_inline_diff(WindowCommand, GitCommand):
         file_path = os.path.normpath(os.path.join(repo_path, jump_position.filename))
         syntax_file = util.file.guess_syntax_for_file(self.window, file_path)
         target_commit = self.get_short_hash(jump_position.commit_hash)
-        base_commit = self.previous_commit(target_commit, file_path)
+        base_commit = self.previous_commit_of_file(
+            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename")))
         cur_pos = Position(
             jump_position.line - 1,
             jump_position.col - 1,
@@ -388,20 +391,22 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         base_commit = settings.get("git_savvy.inline_diff_view.base_commit")
         target_commit = settings.get("git_savvy.inline_diff_view.target_commit")
         ignore_eol_ws = self.savvy_settings.get("inline_diff_ignore_eol_whitespaces", True)
-        if target_commit and not base_commit:
-            target_commit = "{}^".format(target_commit)
 
         if raw_diff is None:
+            if base_commit:
+                revisions = self.diff_args_following_renames(base_commit, target_commit, file_path)
+            elif target_commit:
+                # The initial revision of the file: everything is new.
+                revisions = [EMPTY_TREE, target_commit, "--", self.file_path_at(file_path, target_commit)]
+            else:
+                revisions = ["--", file_path]
             raw_diff_output = self.git(
                 "diff",
                 "--no-color",
                 "-U0",
                 "--ignore-space-at-eol" if ignore_eol_ws else None,
                 "--cached" if in_cached_mode else None,
-                base_commit,
-                target_commit,
-                "--",
-                file_path,
+                *revisions,
                 decode=False
             )
             encodings = self.get_encoding_candidates()
@@ -442,7 +447,8 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             # we're coming from is thus the empty "".
             original_content = ""
         else:
-            original_content = self.get_file_content_at_commit(file_path, base_commit)
+            original_content = self.get_file_content_at_commit(
+                self.file_path_at(file_path, base_commit), base_commit)
         inline_diff_contents, hunks = self.get_inline_diff_contents(original_content, diff)
 
         _title = INLINE_DIFF_CACHED_TITLE if in_cached_mode else INLINE_DIFF_TITLE

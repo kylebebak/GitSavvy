@@ -146,14 +146,10 @@ class _gs_show_file_at_commit_refresh_mixin(GsTextCommand):
         views_with_reference_document.add(self.view)
 
     def previous_file_version(self, current_commit: str, file_path: str) -> str:
-        # `file_path` is the canonical HEAD-side name. With `log_follow_rename`
-        # on, we must walk renames using the file's name *at* `current_commit`
-        # (because `--follow` needs an existing pathspec at the range tip), and
-        # then read the previous version using the name at the previous commit.
-        follow = bool(file_path and self.savvy_settings.get("log_follow_rename"))
-        name_at_current = self.file_path_at(file_path, current_commit)
-        previous_commit = self.previous_commit(current_commit, name_at_current, follow=follow)
-        if previous_commit and previous_commit != current_commit:
+        # `file_path` is the canonical HEAD-side name.
+        follow = bool(self.savvy_settings.get("log_follow_rename"))
+        previous_commit = self.previous_commit_of_file(current_commit, file_path, follow)
+        if previous_commit:
             name_at_previous = self.file_path_at(file_path, previous_commit)
             return self.get_file_content_at_commit(name_at_previous or file_path, previous_commit)
         else:
@@ -333,11 +329,11 @@ def get_previous_commit(
     if previous := recall_previous_commit_for(view, commit_hash):
         return previous
 
-    follow = bool(file_path and cmd.savvy_settings.get("log_follow_rename"))
-    # `--follow` needs the file's name *at* `commit_hash` (the range tip);
-    # the HEAD-side name may not exist there yet.
-    name_at_commit = cmd.file_path_at(file_path, commit_hash)
-    previous = cmd.previous_commit(commit_hash, name_at_commit, follow=follow)
+    if file_path:
+        follow = bool(cmd.savvy_settings.get("log_follow_rename"))
+        previous = cmd.previous_commit_of_file(commit_hash, file_path, follow)
+    else:
+        previous = cmd.previous_commit(commit_hash)
     # `previous_commit` returns `commit_hash` itself when there's no actual
     # older commit (e.g., at the file's initial revision). Don't cache that
     # self-referential entry, because it would later make `n` a NOOP.
