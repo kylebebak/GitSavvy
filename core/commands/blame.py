@@ -199,7 +199,7 @@ class gs_blame_refresh(BlameMixin):
 
         content = self.get_content(
             file_path,
-            ignore_whitespace=settings.get("git_savvy.ignore_whitespace", False),
+            ignore_whitespace=settings.get("git_savvy.blame_view.ignore_whitespace", False),
             detect_options=self._detect_move_or_copy_dict[within_what],
             commit_hash=commit_hash
         )
