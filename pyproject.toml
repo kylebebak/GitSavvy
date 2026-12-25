@@ -30,7 +30,8 @@ ignore = [
 "stubs/*" = ["E501"]
 
 [tool.ty.environment]
-python-version = "3.8"
+# Current Sublime Text builds run this plugin on 3.14, not on 3.8.
+python-version = "3.14"
 # ".." is Sublime's `Packages` folder, for `from GitSavvy.core import ...`
 extra-paths = ["stubs", ".."]
 

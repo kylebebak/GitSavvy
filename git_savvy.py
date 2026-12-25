@@ -58,9 +58,9 @@ def reload_codecs():
     try:
         import codecs
         import encodings
-        import imp
-        imp.reload(encodings)
-        imp.reload(codecs)
+        import importlib
+        importlib.reload(encodings)
+        importlib.reload(codecs)
         codecs.getencoder(fallback_encoding)
     except (ImportError, LookupError):
         sublime.error_message(
