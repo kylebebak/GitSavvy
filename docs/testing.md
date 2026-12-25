@@ -6,8 +6,9 @@ locally, you should install UnitTesting via Package Control.
 
 ## Run the test specs locally
 
-First you need to [clone](https://github.com/timbrel/GitSavvy#less-simple) GitSavvy repo from source.
-Open the directory `GitSavvy` and simply run the command `UnitTesting: Test Current Project`
+Open a file of this package and run `UnitTesting: Test Current Package` or `UnitTesting: Test Current File`.
+
+The [pre-push hook](../README.md#development) also runs all tests.
 
 ## Some details about DeferrableTestCase
 

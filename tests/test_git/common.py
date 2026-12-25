@@ -49,7 +49,7 @@ class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
         yield from super().setUpClass()
         assert tidy_path(cls._temp_dir) == tidy_path(sublime.active_window().folders()[0])
         assert tidy_path(cls._temp_dir) == tidy_path(cls.window.folders()[0])
-        subprocess.check_call(["git", "init"], cwd=cls._temp_dir, startupinfo=startupinfo)
+        subprocess.check_call(["git", "init", "-b", "master"], cwd=cls._temp_dir, startupinfo=startupinfo)
         if cls.initialize:
             cls.add_readme()
 

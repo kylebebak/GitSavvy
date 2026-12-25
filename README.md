@@ -41,6 +41,23 @@ Package Control installs upstream GitSavvy, not this fork.  To install the fork:
 **Note:** This fork needs a Sublime Text build that ships with Python 3.14.
 
 
+## Development
+
+A pre-push hook runs every check: ruff for linting and formatting, ty for types, and the tests.  There is no CI.
+
+1. Install [ruff](https://docs.astral.sh/ruff/) and [ty](https://docs.astral.sh/ty/), and make sure `subl` is on your `PATH`.
+2. Install the `UnitTesting` package with Package Control.
+3. From the root of the repository, link the hook:
+
+   ```
+   ln -s ../../hooks/pre-push .git/hooks/pre-push
+   ```
+
+The tests run inside Sublime Text, so it must be open when you push.  The hook checks the files on disk, including uncommitted changes.
+
+To run the checks without pushing, run `hooks/pre-push`.  To push without them, use `git push --no-verify`.
+
+
 ## TLDR; aka Quick Start
 
 When you first install GitSavvy, you may not notice any immediate changes to your Sublime Text interface. Except that you may see the checked out branch name and dirty status displayed in the status bar.  (You can change this in the settings if you want to.)  It's important to note that GitSavvy actually adds a lot of commands to Sublime's Command Palette, which can be accessed by pressing `ctrl+shift+p` on Windows or `cmd+shift+p` on macOS.  These commands are typically prefixed with `git: `, while all GitHub features are prefixed with `github: `.

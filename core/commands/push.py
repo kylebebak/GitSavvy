@@ -5,7 +5,7 @@ from functools import partial
 import sublime
 
 from GitSavvy.core.base_commands import GsWindowCommand
-from GitSavvy.core.runtime import enqueue_on_worker, run_on_new_thread
+from GitSavvy.core.runtime import run_on_new_thread
 
 from ...common import util
 from ..ui__quick_panel import noop, show_actions_panel
@@ -61,6 +61,9 @@ class PushMixin(GsWindowCommand):
     ) -> None:
         """
         Perform `git push remote branch`.
+
+        Run this on a new thread.  A pre-push hook can take long, and it may
+        need the worker thread itself, for example to run our tests.
         """
         if self.savvy_settings.get("confirm_force_push", True):
             if force:
@@ -104,7 +107,7 @@ class gs_push(PushMixin):
         if upstream:
             remote, remote_branch = upstream.remote, upstream.branch
             kont = partial(
-                enqueue_on_worker,
+                run_on_new_thread,
                 self.do_push,
                 remote,
                 local_branch.name,
@@ -212,7 +215,7 @@ class gs_push_to_branch_name(PushMixin):
             run_on_new_thread(self.git, "config", "--local", "gitsavvy.pushdefault", remote)
             self.update_store({"last_remote_used_for_push": remote})
 
-        enqueue_on_worker(
+        run_on_new_thread(
             self.do_push,
             remote,
             local_branch_name,
@@ -232,4 +235,4 @@ class gs_push_to_branch(PushMixin):
 
     def run(self, local_branch_name: str, remote_branch: str) -> None:
         remote, branch_name = remote_branch.split("/", 1)
-        enqueue_on_worker(self.do_push, remote, local_branch_name, remote_branch=branch_name)
+        run_on_new_thread(self.do_push, remote, local_branch_name, remote_branch=branch_name)
