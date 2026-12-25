@@ -7,18 +7,35 @@ GitSavvy is a powerful and mature plugin for Sublime Text that brings most of Gi
 
 Some users stick to Sublime Text because of GitSavvy.
 
+This is a permanent fork of [timbrel/GitSavvy](https://github.com/timbrel/GitSavvy).  See [why it exists](#why-this-is-a-permanent-fork) and [what it changes in the inline diff view](#inline-diff-view).
+
+
+## Why this is a permanent fork
+
+This fork split off in April 2026, just before upstream release 2.58.0.  It doesn't merge from upstream, and there is no plan to start.
+
+- **Focus.**  GitSavvy is a great tool for viewing, staging, committing and navigating history from inside the editor.  Upstream has since grown in other directions, such as [GitHub CI status](https://github.com/timbrel/GitSavvy/releases/tag/2.62.0) and [worktree management](https://github.com/timbrel/GitSavvy/releases/tag/2.61.0).  Those are better handled by other tools.
+- **Pace.**  Upstream added about 700 commits between April and December 2026.  That is too much to review, and merging it unreviewed isn't an option for a tool that stages and discards your work.
+- **Small, deliberate changes.**  This fork fixes bugs and improves the views it already has.  New features need a good reason.
+
+The tradeoff is that upstream fixes don't arrive automatically.  A fix that matters here gets ported or rewritten by hand.
+
+If you want the newest features, use [upstream](https://github.com/timbrel/GitSavvy).  All credit for GitSavvy goes to its authors and contributors.
+
 
 ## Installation
 
-### Simple
+Package Control installs upstream GitSavvy, not this fork.  To install the fork:
 
 1. Install the [Sublime Text Package Control](https://packagecontrol.io/) plugin if you don't have it already.
-2. Open the command palette and start typing `Package Control: Install Package`.
-3. Enter `GitSavvy`.
+2. If you have upstream GitSavvy installed, remove it.
+3. Clone this repository into your Packages folder (`Preferences: Browse Packages`).  The folder must be named `GitSavvy`:
 
-### Less simple
+   ```
+   git clone https://github.com/kylebebak/GitSavvy.git GitSavvy
+   ```
 
-If you want more control over what you pull down, or if you'd like to submit changes to GitSavvy (👈👌), you should clone the repository directly in the Packages folder and restart the editor.  You still have to run `Package Control: Satisfy Dependencies` after that!
+4. Run `Package Control: Satisfy Dependencies` from the command palette, then restart Sublime Text.
 
 
 **Note:** GitSavvy requires Git versions at or greater than 2.18.0.  However, it is highly recommended to use a more recent version of Git, as some advanced rebasing features in GitSavvy require at least version 2.38.0. Upgrading to the latest version of Git will ensure that you can take full advantage of all the features and improvements available in GitSavvy.
@@ -214,6 +231,47 @@ yet, as usual.)
 That's pretty crazy, right?  All views are connected, and you can really navigate around the
 history.
 
+
+## Inline Diff View
+
+The inline diff view (`git: diff current file inline`) shows a whole file with its changes in place.  Most of the work in this fork went into it.
+
+**Added in this fork**
+
+- **Syntax highlighting on changed lines.**  Added and removed lines keep their syntax colors, on a green or red background.  Changed characters get a stronger shade.  Previously all changed text was drawn in one color.
+- **Colors that work on dark and light backgrounds.**  The red and green are mixed into the background of your color scheme.  To change them, set `added` and `removed` under `colors` > `inline_diff` in the GitSavvy settings.
+- **Gutter markers.**  Green and red bars mark added and removed lines.  A blue dot marks added lines that are already staged.
+- **Staged and unstaged counts.**  The status bar shows both, for example "File has 1 staged and 2 unstaged hunks".
+- **No LSP diagnostics.**  The view mixes old and new code, so linting it only produces noise.
+
+**Fixed in this fork**
+
+- Going to the previous or next commit works across file renames.  Previously it failed with a `git show` error.  This needs `"log_follow_rename": true`, which is off by default.
+- The first version of a file shows its actual content.  Previously it showed the current file, or failed on the first commit of the repository.
+
+**Keys**
+
+| Key | Action |
+|---|---|
+| `.` / `,` | Go to the next / previous change |
+| `h` / `l` | Stage the hunk / line, or unstage it in the staged view |
+| `H` / `L` | Discard the hunk / line in the working tree |
+| `tab` | Switch between unstaged and staged changes |
+| `n` / `p` | Go to the next / previous commit of the file |
+| `a` / `b` | Fold the added / removed lines, to see the file before / after |
+| `o` | Open the file at the cursor |
+| `?` | Show all keys |
+
+Staging and discarding only work on uncommitted changes, not when viewing older commits.
+
+To open the view with a shortcut, add these to your key bindings.  The second one opens the staged changes directly:
+
+```
+  { "keys": ["ctrl+shift+,"], "command": "gs_inline_diff" },
+  { "keys": ["ctrl+alt+shift+,"], "command": "gs_inline_diff", "args": { "cached": true } },
+```
+
+See [the docs](docs/staging.md#git-diff-current-file-inline) for more.
 
 ## Git Diff View
 GitSavvy provides a `git diff` view that allows users to stage, unstage, and reset (discard) files, hunks, or individual lines.
