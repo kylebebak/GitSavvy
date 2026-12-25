@@ -20,7 +20,6 @@ __all__ = (
 
 
 class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
-
     """
     Display a panel of GitHub issues to either:
 
@@ -36,12 +35,10 @@ class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
         if not default_repo:
             first_cursor = self.view.sel()[0].begin()
             text_before_cursor = self.view.substr(sublime.Region(0, first_cursor))
-            match = re.search(
-                r"([a-zA-Z\-_0-9\.]+)/([a-zA-Z\-_0-9\.]+)#$", text_before_cursor)
+            match = re.search(r"([a-zA-Z\-_0-9\.]+)/([a-zA-Z\-_0-9\.]+)#$", text_before_cursor)
             if not match:
                 raise RuntimeError(
-                    "could not extract remote repository path. "
-                    "regex inconsistent with key binding context constraint. "
+                    "could not extract remote repository path. regex inconsistent with key binding context constraint. "
                 )
             nondefault_repo = match.groups()
         else:
@@ -54,13 +51,7 @@ class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
 
         if nondefault_repo:
             owner, repo_name = nondefault_repo
-            remote = github.GitHubRepo(
-                url="",
-                fqdn=remote.fqdn,
-                owner=owner,
-                repo=repo_name,
-                token=remote.token
-            )
+            remote = github.GitHubRepo(url="", fqdn=remote.fqdn, owner=owner, repo=repo_name, token=remote.token)
 
         issues = github.get_issues(remote)
         pp = show_paginated_panel(
@@ -68,7 +59,7 @@ class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
             self.on_done,
             format_item=self.format_item,
             limit=self.savvy_settings.get("github_per_page_max", 100),
-            status_message="Getting issues..."
+            status_message="Getting issues...",
         )
         if pp.is_empty():
             self.window.status_message("No issues found.")
@@ -80,11 +71,10 @@ class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
                 "{issue_type} created by {user}, {time_stamp}.".format(
                     issue_type="Pull request" if "pull_request" in issue else "Issue",
                     user=issue["user"]["login"],
-                    time_stamp=util.dates.fuzzy(issue["created_at"],
-                                                date_format="%Y-%m-%dT%H:%M:%SZ")
-                )
+                    time_stamp=util.dates.fuzzy(issue["created_at"], date_format="%Y-%m-%dT%H:%M:%SZ"),
+                ),
             ],
-            issue
+            issue,
         )
 
     def on_done(self, issue):
@@ -95,7 +85,6 @@ class gs_github_show_issues(git_mixins.GithubRemotesMixin, GsTextCommand):
 
 
 class gs_github_show_contributors(git_mixins.GithubRemotesMixin, GsTextCommand):
-
     """
     Query github for a list of people that have contributed to the GitHub project
     setup as a remote for the current Git project, and display that list the the
@@ -113,7 +102,7 @@ class gs_github_show_contributors(git_mixins.GithubRemotesMixin, GsTextCommand):
             self.on_done,
             format_item=self.format_item,
             limit=self.savvy_settings.get("github_per_page_max", 100),
-            status_message="Getting contributors..."
+            status_message="Getting contributors...",
         )
         if pp.is_empty():
             self.window.status_message("No contributors found.")

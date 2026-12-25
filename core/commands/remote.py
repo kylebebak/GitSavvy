@@ -29,9 +29,8 @@ class gs_remote_add(GsWindowCommand):
         else:
             clip_content = sublime.get_clipboard(256).strip()
             show_single_line_input_panel(
-                "Remote URL",
-                init.parse_url_from_clipboard(clip_content),
-                self.on_enter_remote)
+                "Remote URL", init.parse_url_from_clipboard(clip_content), self.on_enter_remote
+            )
 
     def on_enter_remote(self, input_url):
         self.url = input_url
@@ -53,8 +52,7 @@ class gs_remote_add(GsWindowCommand):
             self.update_store({"last_remote_used_for_push": remote_name})
 
         if self.savvy_settings.get("fetch_new_remotes", True) or sublime.ok_cancel_dialog(
-            "Your remote was added successfully.  "
-            "Would you like to fetch from this remote?"
+            "Your remote was added successfully.  Would you like to fetch from this remote?"
         ):
             self.window.run_command("gs_fetch", {"remote": remote_name})
 

@@ -13,7 +13,6 @@ __all__ = (
 
 
 class gs_cherry_pick(gs_log_by_branch):
-
     def log(self, **kwargs):
         kwargs["cherry"] = True
         kwargs["start_end"] = ("", kwargs["branch"])
@@ -26,9 +25,7 @@ class gs_cherry_pick(gs_log_by_branch):
             self.git("cherry-pick", *commit_hashes)
             label = ", ".join(commit_hashes)
             s = "" if len(commit_hashes) == 1 else "s"
-            self.window.status_message(
-                f"Commit{s} {label} cherry-picked successfully."
-            )
+            self.window.status_message(f"Commit{s} {label} cherry-picked successfully.")
         finally:
             util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 

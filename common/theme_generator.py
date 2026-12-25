@@ -3,6 +3,7 @@ Given the resource path to a Sublime theme file, generate a new
 theme and allow the consumer to augment this theme and apply it
 to a view.
 """
+
 from __future__ import annotations
 
 import os
@@ -55,14 +56,21 @@ class ThemeGenerator:
             return cls([])
 
         if color_scheme == "auto":
+
             def generator_for_key(name: str) -> AbstractThemeGenerator | None:
                 color_scheme = settings.get(name)
                 return generator_for_scheme(color_scheme, name) if color_scheme else None
 
-            return cls(list(filter_((
-                generator_for_key("light_color_scheme"),
-                generator_for_key("dark_color_scheme"),
-            ))))
+            return cls(
+                list(
+                    filter_(
+                        (
+                            generator_for_key("light_color_scheme"),
+                            generator_for_key("dark_color_scheme"),
+                        )
+                    )
+                )
+            )
 
         return cls([generator_for_scheme(color_scheme, "color_scheme")])
 
@@ -94,7 +102,8 @@ class AbstractThemeGenerator:
         except OSError:
             # then use sublime.find_resources
             paths = [
-                path for path in sublime.find_resources(original_color_scheme)
+                path
+                for path in sublime.find_resources(original_color_scheme)
                 # These only hold additional rules.  See `inline_diff_colors.py`.
                 if not path.startswith("Packages/User/GitSavvy/")
             ]
@@ -193,7 +202,7 @@ class JSONThemeGenerator(AbstractThemeGenerator):
 
     def _add_scoped_style(self, name, scope, **kwargs):
         new_rule = OrderedDict([("name", name), ("scope", scope)])
-        for (k, v) in kwargs.items():
+        for k, v in kwargs.items():
             new_rule[k] = v
         self.dict["rules"].insert(0, new_rule)
 
@@ -203,15 +212,12 @@ class JSONThemeGenerator(AbstractThemeGenerator):
 
 
 def try_apply_theme(view: sublime.View, setting_name: str, theme_path: str, tries: int = 0) -> None:
-    """ Safely apply new theme as color_scheme. """
+    """Safely apply new theme as color_scheme."""
     try:
         sublime.load_resource(theme_path)
     except Exception:
         if tries >= 8:
-            print(
-                f'GitSavvy: The theme {theme_path} is not ready to load. Maybe restart to get colored '
-                'highlights.'
-            )
+            print(f"GitSavvy: The theme {theme_path} is not ready to load. Maybe restart to get colored highlights.")
             return
 
         delay = (pow(2, tries) - 1) * 10

@@ -62,11 +62,11 @@ def print_cwd_change(cwd: str, left_space: int) -> None:
     global last_working_dir
     if cwd != last_working_dir:
         last_working_dir = cwd
-        print('\n', ' ' * left_space, f'  [{cwd}]')
+        print("\n", " " * left_space, f"  [{cwd}]")
 
 
 def pretty_git_command(args: Sequence[str | None]) -> str:
-    return ' '.join(['git'] + list(map(_quote, filter_(args))))
+    return " ".join(["git"] + list(map(_quote, filter_(args))))
 
 
 def _quote(arg: str) -> str:
@@ -79,46 +79,37 @@ def log_git(
     stdin: str | bytes | None,
     stdout: str | bytes | None,
     stderr: str | bytes | None,
-    seconds: float
+    seconds: float,
 ) -> None:
-    """ Add git command details to debug log """
+    """Add git command details to debug log"""
     global enabled
     if enabled:
         pre_info = f"({threading.current_thread().name[0]}) [{seconds * 1000:3.0f}ms]"
         print_cwd_change(cwd, left_space=len(pre_info))
-        print(f' {pre_info} $ {pretty_git_command(command)}')
+        print(f" {pre_info} $ {pretty_git_command(command)}")
 
-    message = make_log_message(
-        'git', command=command, stdin=stdin, stdout=stdout, stderr=stderr,
-        seconds=seconds
-    )
-    for field in ['stdin', 'stdout', 'stderr']:
+    message = make_log_message("git", command=command, stdin=stdin, stdout=stdout, stderr=stderr, seconds=seconds)
+    for field in ["stdin", "stdout", "stderr"]:
         if isinstance(locals()[field], bytes):  # decode standard I/O bytes
             message[field] = try_to_decode(locals()[field], field)
     add_to_log(message)
 
 
 def log_process(command, cwd, env, startupinfo):
-    """ Add Popen call details to debug log """
-    message = make_log_message(
-        'subprocess.Popen', command=command, cwd=cwd, env=env,
-        startupinfo=startupinfo
-    )
+    """Add Popen call details to debug log"""
+    message = make_log_message("subprocess.Popen", command=command, cwd=cwd, env=env, startupinfo=startupinfo)
     add_to_log(message)
 
 
 def try_to_decode(message, name):
     try:
-        return message.decode(),
+        return (message.decode(),)
     except UnicodeDecodeError:
         return ENCODING_NOT_UTF8.format(name)
 
 
 def log_error(err):
-    add_to_log({
-        "type": "error",
-        "error": repr(err)
-    })
+    add_to_log({"type": "error", "error": repr(err)})
 
 
 class StackMeter:

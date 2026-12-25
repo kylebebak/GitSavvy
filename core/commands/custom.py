@@ -9,30 +9,25 @@ from ..runtime import enqueue_on_worker
 from ..ui_mixins.input_panel import show_single_line_input_panel
 from ..view import replace_view_content
 
-__all__ = (
-    "gs_custom",
-)
+__all__ = ("gs_custom",)
 
 
 class gs_custom(WindowCommand, GitCommand):
-
     """
     Run the specified custom command asynchronously.
     """
 
     def run(self, **kwargs):
-        args = kwargs.get('args')
+        args = kwargs.get("args")
         if not args:
             sublime.error_message("Custom command must provide args.")
             return
 
         # prompt for custom command argument
-        if '{PROMPT_ARG}' in args:
+        if "{PROMPT_ARG}" in args:
             prompt_msg = kwargs.pop("prompt_msg", "Command argument: ")
             return show_single_line_input_panel(
-                prompt_msg,
-                "",
-                lambda arg: self.run_impl(custom_argument=arg, **kwargs)
+                prompt_msg, "", lambda arg: self.run_impl(custom_argument=arg, **kwargs)
             )
 
         self.run_impl(**kwargs)

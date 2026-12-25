@@ -4,7 +4,6 @@ from GitSavvy.core.git_command import mixin_base
 
 
 class StageUnstageMixin(mixin_base):
-
     def stage_file(self, *fpath: str, force: bool = True) -> None:
         """
         Given an absolute path or path relative to the repo's root, stage
@@ -15,13 +14,7 @@ class StageUnstageMixin(mixin_base):
         if not fpath:
             return
 
-        self.git(
-            "add",
-            "-f" if force else None,
-            "--all",
-            "--",
-            *fpath
-        )
+        self.git("add", "-f" if force else None, "--all", "--", *fpath)
 
     def unstage_file(self, *fpath: str) -> None:
         """

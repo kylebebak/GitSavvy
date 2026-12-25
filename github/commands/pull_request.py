@@ -28,7 +28,6 @@ from GitSavvy.core.git_mixins.branches import Upstream
 
 
 class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
-
     """
     Display pull requests on the base repo.  When a pull request is selected,
     allow the user to 1) checkout the PR as detached HEAD, 2) checkout the PR as
@@ -46,12 +45,16 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
         self.base_remote_url = self.remotes[self.base_remote_name]
         self.base_remote = repository = github.parse_remote(self.base_remote_url)
 
-        query_ = " ".join(filter_((
-            f"repo:{repository.owner}/{repository.repo}" if "repo:" not in query else None,
-            "type:pr" if "type:" not in query else None,
-            "state:open" if "state:" not in query else None,
-            query.strip()
-        )))
+        query_ = " ".join(
+            filter_(
+                (
+                    f"repo:{repository.owner}/{repository.repo}" if "repo:" not in query else None,
+                    "type:pr" if "type:" not in query else None,
+                    "state:open" if "state:" not in query else None,
+                    query.strip(),
+                )
+            )
+        )
         self.pull_requests = github.search_pull_requests(self.base_remote, query_)
 
         pp = show_paginated_panel(
@@ -59,7 +62,7 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
             self.on_select_pr,
             limit=self.savvy_settings.get("github_per_page_max", 100),
             format_item=self.format_item,
-            status_message="Getting pull requests..."
+            status_message="Getting pull requests...",
         )
         if pp.is_empty():
             self.window.status_message("No pull requests found.")
@@ -70,11 +73,10 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
                 "{number}: {title}".format(number=issue["number"], title=issue["title"]),
                 "Pull request created by {user}, {time_stamp}.".format(
                     user=issue["user"]["login"],
-                    time_stamp=util.dates.fuzzy(issue["created_at"],
-                                                date_format="%Y-%m-%dT%H:%M:%SZ")
-                )
+                    time_stamp=util.dates.fuzzy(issue["created_at"], date_format="%Y-%m-%dT%H:%M:%SZ"),
+                ),
             ],
-            issue
+            issue,
         )
 
     def on_select_pr(self, pr):
@@ -91,7 +93,7 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
                 "View diff.",
                 "Open in browser.",
             ],
-            self.on_select_action
+            self.on_select_action,
         )
 
     def on_select_action(self, idx):
@@ -118,13 +120,13 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
             show_single_line_input_panel(
                 "Enter branch name for PR {}:".format(self.pr["number"]),
                 branch_name,
-                lambda branch_name: self.create_branch_for_pr(branch_name, checkout=True)
+                lambda branch_name: self.create_branch_for_pr(branch_name, checkout=True),
             )
         elif idx == 2:
             show_single_line_input_panel(
                 "Enter branch name for PR {}:".format(self.pr["number"]),
                 branch_name,
-                lambda branch_name: self.create_branch_for_pr(branch_name, checkout=False)
+                lambda branch_name: self.create_branch_for_pr(branch_name, checkout=False),
             )
         elif idx == 3:
             self.view_diff_for_pr()
@@ -194,10 +196,14 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
     def view_diff_for_pr(self):
         response = interwebs.get_url(self.pr["diff_url"])
 
-        diff_view = util.view.create_scratch_view(self.window, "pr_diff", {
-            "title": "PR #{}".format(self.pr["number"]),
-            "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
-        })
+        diff_view = util.view.create_scratch_view(
+            self.window,
+            "pr_diff",
+            {
+                "title": "PR #{}".format(self.pr["number"]),
+                "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
+            },
+        )
         replace_view_content(diff_view, response.payload.decode("utf-8"))
 
     def open_pr_in_browser(self):
@@ -217,15 +223,12 @@ class gs_github_create_pull_request(GsWindowCommand, git_mixins.GithubRemotesMix
             return
 
         if not current_branch.upstream:
-            self.window.run_command("gs_github_push_and_create_pull_request", {
-                "local_branch_name": current_branch.name,
-                "set_upstream": True
-            })
+            self.window.run_command(
+                "gs_github_push_and_create_pull_request",
+                {"local_branch_name": current_branch.name, "set_upstream": True},
+            )
 
-        elif (
-            "ahead" in current_branch.upstream.status
-            or "behind" in current_branch.upstream.status
-        ):
+        elif "ahead" in current_branch.upstream.status or "behind" in current_branch.upstream.status:
             sublime.message_dialog(
                 f"Your current branch is different from '{current_branch.upstream.canonical_name}'.\n"
                 f"{current_branch.upstream.status}"
@@ -242,26 +245,19 @@ class gs_github_create_pull_request(GsWindowCommand, git_mixins.GithubRemotesMix
 
         config = self.read_gitsavvy_config()
         base_remote_name = self.get_integrated_remote_name(
-            remotes,
-            current_upstream=upstream,
-            configured_remote_name=config.get("ghremote")
+            remotes, current_upstream=upstream, configured_remote_name=config.get("ghremote")
         )
         base_remote_url = remotes[base_remote_name]
         base_remote = github.parse_remote(base_remote_url)
         base_branch = config.get("ghbranch")
 
-        start = (
-            f"{base_remote.owner}:{urllib.parse.quote_plus(base_branch)}..."
-            if base_branch
-            else ""
-        )
+        start = f"{base_remote.owner}:{urllib.parse.quote_plus(base_branch)}..." if base_branch else ""
         end = f"{owner}:{urllib.parse.quote_plus(upstream.branch)}"
         url = f"{base_remote.url}/compare/{start}{end}?expand=1"
         open_in_browser(url)
 
 
 class gs_github_push_and_create_pull_request(gs_push_to_branch_name):
-
     def do_push(self, *args, **kwargs):
         super().do_push(*args, **kwargs)
         self.window.run_command("gs_github_create_pull_request")

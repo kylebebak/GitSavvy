@@ -15,7 +15,6 @@ class Stash(NamedTuple):
 
 
 class StashMixin(mixin_base):
-
     @cache_in_store_as("stashes")
     def get_stashes(self) -> list[Stash]:
         """

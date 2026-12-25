@@ -7,13 +7,10 @@ from GitSavvy.core.ui__quick_panel import show_quick_panel
 from ...core.ui_mixins.quick_panel import show_paginated_panel
 from .. import git_mixins, github
 
-__all__ = (
-    "gs_github_add_fork_as_remote",
-)
+__all__ = ("gs_github_add_fork_as_remote",)
 
 
 class gs_github_add_fork_as_remote(git_mixins.GithubRemotesMixin, GsWindowCommand):
-
     """
     Get list of repos on GitHub associated with the active repo.  Display, and when
     selected, add selection as git remote.
@@ -41,7 +38,8 @@ class gs_github_add_fork_as_remote(git_mixins.GithubRemotesMixin, GsWindowComman
             self.on_select_fork,
             limit=self.savvy_settings.get("github_per_page_max", 100),
             format_item=lambda fork: (fork["full_name"], fork),
-            status_message="Getting forks...")
+            status_message="Getting forks...",
+        )
 
     def on_select_fork(self, fork):
         if not fork:

@@ -41,6 +41,7 @@ class TestDescribeGraphLine(DeferrableTestCase):
 
 class RealGit(HistoryMixin):
     """Run the mixin against an actual repository."""
+
     repo_path = ""
     savvy_settings = {"log_follow_rename": True}
 
@@ -48,9 +49,7 @@ class RealGit(HistoryMixin):
         self.repo_path = repo_path
 
     def git(self, *args, **kwargs):
-        return subprocess.check_output(
-            ["git"] + [arg for arg in args if arg], cwd=self.repo_path
-        ).decode()
+        return subprocess.check_output(["git"] + [arg for arg in args if arg], cwd=self.repo_path).decode()
 
     def git_streaming(self, *args, **kwargs):
         return iter(self.git(*args).splitlines(keepends=True))
@@ -90,8 +89,18 @@ class TestFollowRenames(DeferrableTestCase):
             f.write(content)
         self.test.git("add", "-A")
         self.test.git(
-            "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
-            "commit", "-q", "--no-verify", "-m", name)
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "--no-verify",
+            "-m",
+            name,
+        )
         self.commits.append(self.test.get_short_hash("HEAD"))
         self.contents.append(content)
 
@@ -108,21 +117,21 @@ class TestFollowRenames(DeferrableTestCase):
             name = self.test.file_path_at(self.path, commit)
             self.assertEqual(self.test.get_file_content_at_commit(name, commit), content)
 
-    @p.expand([
-        ("before the rename", 0, "+top"),
-        ("across the rename", 1, "+bottom"),
-        ("after the rename", 2, "+very top"),
-    ])
+    @p.expand(
+        [
+            ("before the rename", 0, "+top"),
+            ("across the rename", 1, "+bottom"),
+            ("after the rename", 2, "+very top"),
+        ]
+    )
     def test_diff_has_only_the_actual_change(self, _, idx, expected):
         diff = self.test.no_context_diff(self.commits[idx], self.commits[idx + 1], self.path)
         self.assertEqual(self.changes(diff), [expected])
 
     def test_initial_revision_is_all_new(self):
         initial = self.commits[0]
-        diff = self.test.git(
-            "diff", "-U0", EMPTY_TREE, initial, "--", self.test.file_path_at(self.path, initial))
-        self.assertEqual(
-            self.changes(diff), ["+" + line for line in self.contents[0].splitlines()])
+        diff = self.test.git("diff", "-U0", EMPTY_TREE, initial, "--", self.test.file_path_at(self.path, initial))
+        self.assertEqual(self.changes(diff), ["+" + line for line in self.contents[0].splitlines()])
 
     def test_map_lines_across_rename(self):
         first, last = self.commits[0], self.commits[-1]
@@ -133,6 +142,5 @@ class TestFollowRenames(DeferrableTestCase):
 
     def changes(self, diff):
         return [
-            line for line in diff.splitlines()
-            if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+            line for line in diff.splitlines() if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
         ]

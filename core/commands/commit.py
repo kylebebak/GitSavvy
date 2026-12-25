@@ -32,7 +32,6 @@ __all__ = (
 )
 
 
-
 from ..git_mixins.history import LogEntry
 
 COMMIT_HELP_TEXT_EXTRA = """##
@@ -56,18 +55,24 @@ HELP_WHEN_UNDOING_IS_POSSIBLE = """\
 ## [{key}+z]{space}     to undo
 """.format(key=util.super_key, space=" " * (5 - len(util.super_key)))
 
-COMMIT_HELP_TEXT_ALT = f"""\
+COMMIT_HELP_TEXT_ALT = (
+    f"""\
 ## To make a commit, type your commit message and close the window.
 ## To cancel the commit, delete the commit message and close the window.
 ## To sign off on the commit, press {util.super_key}-S.
-""" + COMMIT_HELP_TEXT_EXTRA
+"""
+    + COMMIT_HELP_TEXT_EXTRA
+)
 
 
-COMMIT_HELP_TEXT = f"""\
+COMMIT_HELP_TEXT = (
+    f"""\
 ## To make a commit, type your commit message and press {util.super_key}-ENTER.
 ## To cancel the commit, close the window. To sign off on the commit,
 ## press {util.super_key}-S.
-""" + COMMIT_HELP_TEXT_EXTRA
+"""
+    + COMMIT_HELP_TEXT_EXTRA
+)
 
 COMMIT_SIGN_TEXT = """
 
@@ -82,9 +87,7 @@ CONFIRM_ABORT = "Confirm to abort commit?"
 
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
-    return (
-        settings.get('git_savvy.repo_path'),
-    ) if settings.get('git_savvy.commit_view') else None
+    return (settings.get("git_savvy.repo_path"),) if settings.get("git_savvy.commit_view") else None
 
 
 def view_has_simple_cursor(view: sublime.View) -> bool:
@@ -92,7 +95,6 @@ def view_has_simple_cursor(view: sublime.View) -> bool:
 
 
 class gs_commit(WindowCommand, GitCommand):
-
     """
     Display a transient window to capture the user's desired commit message.
     If the user is amending the previous commit, pre-populate the commit
@@ -108,9 +110,7 @@ class gs_commit(WindowCommand, GitCommand):
         """
         repo_path = repo_path or self.repo_path
 
-        this_id = (
-            repo_path,
-        )
+        this_id = (repo_path,)
         for view in self.window.views():
             if compute_identifier_for_view(view) == this_id:
                 settings = view.settings()
@@ -179,7 +179,7 @@ class gs_commit(WindowCommand, GitCommand):
 
 def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
-    colors = settings.get('colors').get('commit')
+    colors = settings.get("colors").get("commit")
     if not colors:
         return
 
@@ -187,8 +187,8 @@ def augment_color_scheme(view: sublime.View) -> None:
     themeGenerator.add_scoped_style(
         "GitSavvy Multiselect Marker",
         multi_selector.MULTISELECT_SCOPE,
-        background=colors['multiselect_foreground'],
-        foreground=colors['multiselect_background'],
+        background=colors["multiselect_foreground"],
+        foreground=colors["multiselect_background"],
     )
     themeGenerator.apply_new_theme("commit_view", view)
 
@@ -196,11 +196,7 @@ def augment_color_scheme(view: sublime.View) -> None:
 def generate_help_text(view: sublime.View, with_patch_commands: bool = False) -> str:
     settings = view.settings()
     commit_on_close = settings.get("git_savvy.commit_on_close")
-    help_text = (
-        COMMIT_HELP_TEXT_ALT
-        if commit_on_close
-        else COMMIT_HELP_TEXT
-    )
+    help_text = COMMIT_HELP_TEXT_ALT if commit_on_close else COMMIT_HELP_TEXT
     if with_patch_commands:
         help_text += HELP_WHEN_PATCH_IS_VISIBLE
         help_text += HELP_WHEN_UNSTAGING_IS_POSSIBLE
@@ -222,15 +218,13 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
         view = self.view
         settings = view.settings()
         include_unstaged = settings.get("git_savvy.commit_view.include_unstaged")
-        automatically_switched_to_all = settings.get(
-            "git_savvy.commit_view.automatically_switched_to_all")
+        automatically_switched_to_all = settings.get("git_savvy.commit_view.automatically_switched_to_all")
         amend = settings.get("git_savvy.commit_view.amend")
         show_commit_diff = self.savvy_settings.get("show_commit_diff")
         # for backward compatibility, check also if show_commit_diff is True
         show_patch = show_commit_diff is True or show_commit_diff == "full"
-        show_stat = (
-            show_commit_diff == "stat"
-            or (show_commit_diff == "full" and self.savvy_settings.get("show_diffstat"))
+        show_stat = show_commit_diff == "stat" or (
+            show_commit_diff == "full" and self.savvy_settings.get("show_diffstat")
         )
 
         try:
@@ -240,10 +234,8 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
                 "--patch" if show_patch else None,
                 "--stat" if show_stat else None,
                 "--cached" if not include_unstaged else None,
-                "HEAD^" if amend
-                else "HEAD" if include_unstaged
-                else None,
-                decode=False
+                "HEAD^" if amend else "HEAD" if include_unstaged else None,
+                decode=False,
             )
         except GitSavvyError as e:
             if (amend or include_unstaged) and "ambiguous argument 'HEAD" in e.stderr:
@@ -254,7 +246,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
                     "--stat" if show_stat else None,
                     "--cached" if not include_unstaged else None,
                     self.the_empty_sha(),
-                    decode=False
+                    decode=False,
                 )
             else:
                 e.show_error_panel()
@@ -271,7 +263,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
             diff_text = self.strict_decode(raw_diff_text)
         except UnicodeDecodeError:
             diff_text = DECODE_ERROR_MESSAGE
-            diff_text += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"""
+            diff_text += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"
             diff_text += raw_diff_text.decode("utf-8", "replace")
 
         final_text = generate_help_text(view, with_patch_commands=show_patch and bool(diff_text))
@@ -351,7 +343,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
     def the_empty_sha(self) -> str:
         global THE_EMPTY_SHA
         if not THE_EMPTY_SHA:
-            THE_EMPTY_SHA = self.git('mktree', stdin='').strip()
+            THE_EMPTY_SHA = self.git("mktree", stdin="").strip()
         return THE_EMPTY_SHA
 
 
@@ -361,7 +353,7 @@ def extract_patch(commit_text: str) -> str:
     for idx, line in enumerate(lines):
         # With stats, we watch out for the separator line,
         if line in ("---\n", "---"):
-            return "".join(lines[idx + 1:])
+            return "".join(lines[idx + 1 :])
         # and if stats are disabled, the payload starts directly with the diff header.
         if line.startswith("diff --git "):
             return "".join(lines[idx:])
@@ -432,7 +424,7 @@ class GsPrepareCommitFocusEventListener(ViewEventListener):
             # Do not select the trailing space because that's where the
             # read-only section begins!  We want "select_all" followed by
             # "delete" to leave one line intact.
-            [sublime.Region(r.begin(), r.end() - 1)]
+            [sublime.Region(r.begin(), r.end() - 1)],
         )
         return "noop"
 
@@ -458,17 +450,17 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
     """
 
     def on_selection_modified(self, view: sublime.View):
-        if 'make_commit' not in view.settings().get('syntax', ''):
+        if "make_commit" not in view.settings().get("syntax", ""):
             return
 
-        if not self.savvy_settings.get('pedantic_commit'):
+        if not self.savvy_settings.get("pedantic_commit"):
             return
 
-        subject_line_limit = self.savvy_settings.get('pedantic_commit_first_line_length')
-        body_line_limit = self.savvy_settings.get('pedantic_commit_message_line_length')
-        warning_length = self.savvy_settings.get('pedantic_commit_warning_length')
+        subject_line_limit = self.savvy_settings.get("pedantic_commit_first_line_length")
+        body_line_limit = self.savvy_settings.get("pedantic_commit_message_line_length")
+        warning_length = self.savvy_settings.get("pedantic_commit_warning_length")
 
-        if self.savvy_settings.get('pedantic_commit_ruler'):
+        if self.savvy_settings.get("pedantic_commit_ruler"):
             rulers = self.find_rulers(view, subject_line_limit, body_line_limit)
             view.settings().set("rulers", rulers)
 
@@ -476,45 +468,40 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
             view, subject_line_limit, body_line_limit, warning_length
         )
         view.add_regions(
-            'make_commit_warning',
+            "make_commit_warning",
             warning_lines,
-            scope='invalid.deprecated.line-too-long.git-commit',
-            flags=sublime.RegionFlags.DRAW_NO_FILL | sublime.RegionFlags.NO_UNDO
+            scope="invalid.deprecated.line-too-long.git-commit",
+            flags=sublime.RegionFlags.DRAW_NO_FILL | sublime.RegionFlags.NO_UNDO,
         )
         view.add_regions(
-            'make_commit_illegal',
+            "make_commit_illegal",
             illegal_lines,
-            scope='invalid.deprecated.line-too-long.git-commit',
-            flags=sublime.RegionFlags.NO_UNDO
+            scope="invalid.deprecated.line-too-long.git-commit",
+            flags=sublime.RegionFlags.NO_UNDO,
         )
 
     def find_rulers(self, view: sublime.View, subject_line_limit: int, body_line_limit: int) -> list[int]:
         ruler_rules = (
             ("meta.commit.message.subject", subject_line_limit, 40),
-            ("meta.commit.message.body",    body_line_limit,     0),
+            ("meta.commit.message.body", body_line_limit, 0),
         )
         return [
             ruler
             for pt in flatten(map(tuple, view.sel()))
             for selector, ruler, min_line_length in ruler_rules
             if view.match_selector(pt, selector)
-            if (
-                min_line_length == 0
-                or len((view.substr(view.line(pt))).rstrip()) >= min_line_length
-            )
+            if (min_line_length == 0 or len((view.substr(view.line(pt))).rstrip()) >= min_line_length)
         ]
 
-    def find_too_long_lines(self,
-                            view: sublime.View,
-                            subject_line_limit: int,
-                            body_line_limit: int,
-                            warning_length: int) -> tuple[list[sublime.Region], list[sublime.Region]]:
+    def find_too_long_lines(
+        self, view: sublime.View, subject_line_limit: int, body_line_limit: int, warning_length: int
+    ) -> tuple[list[sublime.Region], list[sublime.Region]]:
         warning_lines = []
         illegal_lines = []
         row_rules = {
             0: (subject_line_limit, subject_line_limit + warning_length),
-            1: (0,                  0),
-            2: (body_line_limit,    body_line_limit + warning_length),
+            1: (0, 0),
+            2: (body_line_limit, body_line_limit + warning_length),
         }
 
         for line in flatten(map(view.lines, view.find_by_selector("meta.commit.message"))):
@@ -522,15 +509,9 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
             length = len(view.substr(line).rstrip())
             warn_threshold, error_threshold = row_rules[min(row, 2)]
             if length > warn_threshold:
-                warning_lines.append(sublime.Region(
-                    line.a + warn_threshold,
-                    min(line.a + error_threshold, line.b)
-                ))
+                warning_lines.append(sublime.Region(line.a + warn_threshold, min(line.a + error_threshold, line.b)))
             if length > error_threshold:
-                illegal_lines.append(sublime.Region(
-                    line.a + error_threshold,
-                    line.b
-                ))
+                illegal_lines.append(sublime.Region(line.a + error_threshold, line.b))
         return warning_lines, illegal_lines
 
 
@@ -559,7 +540,6 @@ def extract_commit_hash_from_output(commit_output):
 
 
 class gs_commit_view_do_commit(TextCommand, GitCommand):
-
     """
     Take the text of the current view (minus the help message text) and
     make a commit using the text for the commit message.
@@ -589,7 +569,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
                 "--amend" if settings.get("git_savvy.commit_view.amend") else None,
                 "-F",
                 "-",
-                stdin=commit_message
+                stdin=commit_message,
             )
         finally:
             settings.set("git_savvy.commit_view.is_commiting", False)
@@ -615,10 +595,13 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
                     base_commit = payload
                     new_commit_hash = extract_commit_hash_from_output(stdout)
                     if base_commit and new_commit_hash:
-                        self.view.run_command("gs_rebase_apply_fixup", {
-                            "base_commit": base_commit,
-                            "fixes": [[new_commit_hash, commit_subject]],
-                        })
+                        self.view.run_command(
+                            "gs_rebase_apply_fixup",
+                            {
+                                "base_commit": base_commit,
+                                "fixes": [[new_commit_hash, commit_subject]],
+                            },
+                        )
 
         # We want to refresh and maybe close open diff views.
         diff_views = mark_all_diff_views(window, self.repo_path)
@@ -631,10 +614,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
         # maybe close them, and only after that close this commit view all in one
         # synchronous task.
         handled = []
-        for v in takewhile(
-            lambda v: v in diff_views,
-            reversed(adjacent_views_on_the_left(self.view))
-        ):
+        for v in takewhile(lambda v: v in diff_views, reversed(adjacent_views_on_the_left(self.view))):
             handled.append(v)
             v.run_command("gs_diff_refresh", {"sync": True})
             # We can break the *sync* loop if refreshing did *not* close the view.
@@ -671,14 +651,10 @@ def mark_all_diff_views(window: sublime.Window, repo_path: str) -> list[sublime.
 
 def is_relevant_diff_view(view: sublime.View, repo_path: str) -> bool:
     settings = view.settings()
-    return (
-        settings.get("git_savvy.diff_view")
-        and settings.get("git_savvy.repo_path") == repo_path
-    )
+    return settings.get("git_savvy.diff_view") and settings.get("git_savvy.repo_path") == repo_path
 
 
 class gs_commit_view_sign(TextCommand, GitCommand):
-
     """
     Sign off on the commit with full name and email.
     """
@@ -692,12 +668,11 @@ class gs_commit_view_sign(TextCommand, GitCommand):
         new_commit_message = commit_message.rstrip() + sign_text + "\n"
 
         view_text = self.view.substr(sublime.Region(0, self.view.size()))
-        new_view_text = new_commit_message + view_text[len(commit_message):]
+        new_view_text = new_commit_message + view_text[len(commit_message) :]
         replace_view_content(self.view, new_view_text)
 
 
 class gs_commit_view_close(TextCommand, GitCommand):
-
     """
     Perform commit action on commit view close if `commit_on_close` setting
     is enabled.
@@ -735,17 +710,19 @@ class gs_commit_log_helper(TextCommand, LogHelperMixin):
                 view.sel().add(len(text))
 
         def preselected_commit(items: list[LogEntry]) -> int:
-            return next(chain(
-                head(idx for idx, item in enumerate(items) if item.summary == clean_subject),
-                head(
-                    idx for idx, item in enumerate(items)
-                    if (
-                        not item.summary.startswith("fixup! ")
-                        and not item.summary.startswith("squash! ")
+            return next(
+                chain(
+                    head(idx for idx, item in enumerate(items) if item.summary == clean_subject),
+                    head(
+                        idx
+                        for idx, item in enumerate(items)
+                        if (not item.summary.startswith("fixup! ") and not item.summary.startswith("squash! "))
                     )
-                ) if prefix else [],
-                [-1]
-            ))
+                    if prefix
+                    else [],
+                    [-1],
+                )
+            )
 
         self.show_log_panel(action, preselected_commit=preselected_commit)
 

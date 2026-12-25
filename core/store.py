@@ -42,6 +42,7 @@ if TYPE_CHECKING:
         recent_commits: list[Commit]
         descriptions: dict[str, str]
         default_graph_options: dict[str, str]
+
     RepoPath = str
     SubscriberKey = str
     Keys = AbstractSet[str]
@@ -66,11 +67,8 @@ def update_state(repo_path: RepoPath, partial_state: RepoStore) -> None:
 
 
 def notify_all(repo_path: RepoPath, updated_keys: Keys, current_state: RepoStore) -> None:
-    for (subscribed_repo_path, keys, fn) in subscribers.values():
-        if (
-            subscribed_repo_path in {repo_path, "*"}
-            and updated_keys & keys
-        ):
+    for subscribed_repo_path, keys, fn in subscribers.values():
+        if subscribed_repo_path in {repo_path, "*"} and updated_keys & keys:
             with eat_but_log_errors():
                 fn(repo_path, current_state)
 

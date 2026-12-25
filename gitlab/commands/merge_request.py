@@ -12,17 +12,13 @@ from ...core.ui_mixins.quick_panel import show_paginated_panel
 from ...core.view import replace_view_content
 from .. import git_mixins, gitlab
 
-__all__ = (
-    "gs_gitlab_merge_request",
-)
+__all__ = ("gs_gitlab_merge_request",)
 
 
-PUSH_PROMPT = ("You have not set an upstream for the active branch.  "
-               "Would you like to push to a remote?")
+PUSH_PROMPT = "You have not set an upstream for the active branch.  Would you like to push to a remote?"
 
 
 class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
-
     """
     Display open merge requests on the base repo.  When a merge request is selected,
     allow the user to 1) checkout the MR as detached HEAD, 2) checkout the MR as
@@ -33,30 +29,29 @@ class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
     def run(self):
         self.remote_url = self.get_integrated_remote_url()
         self.base_remote = gitlab.parse_remote(self.remote_url)
-        self.merge_requests = gitlab.get_merge_requests(self.base_remote, {}, {'state': "opened"})
+        self.merge_requests = gitlab.get_merge_requests(self.base_remote, {}, {"state": "opened"})
 
         pp = show_paginated_panel(
             self.merge_requests,
             self.on_select_mr,
             limit=self.savvy_settings.get("gitlab_per_page_max", 100),
             format_item=self.format_item,
-            status_message="Getting merge requests..."
+            status_message="Getting merge requests...",
         )
         if pp.is_empty():
             sublime.status_message("No merge requests found.")
 
     def format_item(self, mr):
-        """ Format option items for each merge request """
+        """Format option items for each merge request"""
         return (
             [
                 "{number}: {title}".format(number=mr["iid"], title=mr["title"]),
                 "Merge request created by {user}, {time_stamp}.".format(
                     user=mr["author"]["username"],
-                    time_stamp=util.dates.fuzzy(mr["created_at"],
-                                                date_format="%Y-%m-%dT%H:%M:%S.%fZ")
-                )
+                    time_stamp=util.dates.fuzzy(mr["created_at"], date_format="%Y-%m-%dT%H:%M:%S.%fZ"),
+                ),
             ],
-            mr
+            mr,
         )
 
     def on_select_mr(self, mr):
@@ -72,7 +67,7 @@ class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
                 "View diff.",
                 "Open in browser.",
             ],
-            self.on_select_action
+            self.on_select_action,
         )
 
     def on_select_action(self, idx):
@@ -84,13 +79,13 @@ class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
             show_single_line_input_panel(
                 "Enter branch name for MR {}:".format(self.mr["iid"]),
                 "{}/{}".format(self.mr["author"]["username"], self.mr["source_branch"]),
-                self.fetch_and_checkout_mr
+                self.fetch_and_checkout_mr,
             )
         elif idx == 1:
             show_single_line_input_panel(
                 "Enter branch name for MR {}:".format(self.mr["iid"]),
                 "{}/{}".format(self.mr["author"]["username"], self.mr["source_branch"]),
-                self.create_branch_for_mr
+                self.create_branch_for_mr,
             )
         elif idx == 2:
             self.view_diff_for_mr()
@@ -104,24 +99,22 @@ class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
 
     def create_branch_for_mr(self, branch_name):
         sublime.status_message("Fetching MR commit...")
-        merge_request_ref = 'merge-requests/{}/head:{}'.format(
-            self.mr['iid'], branch_name)
-        self.git(
-            "fetch",
-            self.remote_url,
-            merge_request_ref
-        )
+        merge_request_ref = "merge-requests/{}/head:{}".format(self.mr["iid"], branch_name)
+        self.git("fetch", self.remote_url, merge_request_ref)
 
     def view_diff_for_mr(self):
-        mr_changes = gitlab.get_merge_request_changes(
-            self.base_remote, {'mr_id': self.mr['iid']})
+        mr_changes = gitlab.get_merge_request_changes(self.base_remote, {"mr_id": self.mr["iid"]})
 
-        diff_view = util.view.create_scratch_view(self.window, "mr_diff", {
-            "title": "MR #{}".format(self.mr["iid"]),
-            "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
-        })
+        diff_view = util.view.create_scratch_view(
+            self.window,
+            "mr_diff",
+            {
+                "title": "MR #{}".format(self.mr["iid"]),
+                "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
+            },
+        )
 
-        diff_text = '\n'.join(change['diff'] for change in mr_changes['changes'])
+        diff_text = "\n".join(change["diff"] for change in mr_changes["changes"])
         replace_view_content(diff_view, diff_text)
 
     def open_mr_in_browser(self):

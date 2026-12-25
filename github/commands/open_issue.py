@@ -41,7 +41,7 @@ class gs_github_open_issue_at_cursor(TextCommand, git_mixins.GithubRemotesMixin,
                 flags=sublime.HIDE_ON_MOUSE_MOVE_AWAY,
                 location=point,
                 max_width=1000,
-                on_navigate=on_navigate
+                on_navigate=on_navigate,
             )
         else:
             open_in_browser(url)
@@ -52,23 +52,14 @@ class gs_github_open_issue_at_cursor(TextCommand, git_mixins.GithubRemotesMixin,
         base_remote_url = remotes[base_remote_name]
         base_remote = github.parse_remote(base_remote_url)
 
-        prefix, issue_nr = issue_str.split('#')
+        prefix, issue_nr = issue_str.split("#")
         url = f"{base_remote.url}/issues/{issue_nr}"
         if prefix:
-            return url.replace(
-                f"/{base_remote.owner}/{base_remote.repo}/",
-                f"/{prefix}/"
-            )
+            return url.replace(f"/{base_remote.owner}/{base_remote.repo}/", f"/{prefix}/")
         return url
 
 
 class gs_github_hover_on_issues_controller(EventListener):
     def on_hover(self, view: sublime.View, point: int, hover_zone: int) -> None:
-        if (
-            hover_zone == sublime.HOVER_TEXT
-            and view.match_selector(point, ISSUE_SCOPES)
-        ):
-            view.run_command("gs_github_open_issue_at_cursor", {
-                "point": point,
-                "open_popup": True
-            })
+        if hover_zone == sublime.HOVER_TEXT and view.match_selector(point, ISSUE_SCOPES):
+            view.run_command("gs_github_open_issue_at_cursor", {"point": point, "open_popup": True})

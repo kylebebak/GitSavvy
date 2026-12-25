@@ -25,32 +25,29 @@ class TagList(NamedTuple):
         return chain(*self)
 
 
-SEMVER_TEST = re.compile(r'\d+\.\d+\.?\d*')
+SEMVER_TEST = re.compile(r"\d+\.\d+\.?\d*")
 REMOTE_TAGOPT_RE = re.compile(r"^remote\.(?P<branch_name>.+?)\.tagopt (?P<options>.+)$")
 
 
 class TagsMixin(mixin_base):
-
     @cache_in_store_as("local_tags")
     def get_local_tags(self) -> TagList:
         stdout = self.git(
             "for-each-ref",
             "--sort=-creatordate",
             "--format={}".format(
-                "%00".join((
-                    "%(objectname)",
-                    "%(refname:short)",
-                    "%(creatordate:format:%e %b %Y)",
-                    "%(creatordate:relative)",
-                ))
+                "%00".join(
+                    (
+                        "%(objectname)",
+                        "%(refname:short)",
+                        "%(creatordate:format:%e %b %Y)",
+                        "%(creatordate:relative)",
+                    )
+                )
             ),
-            "refs/tags"
+            "refs/tags",
         )
-        entries = (
-            TagDetails(*line.split("\x00"))
-            for line in stdout.splitlines()
-            if line
-        )
+        entries = (TagDetails(*line.split("\x00")) for line in stdout.splitlines() if line)
         return self.handle_semver_tags(entries)
 
     def get_remote_tags(self, remote: str) -> TagList:
@@ -61,23 +58,16 @@ class TagsMixin(mixin_base):
             timeout=20.0,
         )
         porcelain_entries = stdout.splitlines()
-        entries = (
-            TagDetails(entry[:40], entry[51:], "", "")
-            for entry in reversed(porcelain_entries)
-            if entry
-        )
+        entries = (TagDetails(entry[:40], entry[51:], "", "") for entry in reversed(porcelain_entries) if entry)
         return self.handle_semver_tags(entries)
 
     @cache_in_store_as("remotes_with_no_tags_set")
     def get_remotes_for_which_to_skip_tags(self) -> set[str]:
         return {
             match.group("branch_name")
-            for line in self.git(
-                "config",
-                "--get-regex",
-                r"remote\..*\.tagOpt",
-                throw_on_error=False
-            ).strip("\n").splitlines()
+            for line in self.git("config", "--get-regex", r"remote\..*\.tagOpt", throw_on_error=False)
+            .strip("\n")
+            .splitlines()
             if (match := REMOTE_TAGOPT_RE.match(line))
             if "--no-tags" in match.group("options")
         }
@@ -103,9 +93,7 @@ class TagsMixin(mixin_base):
         if len(semver_entries):
             try:
                 semver_entries = sorted(
-                    semver_entries,
-                    key=lambda entry: parse_version(remove_suffix("^{}", entry.tag)),
-                    reverse=True
+                    semver_entries, key=lambda entry: parse_version(remove_suffix("^{}", entry.tag)), reverse=True
                 )
             except Exception:
                 # The error might me caused of having tags like 1.2.3.1 and 1.2.3.beta.
@@ -117,7 +105,7 @@ class TagsMixin(mixin_base):
                     key=lambda entry: parse_version(
                         SEMVER_TEST.search(entry.tag).group()  # ty: ignore[missing-union-attribute]
                     ),
-                    reverse=True
+                    reverse=True,
                 )
 
         return TagList(regular_entries, semver_entries)
@@ -128,12 +116,8 @@ def is_semver_tag(tag: str) -> bool:
 
 
 def parse_version(version_str: str) -> tuple[str | int, ...]:
-    return tuple(
-        int(part) if part.isdigit() else part
-        for part in re.split(r'[.-]', version_str)
-        if part
-    )
+    return tuple(int(part) if part.isdigit() else part for part in re.split(r"[.-]", version_str) if part)
 
 
 def remove_suffix(suffix: str, s: str) -> str:
-    return s[:-len(suffix)] if suffix and s.endswith(suffix) else s
+    return s[: -len(suffix)] if suffix and s.endswith(suffix) else s

@@ -65,7 +65,7 @@ def start_busy_indicator(
     start_after: float = 2.0,  # [seconds]
     timeout_after: float = 120.0,  # [seconds]
     cycle_time: int = 200,  # [milliseconds]
-    indicators: Sequence[str] = BusyIndicators.ROLLING
+    indicators: Sequence[str] = BusyIndicators.ROLLING,
 ) -> None:
     key = (view, status_key)
     is_running = key in running_busy_indicators
@@ -99,9 +99,6 @@ def _busy_indicator(view: sublime.View, status_key: str, start_time: float) -> N
         view.erase_status(status_key)
 
     if elapsed < config.timeout_after and view.is_valid():
-        sublime.set_timeout(
-            lambda: _busy_indicator(view, status_key, start_time),
-            config.cycle_time
-        )
+        sublime.set_timeout(lambda: _busy_indicator(view, status_key, start_time), config.cycle_time)
     else:
         stop_busy_indicator(view, status_key)

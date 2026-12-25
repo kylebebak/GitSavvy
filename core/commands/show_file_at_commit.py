@@ -32,7 +32,6 @@ __all__ = (
 )
 
 
-
 SHOW_COMMIT_TITLE = "FILE: {}, {}"
 views_with_reference_document: set[sublime.View] = set()
 
@@ -58,16 +57,24 @@ class RenewReferenceDocument(ViewEventListener):
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
-        settings.get('git_savvy.repo_path'),
-        settings.get('git_savvy.file_path'),
-        settings.get('git_savvy.show_file_at_commit_view.commit')
-    ) if settings.get('git_savvy.show_file_at_commit_view') else None
+        (
+            settings.get("git_savvy.repo_path"),
+            settings.get("git_savvy.file_path"),
+            settings.get("git_savvy.show_file_at_commit_view.commit"),
+        )
+        if settings.get("git_savvy.show_file_at_commit_view")
+        else None
+    )
 
 
 class gs_show_file_at_commit(GsWindowCommand):
-
-    def run(self, commit_hash: str | None = None, filepath: str | None = None,
-            position: Position | None = None, lang: str | None = None) -> None:
+    def run(
+        self,
+        commit_hash: str | None = None,
+        filepath: str | None = None,
+        position: Position | None = None,
+        lang: str | None = None,
+    ) -> None:
         fix_position = False
         if not filepath:
             view = self._current_view()
@@ -84,7 +91,7 @@ class gs_show_file_at_commit(GsWindowCommand):
                 fix_position = position is not None
 
             if lang is None:
-                lang = view.settings().get('syntax')
+                lang = view.settings().get("syntax")
 
         if commit_hash:
             commit_hash = self.get_short_hash(commit_hash)
@@ -100,11 +107,7 @@ class gs_show_file_at_commit(GsWindowCommand):
                 line = self.find_matching_lineno(None, commit_hash, row + 1, filepath)
                 position = Position(line - 1, col, offset)
 
-        this_id = (
-            self.repo_path,
-            filepath,
-            commit_hash
-        )
+        this_id = (self.repo_path, filepath, commit_hash)
         for view in self.window.views():
             if compute_identifier_for_view(view) == this_id:
                 focus_view(view)
@@ -114,28 +117,29 @@ class gs_show_file_at_commit(GsWindowCommand):
         else:
             self.create_view(commit_hash, filepath, position, lang)
 
-    def create_view(self, commit_hash: str, file_path: str,
-                    position: Position | None, syntax: str | None) -> None:
+    def create_view(self, commit_hash: str, file_path: str, position: Position | None, syntax: str | None) -> None:
         active_view = self.window.active_view()
         title = SHOW_COMMIT_TITLE.format(
             os.path.basename(file_path),
             commit_hash,
         )
-        view = util.view.create_scratch_view(self.window, "show_file_at_commit", {
-            "title": title,
-            "syntax": syntax or util.file.guess_syntax_for_file(self.window, file_path),
-            "git_savvy.repo_path": self.repo_path,
-            "git_savvy.file_path": file_path,
-            "git_savvy.show_file_at_commit_view.commit": commit_hash,
-            "auto_indent": False,
-            "detect_indentation": False,
-            "translate_tabs_to_spaces": False,
-        })
+        view = util.view.create_scratch_view(
+            self.window,
+            "show_file_at_commit",
+            {
+                "title": title,
+                "syntax": syntax or util.file.guess_syntax_for_file(self.window, file_path),
+                "git_savvy.repo_path": self.repo_path,
+                "git_savvy.file_path": file_path,
+                "git_savvy.show_file_at_commit_view.commit": commit_hash,
+                "auto_indent": False,
+                "detect_indentation": False,
+                "translate_tabs_to_spaces": False,
+            },
+        )
         pass_next_commits_info_along(active_view, to=view)
 
-        view.run_command("gs_show_file_at_commit_refresh", {
-            "position": position
-        })
+        view.run_command("gs_show_file_at_commit_refresh", {"position": position})
 
 
 class _gs_show_file_at_commit_refresh_mixin(GsTextCommand):
@@ -197,15 +201,15 @@ class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
         message = "On commit {}{}{}".format(
             commit_details.short_hash,
             f": {commit_details.subject}" if commit_details.subject else "",
-            f" ({commit_details.date})" if commit_details.date else "")
+            f" ({commit_details.date})" if commit_details.date else "",
+        )
 
         # Status messages are only temporary shown and in this case
         # the roundabout 4 seconds just aren't enough. Loop here to
         # extend Sublime Text's hardcoded duration.
         def sink(n=0):
-            if (
-                view != window.active_view()
-                or commit_details.commit_hash != settings.get("git_savvy.show_file_at_commit_view.commit")
+            if view != window.active_view() or commit_details.commit_hash != settings.get(
+                "git_savvy.show_file_at_commit_view.commit"
             ):
                 return
 
@@ -217,14 +221,8 @@ class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
 
     def update_title(self, commit_details: CommitInfo, file_path: str) -> None:
         details = ", ".join(filter_((commit_details.subject, commit_details.date)))
-        message = "{}{}".format(
-            commit_details.short_hash,
-            f" {details}" if details else ""
-        )
-        title = SHOW_COMMIT_TITLE.format(
-            os.path.basename(file_path),
-            message
-        )
+        message = "{}{}".format(commit_details.short_hash, f" {details}" if details else "")
+        title = SHOW_COMMIT_TITLE.format(os.path.basename(file_path), message)
         self.view.set_name(title)
 
 
@@ -257,9 +255,7 @@ class gs_show_file_at_commit_open_previous_commit(GsTextCommand):
             position = Position(line - 1, col, offset)
 
         popup_was_visible = settings.get("git_savvy.show_file_at_commit.info_popup_visible")
-        view.run_command("gs_show_file_at_commit_refresh", {
-            "position": position
-        })
+        view.run_command("gs_show_file_at_commit_refresh", {"position": position})
         if popup_was_visible:
             view.run_command("gs_show_file_at_commit_open_info_popup")
 
@@ -286,25 +282,16 @@ class gs_show_file_at_commit_open_next_commit(GsTextCommand):
         position = capture_cur_position(view)
         if position is not None:
             row, col, offset = position
-            line = self.reverse_find_matching_lineno(
-                next_commit, commit_hash, row + 1, file_path
-            )
+            line = self.reverse_find_matching_lineno(next_commit, commit_hash, row + 1, file_path)
             position = Position(line - 1, col, offset)
 
         popup_was_visible = settings.get("git_savvy.show_file_at_commit.info_popup_visible")
-        view.run_command("gs_show_file_at_commit_refresh", {
-            "position": position
-        })
+        view.run_command("gs_show_file_at_commit_refresh", {"position": position})
         if popup_was_visible:
             view.run_command("gs_show_file_at_commit_open_info_popup")
 
 
-def get_next_commit(
-    cmd: GitCommand,
-    view: sublime.View,
-    commit_hash: str,
-    file_path: str | None = None
-) -> str | None:
+def get_next_commit(cmd: GitCommand, view: sublime.View, commit_hash: str, file_path: str | None = None) -> str | None:
     commit_hash = cmd.get_short_hash(commit_hash)
     if next_commit := recall_next_commit_for(view, commit_hash):
         return next_commit
@@ -318,10 +305,7 @@ def get_next_commit(
 
 
 def get_previous_commit(
-    cmd: GitCommand,
-    view: sublime.View,
-    commit_hash: str,
-    file_path: str | None = None
+    cmd: GitCommand, view: sublime.View, commit_hash: str, file_path: str | None = None
 ) -> str | None:
     commit_hash = cmd.get_short_hash(commit_hash)
     if previous := recall_previous_commit_for(view, commit_hash):
@@ -402,9 +386,7 @@ class gs_show_current_file(LogMixin, GsTextCommand):
         view = self.view
         view.settings().set("git_savvy.show_file_at_commit_view.commit", self.initial_commit)
         position = self.initial_position
-        view.run_command("gs_show_file_at_commit_refresh", {
-            "position": position
-        })
+        view.run_command("gs_show_file_at_commit_refresh", {"position": position})
 
     def on_highlight(self, commit, file_path=None):
         if not self.overlay_for_show_file_at_commit:
@@ -426,10 +408,13 @@ class gs_show_current_file(LogMixin, GsTextCommand):
             line = self.find_matching_lineno(previous_commit, commit, row + 1)
             position = Position(line - 1, col, offset)
 
-        view.run_command("gs_show_file_at_commit_refresh", {
-            "position": position,
-            "sync": False,
-        })
+        view.run_command(
+            "gs_show_file_at_commit_refresh",
+            {
+                "position": position,
+                "sync": False,
+            },
+        )
 
     def do_action(self, commit_hash, **kwargs):
         view = self.view
@@ -439,12 +424,15 @@ class gs_show_current_file(LogMixin, GsTextCommand):
             line = self.find_matching_lineno(None, commit_hash, row + 1)
             position = Position(line - 1, col, offset)
 
-        self.window.run_command("gs_show_file_at_commit", {
-            "commit_hash": commit_hash,
-            "filepath": self.file_path,
-            "position": position,
-            "lang": view.settings().get('syntax')
-        })
+        self.window.run_command(
+            "gs_show_file_at_commit",
+            {
+                "commit_hash": commit_hash,
+                "filepath": self.file_path,
+                "position": position,
+                "lang": view.settings().get("syntax"),
+            },
+        )
 
     def selected_index(self, commit_hash):
         if not self.overlay_for_show_file_at_commit:
@@ -483,10 +471,7 @@ class gs_show_file_at_commit_open_file_on_working_dir(GsTextCommand):
         full_path = os.path.join(self.repo_path, file_path)
         row, col = self.view.rowcol(self.view.sel()[0].begin())
         line = self.find_matching_lineno(commit_hash, None, row + 1, full_path)
-        window.open_file(
-            f"{full_path}:{line}:{col + 1}",
-            sublime.ENCODED_POSITION
-        )
+        window.open_file(f"{full_path}:{line}:{col + 1}", sublime.ENCODED_POSITION)
 
 
 class gs_show_file_at_commit_open_graph_context(GsTextCommand):
@@ -499,10 +484,13 @@ class gs_show_file_at_commit_open_graph_context(GsTextCommand):
         commit_hash = settings.get("git_savvy.show_file_at_commit_view.commit")
         assert commit_hash
 
-        window.run_command("gs_graph", {
-            "all": True,
-            "follow": self.get_short_hash(commit_hash),
-        })
+        window.run_command(
+            "gs_graph",
+            {
+                "all": True,
+                "follow": self.get_short_hash(commit_hash),
+            },
+        )
 
 
 class gs_show_file_at_commit_open_info_popup(GsTextCommand):
@@ -523,7 +511,7 @@ class gs_show_file_at_commit_open_info_popup(GsTextCommand):
             max_width=width,
             max_height=450,
             location=visible_region.begin(),
-            on_hide=lambda: settings.set("git_savvy.show_file_at_commit.info_popup_visible", False)
+            on_hide=lambda: settings.set("git_savvy.show_file_at_commit.info_popup_visible", False),
         )
         settings.set("git_savvy.show_file_at_commit.info_popup_visible", True)
 

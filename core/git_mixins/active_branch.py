@@ -17,7 +17,6 @@ class Commit(NamedTuple):
 
 
 class ActiveBranchMixin(mixin_base):
-
     def get_commit_hash_for_head(self) -> str:
         """
         Get the SHA1 commit hash for the commit at HEAD.
@@ -28,13 +27,7 @@ class ActiveBranchMixin(mixin_base):
         """
         Get last commit msg for the commit at HEAD.
         """
-        stdout = self.git(
-            "log",
-            "-n 1",
-            "--pretty=format:%h %s",
-            "--abbrev-commit",
-            throw_on_error=False
-        ).strip()
+        stdout = self.git("log", "-n 1", "--pretty=format:%h %s", "--abbrev-commit", throw_on_error=False).strip()
         if stdout:
             try:
                 short_hash = stdout.split(maxsplit=1)[0]
@@ -49,17 +42,9 @@ class ActiveBranchMixin(mixin_base):
     def get_latest_commits(self) -> list[Commit]:
         commits = [
             Commit(*line.split("%00"))
-            for line in self.git(
-                "log",
-                "-n", "100",
-                (
-                    "--format="
-                    "%h%00"
-                    "%d%00"
-                    "%s"
-                ),
-                throw_on_error=False
-            ).strip().splitlines()
+            for line in self.git("log", "-n", "100", ("--format=%h%00%d%00%s"), throw_on_error=False)
+            .strip()
+            .splitlines()
         ]
         if commits:
             short_hash_length = len(commits[0].hash)
@@ -68,20 +53,16 @@ class ActiveBranchMixin(mixin_base):
         return commits
 
 
-def format_and_limit(commits: list[Commit],
-                     max_items: int,
-                     current_upstream: str | None = None,
-                     branches: Iterable[Branch] = []) -> Iterator[str]:
-    remote_to_local_names = {
-        b.upstream.canonical_name: b.canonical_name
-        for b in branches
-        if b.is_local and b.upstream
-    }
+def format_and_limit(
+    commits: list[Commit], max_items: int, current_upstream: str | None = None, branches: Iterable[Branch] = []
+) -> Iterator[str]:
+    remote_to_local_names = {b.upstream.canonical_name: b.canonical_name for b in branches if b.is_local and b.upstream}
     for idx, (h, d, s) in enumerate(commits):
         decorations_ = d.strip("( )").split(", ") if d else []
         refs_ = only_refs(decorations_)
         decorations = [
-            part for part in decorations_
+            part
+            for part in decorations_
             if (
                 part != "HEAD"
                 and not part.startswith("HEAD ->")
@@ -102,15 +83,11 @@ def format_and_limit(commits: list[Commit],
                 break
 
 
-KONTINUATION = "\u200B ⋮"
+KONTINUATION = "\u200b ⋮"
 
 
 def only_refs(decorations):
-    return [
-        p[8:] if p.startswith("HEAD ->") else p
-        for p in decorations
-        if p != "HEAD" and not p.startswith("tag: ")
-    ]
+    return [p[8:] if p.startswith("HEAD ->") else p for p in decorations if p != "HEAD" and not p.startswith("tag: ")]
 
 
 def only_tags(decorations):
@@ -128,11 +105,11 @@ def commit_line(h, s):
 
 
 def additional_decoration_line(h, decorations):
-    return "{}` \u200B{}".format(" " * (len(h) - 4), format_decorations(decorations))
+    return "{}` \u200b{}".format(" " * (len(h) - 4), format_decorations(decorations))
 
 
 def stand_alone_decoration_line(h, decorations):
-    return f"{h} \u200B{format_decorations(decorations)}"
+    return f"{h} \u200b{format_decorations(decorations)}"
 
 
 def format_decorations(decorations):

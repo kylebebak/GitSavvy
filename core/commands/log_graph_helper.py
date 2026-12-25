@@ -18,7 +18,6 @@ COMMIT_LINE = re.compile(
     rf"^[{GRAPH_CHAR_OPTIONS}]*(?P<dot>[{COMMIT_NODE_CHARS}])[{GRAPH_CHAR_OPTIONS}]* "
     r"(?P<commit_hash>[a-f0-9]{5,40}) +"
     r"(\((?P<decoration>.+?)\))?"
-
 )
 FIND_COMMIT_HASH = f"^[{GRAPH_CHAR_OPTIONS}]*[{COMMIT_NODE_CHARS}][{GRAPH_CHAR_OPTIONS}]* "
 
@@ -50,13 +49,13 @@ def describe_graph_line(line: str, known_branches: dict[str, Branch]) -> LineInf
             if head == "HEAD" or head == "HEAD*":
                 rv["HEAD"] = commit_hash
             else:
-                branch = head[head.index("-> ") + 3:]
+                branch = head[head.index("-> ") + 3 :]
                 rv["HEAD"] = branch
                 names = [branch] + names
         branches, local_branches, tags = [], [], []
         for name in names:
             if name.startswith("tag: "):
-                tags.append(name[len("tag: "):])
+                tags.append(name[len("tag: ") :])
             else:
                 branches.append(name)
                 branch = known_branches.get(name)
@@ -75,9 +74,7 @@ def describe_graph_line(line: str, known_branches: dict[str, Branch]) -> LineInf
 def describe_head(view: sublime.View, branches: dict[str, Branch]) -> LineInfo | None:
     try:
         region = find_by_selector(
-            view,
-            'meta.graph.graph-line.head.git-savvy '
-            'constant.numeric.graph.commit-hash.git-savvy'
+            view, "meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
         )[0]
     except IndexError:
         return None
@@ -103,9 +100,7 @@ def format_revision_list(revisions: Sequence[str]) -> str:
 def headline_cursorline(view: sublime.View) -> tuple[int, int]:
     try:
         head_region = find_by_selector(
-            view,
-            'meta.graph.graph-line.head.git-savvy '
-            'constant.numeric.graph.commit-hash.git-savvy'
+            view, "meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
         )[0]
     except IndexError:
         head_line = 0

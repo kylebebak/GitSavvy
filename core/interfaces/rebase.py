@@ -41,8 +41,8 @@ __all__ = (
 COMMIT_NODE_CHAR = "●"
 COMMIT_NODE_CHAR_OPTIONS = "●*"
 COMMIT_LINE = re.compile(rf"\s*[{COMMIT_NODE_CHAR_OPTIONS}]\s*([a-z0-9]{{3,}})")
-NEAREST_NODE_PATTERN = re.compile(r'.*\*.*\[(.*?)(?:(?:[\^\~]+[\d]*){1})\]')  # http://regexr.com/3gm03
-NOT_A_COMMIT_SHA = 'not_a_commit_sha'
+NEAREST_NODE_PATTERN = re.compile(r".*\*.*\[(.*?)(?:(?:[\^\~]+[\d]*){1})\]")  # http://regexr.com/3gm03
+NOT_A_COMMIT_SHA = "not_a_commit_sha"
 
 
 def filter_quick_panel(fn):
@@ -63,7 +63,6 @@ def move_cursor(view, line_change):
 
 
 class gs_show_rebase(WindowCommand, GitCommand):
-
     """
     Open a status view for the active git repository.
     """
@@ -73,7 +72,6 @@ class gs_show_rebase(WindowCommand, GitCommand):
 
 
 class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
-
     """
     Status dashboard.
     """
@@ -159,12 +157,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
         cached_pre_rebase_state = self.view.settings().get("git_savvy.rebase_in_progress")
         if cached_pre_rebase_state:
             (branch_name, ref), target_branch = cached_pre_rebase_state
-            self.complete_action(
-                branch_name,
-                ref,
-                True,
-                f"rebased on top of {target_branch}"
-            )
+            self.complete_action(branch_name, ref, True, f"rebased on top of {target_branch}")
             self.view.settings().set("git_savvy.rebase_in_progress", None)
 
     def on_new_dashboard(self):
@@ -173,11 +166,9 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
     @ui.section("active_branch")
     def render_active_branch(self):
         try:
-            return (self.rebase_branch_name()
-                    if self._in_rebase else
-                    self.get_current_branch_name())
+            return self.rebase_branch_name() if self._in_rebase else self.get_current_branch_name()
         except FileNotFoundError:
-            return ''
+            return ""
 
     @ui.section("base_ref")
     def render_base_ref(self):
@@ -214,8 +205,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
     def render_diverged_commits(self):
         try:
             commits_info = self.get_diverged_commits_info(
-                start=self.base_commit(),
-                end=self.rebase_orig_head() if self._in_rebase else "HEAD"
+                start=self.base_commit(), end=self.rebase_orig_head() if self._in_rebase else "HEAD"
             )
             return self.separator.join(self.commit.format(**commit_info) for commit_info in commits_info)
         except FileNotFoundError:
@@ -242,20 +232,19 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
             return self.template_help.format(
                 super_key=util.super_key,
                 conflicts_bindings=self.render_conflicts_bindings(),
-                skip_commit_key='k' if not vintageous_friendly else 'K')
+                skip_commit_key="k" if not vintageous_friendly else "K",
+            )
 
     def preserve_merges(self):
         default = self.savvy_settings.get("rebase_preserve_merges")
-        return not self.in_rebase_apply() and \
-            (self.in_rebase_merge() or
-             self.view.settings().get("git_savvy.rebase.preserve_merges", default))
+        return not self.in_rebase_apply() and (
+            self.in_rebase_merge() or self.view.settings().get("git_savvy.rebase.preserve_merges", default)
+        )
 
     def get_diverged_commits_info(self, start, end):
         preserve = self.preserve_merges()
         self.entries = self.log_rebase(start, end, preserve)
-        return (self._get_diverged_in_rebase()
-                if self._in_rebase else
-                self._get_diverged_outside_rebase())
+        return self._get_diverged_in_rebase() if self._in_rebase else self._get_diverged_outside_rebase()
 
     def _get_diverged_in_rebase(self):
         self._active_conflicts = None
@@ -272,17 +261,24 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                     conflict_logs = self.log_merge(entry.long_hash)
                     for conflict_idx, c in enumerate(conflict_logs):
                         conflicts = conflicts + "\n    │    {}  {}  {}".format(
-                            self.SUCCESS if c.long_hash in rewritten else
-                            self.CONFLICT if c.long_hash == conflict_commit else
-                            self.UNKNOWN,
+                            self.SUCCESS
+                            if c.long_hash in rewritten
+                            else self.CONFLICT
+                            if c.long_hash == conflict_commit
+                            else self.UNKNOWN,
                             c.short_hash,
-                            c.summary)
+                            c.summary,
+                        )
                         if c.long_hash == conflict_commit:
                             self._active_conflicts = self._get_conflicts_in_rebase()
                             if self._active_conflicts:
-                                conflicts = conflicts + "\n" + "\n".join(
-                                    f"    │           ! {conflict.path}"
-                                    for conflict in self._active_conflicts)
+                                conflicts = (
+                                    conflicts
+                                    + "\n"
+                                    + "\n".join(
+                                        f"    │           ! {conflict.path}" for conflict in self._active_conflicts
+                                    )
+                                )
             else:
                 is_conflict = entry.long_hash == conflict_commit
                 if is_conflict:
@@ -290,23 +286,20 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                     if self._active_conflicts:
                         conflicts += "\n"
                         conflicts += "\n".join(
-                            f"    │           ! {conflict.path}"
-                            for conflict in self._active_conflicts
+                            f"    │           ! {conflict.path}" for conflict in self._active_conflicts
                         )
 
             was_rewritten = entry.long_hash in rewritten
             new_hash = self.get_short_hash(rewritten[entry.long_hash]) if was_rewritten else entry.short_hash
-            commits_info.append({
-                "caret": self.CARET if is_conflict else " ",
-                "status": (self.SUCCESS if was_rewritten else
-                           self.CONFLICT if is_conflict else
-                           self.UNKNOWN),
-                "commit_hash": new_hash,
-                "commit_summary": (f"(was {entry.short_hash}) {entry.summary}"
-                                   if was_rewritten else
-                                   entry.summary),
-                "conflicts": conflicts if is_conflict else ""
-            })
+            commits_info.append(
+                {
+                    "caret": self.CARET if is_conflict else " ",
+                    "status": (self.SUCCESS if was_rewritten else self.CONFLICT if is_conflict else self.UNKNOWN),
+                    "commit_hash": new_hash,
+                    "commit_summary": (f"(was {entry.short_hash}) {entry.summary}" if was_rewritten else entry.summary),
+                    "conflicts": conflicts if is_conflict else "",
+                }
+            )
 
         return commits_info
 
@@ -317,12 +310,16 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
         return self.get_working_dir_status().merge_conflicts
 
     def _get_diverged_outside_rebase(self):
-        return [{"caret": " ",
-                 "status": self.UNKNOWN,
-                 "commit_hash": entry.short_hash,
-                 "commit_summary": entry.summary,
-                 "conflicts": ""}
-                for entry in self.entries]
+        return [
+            {
+                "caret": " ",
+                "status": self.UNKNOWN,
+                "commit_hash": entry.short_hash,
+                "commit_summary": entry.summary,
+                "conflicts": "",
+            }
+            for entry in self.entries
+        ]
 
     @ui.section("conflicts_bindings")
     def render_conflicts_bindings(self):
@@ -338,9 +335,9 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                 # use remote tracking branch as a sane default
                 upstream = self.get_upstream_for_active_branch()
                 base_ref = self.nearest_branch(
-                    self.get_current_branch_name(),
-                    default=(upstream and upstream.canonical_name) or "master")
-                util.debug.add_to_log(f'Found base ref {base_ref}')
+                    self.get_current_branch_name(), default=(upstream and upstream.canonical_name) or "master"
+                )
+                util.debug.add_to_log(f"Found base ref {base_ref}")
 
             branches = self.get_branches()
 
@@ -396,14 +393,16 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
         # all commit maniplication actions are all or nothing, we don't have
         # to worry about partially success for now.
         if success:
-            log = log[:cursor + 1]
+            log = log[: cursor + 1]
 
-            log.append({
-                "description": description,
-                "branch_name": branch_name,
-                "ref_before": ref_before,
-                "ref_after": self.get_branch_ref(branch_name)
-            })
+            log.append(
+                {
+                    "description": description,
+                    "branch_name": branch_name,
+                    "ref_before": ref_before,
+                    "ref_after": self.get_branch_ref(branch_name),
+                }
+            )
 
             cursor = len(log) - 1
 
@@ -434,7 +433,6 @@ class RebaseInterfaceCommand(ui.InterfaceCommand):
 
 
 class gs_rebase_undo(RebaseInterfaceCommand):
-
     """
     Revert branch HEAD to point to commit prior to previous action.
     """
@@ -468,7 +466,6 @@ class gs_rebase_undo(RebaseInterfaceCommand):
 
 
 class gs_rebase_redo(RebaseInterfaceCommand):
-
     """
     If an undo action was taken, set branch HEAD to point to commit of
     un-done action.
@@ -503,7 +500,6 @@ class gs_rebase_redo(RebaseInterfaceCommand):
 
 
 class RewriteBase(RebaseInterfaceCommand):
-
     """
     Base class for all commit manipulation actions.
     """
@@ -512,9 +508,7 @@ class RewriteBase(RebaseInterfaceCommand):
         status = self.get_working_dir_status()
 
         if status.unstaged_files or status.merge_conflicts:
-            sublime.message_dialog(
-                "Unable to manipulate commits while repo is in unclean state."
-            )
+            sublime.message_dialog("Unable to manipulate commits while repo is in unclean state.")
             return
 
         enqueue_on_worker(self.run_async)
@@ -540,11 +534,8 @@ class RewriteBase(RebaseInterfaceCommand):
         base_commit = base_commit or self.interface.base_commit()
 
         if not self.interface.preserve_merges() and self.interface.contain_merges(base_commit):
-
             sublime.message_dialog(
-                "Unable to manipulate merge commits. Either "
-                "1) use preserve merges mode,"
-                "2) rebase first."
+                "Unable to manipulate merge commits. Either 1) use preserve merges mode,2) rebase first."
             )
             return
 
@@ -552,10 +543,7 @@ class RewriteBase(RebaseInterfaceCommand):
         success = True
 
         try:
-            self.rewrite_active_branch(
-                base_commit=base_commit,
-                commit_chain=commit_chain
-            )
+            self.rewrite_active_branch(base_commit=base_commit, commit_chain=commit_chain)
 
         except Exception as e:
             success = False
@@ -568,7 +556,6 @@ class RewriteBase(RebaseInterfaceCommand):
 
 
 class gs_rebase_squash(RewriteBase):
-
     def run(self, edit, step=None):
         self.step = step
         super().run(edit)
@@ -603,8 +590,7 @@ class gs_rebase_squash(RewriteBase):
             return
 
         squash_idx, squash_entry, _ = self.get_idx_entry_and_prev(self.squash_entry.short_hash)
-        target_idx, target_entry, before_target = \
-            self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
+        target_idx, target_entry, before_target = self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
 
         if self.commit_is_merge(target_entry.long_hash):
             sublime.message_dialog("Unable to squash a merge.")
@@ -623,15 +609,10 @@ class gs_rebase_squash(RewriteBase):
         commit_chain[1].datetime = commit_chain[0].datetime
         commit_chain[1].author = commit_chain[0].author
 
-        self.make_changes(
-            commit_chain,
-            "squashed " + squash_entry.short_hash,
-            before_target.long_hash
-        )
+        self.make_changes(commit_chain, "squashed " + squash_entry.short_hash, before_target.long_hash)
 
 
 class gs_rebase_squash_all(RewriteBase):
-
     def run_async(self):
         for entry in self.interface.entries:
             if self.commit_is_merge(entry.long_hash):
@@ -659,7 +640,6 @@ class gs_rebase_squash_all(RewriteBase):
 
 
 class gs_rebase_edit(RewriteBase):
-
     def run_async(self):
         short_hash = self.get_selected_short_hash()
 
@@ -669,10 +649,12 @@ class gs_rebase_edit(RewriteBase):
         else:
             return
 
-        ui.EditView(content=entry.raw_body,
-                    repo_path=self.repo_path,
-                    window=self.view.window(),
-                    on_done=lambda commit_msg: self.do_edit(entry, commit_msg))
+        ui.EditView(
+            content=entry.raw_body,
+            repo_path=self.repo_path,
+            window=self.view.window(),
+            on_done=lambda commit_msg: self.do_edit(entry, commit_msg),
+        )
 
     def do_edit(self, entry_to_edit, commit_msg):
         short_hash = entry_to_edit.short_hash
@@ -685,15 +667,10 @@ class gs_rebase_edit(RewriteBase):
         commit_chain[0].msg = commit_msg
         commit_chain[0].modified = True
 
-        self.make_changes(
-            commit_chain,
-            "edited " + entry_to_edit.short_hash,
-            entry_before_edit.long_hash
-        )
+        self.make_changes(commit_chain, "edited " + entry_to_edit.short_hash, entry_before_edit.long_hash)
 
 
 class gs_rebase_drop(RewriteBase):
-
     def run_async(self):
         short_hash = self.get_selected_short_hash()
         if not short_hash:
@@ -701,17 +678,12 @@ class gs_rebase_drop(RewriteBase):
         drop_idx, to_drop, entry_before_drop = self.get_idx_entry_and_prev(short_hash)
 
         # Generate identical change templates with author/date metadata in tact.
-        commit_chain = self.perpare_rewrites(self.interface.entries[drop_idx + 1:])
+        commit_chain = self.perpare_rewrites(self.interface.entries[drop_idx + 1 :])
 
-        self.make_changes(
-            commit_chain,
-            "dropped " + short_hash,
-            entry_before_drop.long_hash
-        )
+        self.make_changes(commit_chain, "dropped " + short_hash, entry_before_drop.long_hash)
 
 
 class gs_rebase_move_up(RewriteBase):
-
     def run(self, edit, step=None):
         self.step = step
         super().run(edit)
@@ -740,8 +712,7 @@ class gs_rebase_move_up(RewriteBase):
             return
 
         move_idx, move_entry, _ = self.get_idx_entry_and_prev(self.move_entry.short_hash)
-        target_idx, target_entry, before_target = \
-            self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
+        target_idx, target_entry, before_target = self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
         idx = move_idx - target_idx
 
         commit_chain = self.perpare_rewrites(self.interface.entries[target_idx:])
@@ -749,21 +720,13 @@ class gs_rebase_move_up(RewriteBase):
         commit_chain.insert(0, commit_chain.pop(idx))
 
         try:
-            self.make_changes(
-                commit_chain,
-                "move " + move_entry.short_hash + "up",
-                entry_before_target.long_hash
-            )
+            self.make_changes(commit_chain, "move " + move_entry.short_hash + "up", entry_before_target.long_hash)
             move_cursor(self.view, -2 * idx)
         except Exception as e:
-            GitSavvyError(
-                f"Unable to move commit, most likely due to a conflict. \n\n{e}",
-                window=self.view.window()
-            )
+            GitSavvyError(f"Unable to move commit, most likely due to a conflict. \n\n{e}", window=self.view.window())
 
 
 class gs_rebase_move_down(RewriteBase):
-
     def run(self, edit, step=None):
         self.step = step
         super().run(edit)
@@ -784,7 +747,7 @@ class gs_rebase_move_down(RewriteBase):
         if self.step:
             self.do_action(self.interface.entries[move_idx + 1].long_hash)
         else:
-            logs = self.interface.entries[move_idx + 1:]
+            logs = self.interface.entries[move_idx + 1 :]
             show_log_panel(logs, partial(enqueue_on_worker, self.do_action))
 
     def do_action(self, target_commit):
@@ -792,8 +755,7 @@ class gs_rebase_move_down(RewriteBase):
             return
 
         move_idx, move_entry, before_move = self.get_idx_entry_and_prev(self.move_entry.short_hash)
-        target_idx, target_entry, _ = \
-            self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
+        target_idx, target_entry, _ = self.get_idx_entry_and_prev(self.get_short_hash(target_commit))
         idx = target_idx - move_idx
 
         commit_chain = self.perpare_rewrites(self.interface.entries[move_idx:])
@@ -801,21 +763,13 @@ class gs_rebase_move_down(RewriteBase):
         commit_chain.insert(idx, commit_chain.pop(0))
 
         try:
-            self.make_changes(
-                commit_chain,
-                "move " + move_entry.short_hash + "down",
-                before_move.long_hash
-            )
+            self.make_changes(commit_chain, "move " + move_entry.short_hash + "down", before_move.long_hash)
             move_cursor(self.view, 2 * idx)
         except Exception as e:
-            GitSavvyError(
-                f"Unable to move commit, most likely due to a conflict. \n\n{e}",
-                window=self.view.window()
-            )
+            GitSavvyError(f"Unable to move commit, most likely due to a conflict. \n\n{e}", window=self.view.window())
 
 
 class gs_rebase_show_commit(RebaseInterfaceCommand):
-
     @on_worker
     def run(self, edit):
         short_hash = self.get_selected_short_hash()
@@ -833,27 +787,26 @@ class gs_rebase_show_commit(RebaseInterfaceCommand):
 
 
 class gs_rebase_open_file(RebaseInterfaceCommand):
-
     @on_worker
     def run(self, edit):
         sels = self.view.sel()
         line_regions = [self.view.line(sel) for sel in sels]
-        abs_paths = [os.path.join(self.repo_path, line[18:])
-                     for reg in line_regions
-                     for line in self.view.substr(reg).split("\n") if line]
+        abs_paths = [
+            os.path.join(self.repo_path, line[18:])
+            for reg in line_regions
+            for line in self.view.substr(reg).split("\n")
+            if line
+        ]
         for path in abs_paths:
             self.window.open_file(path)
 
 
 class gs_rebase_stage_file(RebaseInterfaceCommand):
-
     @on_worker
     def run(self, edit):
         sels = self.view.sel()
         line_regions = [self.view.line(sel) for sel in sels]
-        paths = (line[18:]
-                 for reg in line_regions
-                 for line in self.view.substr(reg).split("\n") if line)
+        paths = (line[18:] for reg in line_regions for line in self.view.substr(reg).split("\n") if line)
         for path in paths:
             self.stage_file(path)
         util.view.refresh_gitsavvy(self.view)
@@ -868,9 +821,7 @@ class gs_rebase_use_commit_version(RebaseInterfaceCommand):
 
         sels = self.view.sel()
         line_regions = [self.view.line(sel) for sel in sels]
-        paths = (line[18:]
-                 for reg in line_regions
-                 for line in self.view.substr(reg).split("\n") if line)
+        paths = (line[18:] for reg in line_regions for line in self.view.substr(reg).split("\n") if line)
         for path in paths:
             if self.is_commit_version_deleted(path, conflicts):
                 self.git("rm", "--", path)
@@ -887,16 +838,13 @@ class gs_rebase_use_commit_version(RebaseInterfaceCommand):
 
 
 class gs_rebase_use_base_version(RebaseInterfaceCommand):
-
     @on_worker
     def run(self, edit):
         conflicts = self.interface._active_conflicts
 
         sels = self.view.sel()
         line_regions = [self.view.line(sel) for sel in sels]
-        paths = (line[18:]
-                 for reg in line_regions
-                 for line in self.view.substr(reg).split("\n") if line)
+        paths = (line[18:] for reg in line_regions for line in self.view.substr(reg).split("\n") if line)
         for path in paths:
             if self.is_base_version_deleted(path, conflicts):
                 self.git("rm", "--", path)
@@ -913,16 +861,13 @@ class gs_rebase_use_base_version(RebaseInterfaceCommand):
 
 
 class gs_rebase_launch_merge_tool(RebaseInterfaceCommand):
-
     @on_worker
     def run(self, edit):
         conflicts = self.interface._active_conflicts
 
         sels = self.view.sel()
         line_regions = [self.view.line(sel) for sel in sels]
-        paths = [line[18:]
-                 for reg in line_regions
-                 for line in self.view.substr(reg).split("\n") if line]
+        paths = [line[18:] for reg in line_regions for line in self.view.substr(reg).split("\n") if line]
         if len(paths) > 1:
             sublime.error_message("You can only launch merge tool for a single file at a time.")
             return
@@ -943,7 +888,6 @@ class gs_rebase_launch_merge_tool(RebaseInterfaceCommand):
 
 
 class gs_rebase_define_base_ref(PanelActionMixin, RebaseInterfaceCommand):
-
     default_actions = [
         ["select_branch", "Select branch as base"],
         ["select_commit", "Select commit as base"],
@@ -958,7 +902,7 @@ class gs_rebase_define_base_ref(PanelActionMixin, RebaseInterfaceCommand):
         show_single_line_input_panel(
             "Enter commit or other ref to use for rebase:",
             "",
-            lambda entry: self.set_base_ref(entry) if entry else None
+            lambda entry: self.set_base_ref(entry) if entry else None,
         )
 
     def select_commit(self):
@@ -971,7 +915,6 @@ class gs_rebase_define_base_ref(PanelActionMixin, RebaseInterfaceCommand):
 
 
 class gs_rebase_on_top_of(gs_rebase_define_base_ref):
-
     default_actions = [
         ["rebase_to_base_ref", "Rebase to default base"],
         ["select_branch", "Rebase to branch"],
@@ -990,16 +933,12 @@ class gs_rebase_on_top_of(gs_rebase_define_base_ref):
 
         self.view.settings().set("git_savvy.rebase.base_ref", selection)
         try:
-            self.git(
-                "rebase",
-                "--rebase-merges" if self.interface.preserve_merges() else None,
-                selection)
+            self.git("rebase", "--rebase-merges" if self.interface.preserve_merges() else None, selection)
         finally:
             util.view.refresh_gitsavvy(self.view, refresh_sidebar=True)
 
 
 class gs_rebase_toggle_preserve_mode(RebaseInterfaceCommand):
-
     def run(self, edit):
         preserve = self.view.settings().get("git_savvy.rebase.preserve_merges", False)
         self.view.settings().set("git_savvy.rebase.preserve_merges", not preserve)
@@ -1008,7 +947,6 @@ class gs_rebase_toggle_preserve_mode(RebaseInterfaceCommand):
 
 
 class gs_rebase_navigate_commits(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable commit in the dashboard.
 

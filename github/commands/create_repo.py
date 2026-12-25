@@ -8,17 +8,11 @@ from GitSavvy.core.ui__quick_panel import show_quick_panel
 from GitSavvy.core.ui_mixins.input_panel import show_single_line_input_panel
 from GitSavvy.github import github
 
-__all__ = (
-    "gs_github_create_repo",
-)
+__all__ = ("gs_github_create_repo",)
 
 
 def ask_for_repo_name(cmd: GsCommand, args: Args, done: Kont) -> None:
-    suggestion = (
-        os.path.basename(folders[0])
-        if (folders := cmd.window.folders())
-        else ""
-    )
+    suggestion = os.path.basename(folders[0]) if (folders := cmd.window.folders()) else ""
 
     def on_done(name: str) -> None:
         if name:
@@ -31,18 +25,13 @@ def get_github_user_token(cmd: GsCommand, args: Args, done: Kont) -> None:
     fqdn = "github.com"
     token = cmd.savvy_settings.get("api_tokens", {}).get(fqdn) or os.environ.get("GITHUB_TOKEN")
     if not token:
-        cmd.window.status_message(
-            f"Abort, no API token found in settings for {fqdn} or env var GITHUB_TOKEN."
-        )
+        cmd.window.status_message(f"Abort, no API token found in settings for {fqdn} or env var GITHUB_TOKEN.")
         return
     done(token)
 
 
 class gs_github_create_repo(GsWindowCommand):
-    defaults = {
-        "token": get_github_user_token,
-        "name": ask_for_repo_name
-    }
+    defaults = {"token": get_github_user_token, "name": ask_for_repo_name}
 
     @on_worker
     def run(self, token: str, name: str) -> None:

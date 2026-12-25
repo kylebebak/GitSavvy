@@ -16,7 +16,6 @@ if os.name == "nt":
 
 
 class AssertionsMixin:
-
     def assert_git_status(self, expected_status):
         """
         Assertion of the current git status. `status` should be a list of 4 intergers:
@@ -28,9 +27,10 @@ class AssertionsMixin:
                 len(status.staged_files),
                 len(status.unstaged_files),
                 len(status.untracked_files),
-                len(status.merge_conflicts)
+                len(status.merge_conflicts),
             ],
-            expected_status)
+            expected_status,
+        )
 
 
 class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
@@ -39,6 +39,7 @@ class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
     directory before running the test case and close the window when the test case finishes running.
     https://github.com/randy3k/UnitTesting/blob/master/unittesting/helpers.py
     """
+
     # add readme file as the initial commit
     initialize = True
 
@@ -48,9 +49,7 @@ class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
         yield from super().setUpClass()
         assert tidy_path(cls._temp_dir) == tidy_path(sublime.active_window().folders()[0])
         assert tidy_path(cls._temp_dir) == tidy_path(cls.window.folders()[0])
-        subprocess.check_call(
-            ["git", "init"], cwd=cls._temp_dir, startupinfo=startupinfo
-        )
+        subprocess.check_call(["git", "init"], cwd=cls._temp_dir, startupinfo=startupinfo)
         if cls.initialize:
             cls.add_readme()
 
@@ -60,9 +59,5 @@ class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
         f = open(readme, "w")
         f.write("README")
         f.close()
-        subprocess.check_call(
-            ["git", "add", "README.md"], cwd=cls._temp_dir, startupinfo=startupinfo
-        )
-        subprocess.check_call(
-            ["git", "commit", "-m", "Add README.md"], cwd=cls._temp_dir, startupinfo=startupinfo
-        )
+        subprocess.check_call(["git", "add", "README.md"], cwd=cls._temp_dir, startupinfo=startupinfo)
+        subprocess.check_call(["git", "commit", "-m", "Add README.md"], cwd=cls._temp_dir, startupinfo=startupinfo)

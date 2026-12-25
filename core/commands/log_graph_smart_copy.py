@@ -146,10 +146,7 @@ def set_clipboard_and_flash(view: sublime.View, text: str, regions: list[Region]
     else:
         ext = ""
     flash(view, f"Copied '{text}' to the clipboard{ext}")
-    view.settings().set(
-        "git_savvy.log_graph_view.clipboard",
-        [text, [(r.a, r.b) for r in regions], kind]
-    )
+    view.settings().set("git_savvy.log_graph_view.clipboard", [text, [(r.a, r.b) for r in regions], kind])
 
 
 class gs_log_graph_smart_paste(sublime_plugin.TextCommand):
@@ -191,14 +188,10 @@ class gs_log_graph_smart_paste(sublime_plugin.TextCommand):
             commit_hashes = ref.split(", ")
             if commit_hashes:
                 insert_at = commit_hash.text
-                candidate_region_and_hashes = (
-                    list(zip(starmap(sublime.Region, regions), commit_hashes))
-                    + [(commit_hash.region(), insert_at)]
-                )
-                reachable_candidates = filter_to_commits_reachable_from_head(
-                    view,
-                    candidate_region_and_hashes
-                )
+                candidate_region_and_hashes = list(zip(starmap(sublime.Region, regions), commit_hashes)) + [
+                    (commit_hash.region(), insert_at)
+                ]
+                reachable_candidates = filter_to_commits_reachable_from_head(view, candidate_region_and_hashes)
                 if not reachable_candidates:
                     flash(view, "This commit is not reachable from HEAD.")
                     return
@@ -209,22 +202,24 @@ class gs_log_graph_smart_paste(sublime_plugin.TextCommand):
                     return
 
                 _, base_commit = max(reachable_candidates)
-                view.run_command("gs_rebase_insert_commits", {
-                    "base_commit": base_commit,
-                    "insert_at": insert_at,
-                    "commits": list(reversed(commit_hashes)),
-                })
+                view.run_command(
+                    "gs_rebase_insert_commits",
+                    {
+                        "base_commit": base_commit,
+                        "insert_at": insert_at,
+                        "commits": list(reversed(commit_hashes)),
+                    },
+                )
         elif kind == "branch":
-            window.run_command("gs_create_branch", {
-                "start_point": commit_hash.text,
-                "branch_name": ref,
-                "force": True
-            })
+            window.run_command("gs_create_branch", {"start_point": commit_hash.text, "branch_name": ref, "force": True})
         elif kind == "tag":
-            window.run_command("gs_tag_create", {
-                "target_commit": commit_hash.text,
-                "tag_name": ref,
-            })
+            window.run_command(
+                "gs_tag_create",
+                {
+                    "target_commit": commit_hash.text,
+                    "tag_name": ref,
+                },
+            )
 
 
 def read_commit_hash(view: sublime.View, line: TextRange) -> TextRange | None:
@@ -278,9 +273,7 @@ def filter_to_commits_reachable_from_head(
             break
 
     return [
-        (region, commit_hash)
-        for region, commit_hash in region_and_hashes
-        if commit_hash in reachable_candidate_hashes
+        (region, commit_hash) for region, commit_hash in region_and_hashes if commit_hash in reachable_candidate_hashes
     ]
 
 
@@ -308,10 +301,7 @@ def read_commit_hash_from_dot(view: sublime.View, dot) -> str | None:
 
 
 def read_head_dot(view: sublime.View):
-    selector = (
-        "git-savvy.graph meta.graph.graph-line.head.git-savvy "
-        "constant.numeric.graph.commit-hash.git-savvy"
-    )
+    selector = "git-savvy.graph meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
     for head_hash in find_by_selector(view, selector):
         return log_graph.dot_from_line(view, line_from_pt(view, head_hash.a))
     return None

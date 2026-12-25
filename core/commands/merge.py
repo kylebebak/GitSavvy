@@ -13,7 +13,6 @@ __all__ = (
 
 
 class gs_merge(GsWindowCommand):
-
     """
     Display a list of branches available to merge against the active branch.
     When selected, perform merge with specified branch.
@@ -32,7 +31,6 @@ class gs_merge(GsWindowCommand):
 
 
 class gs_merge_abort(GsWindowCommand):
-
     """
     Reset all files to pre-merge conditions, and abort the merge.
     """
@@ -44,7 +42,6 @@ class gs_merge_abort(GsWindowCommand):
 
 
 class gs_merge_continue(GsWindowCommand):
-
     """
     Continue an ongoing merge.  Here for completeness as a user could just commit
     as well.
@@ -57,7 +54,6 @@ class gs_merge_continue(GsWindowCommand):
 
 
 class gs_restart_merge_for_file(GsWindowCommand):
-
     """
     Reset a single file to pre-merge condition, but do not abort the merge.
     """
@@ -65,9 +61,7 @@ class gs_restart_merge_for_file(GsWindowCommand):
     def run(self):
         paths = self.conflicting_files_()
         if not paths:
-            show_noop_panel(
-                self.window, "There are no files which have or had merge conflicts."
-            )
+            show_noop_panel(self.window, "There are no files which have or had merge conflicts.")
 
         def on_done(index):
             fpath = paths[index]

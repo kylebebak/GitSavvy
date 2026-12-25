@@ -8,7 +8,8 @@ from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     (
-        dedent("""\
+        dedent(
+            """\
         branch.status-bar-updater.description One\\nTwo
         branch.revert-o-behavior.description Another branch.asd.description
         branch.opt-fetching-descriptions.description This is the subject
@@ -17,13 +18,14 @@ examples = [
         and even more
 
         branch.description.description Another description
-        """.rstrip()),
+        """.rstrip()
+        ),
         {
             "status-bar-updater": "One\\nTwo",
             "revert-o-behavior": "Another branch.asd.description",
             "opt-fetching-descriptions": "This is the subject",
-            "description": "Another description"
-        }
+            "description": "Another description",
+        },
     ),
 ]
 

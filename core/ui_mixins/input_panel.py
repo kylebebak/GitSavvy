@@ -14,7 +14,7 @@ def show_single_line_input_panel(
     on_done: ValueCallback,
     on_change: ValueCallback | None = None,
     on_cancel: CancelCallback | None = None,
-    select_text: bool = True
+    select_text: bool = True,
 ) -> sublime.View:
     window = sublime.active_window()
     v = window.show_input_panel(caption, initial_text, on_done, on_change, on_cancel)

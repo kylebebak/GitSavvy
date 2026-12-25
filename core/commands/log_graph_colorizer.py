@@ -14,7 +14,7 @@ Point = int
 RowCol = tuple[int, int]
 View = sublime.View
 Region = sublime.Region
-NextFn = Callable[['Char'], Iterator['Char']]
+NextFn = Callable[["Char"], Iterator["Char"]]
 Direction = Literal["down", "up"]
 
 
@@ -41,6 +41,7 @@ class Char:
 
 
     """
+
     def __init__(self, view: View, pt: Point) -> None:
         self.view: Final[View] = view
         self.pt: Final[Point] = pt
@@ -104,14 +105,13 @@ class Char:
 
 
 class NullChar_(Char):
-    def __init__(self) -> None:
-        ...
+    def __init__(self) -> None: ...
 
     def __hash__(self) -> int:
         return hash(None)
 
     def char(self) -> str:
-        return ' '
+        return " "
 
     def go(self, rowcol: RowCol) -> NullChar_:
         return self
@@ -135,12 +135,13 @@ PATH_CACHE: MutableMapping[tuple[Char, Direction], list[Char]] = Cache()
 # code is straight forward, and you basically have to look at some
 # graphs (turn block cursor on in Sublime!) and peek around.
 
+
 def follow(chars: str, direction: Direction) -> Callable[[NextFn], NextFn]:
     def decorator(fn: NextFn) -> NextFn:
         for ch in chars:
             registry = down_handlers if direction == "down" else up_handlers
             if ch in registry:
-                raise RuntimeError(f'{ch} already has a handler registered')
+                raise RuntimeError(f"{ch} already has a handler registered")
             registry[ch] = fn
         return fn
 
@@ -197,23 +198,23 @@ def contains(next_char: Char, test: str) -> Iterator[Char]:
 
 @follow(COMMIT_NODE_CHARS, "down")
 def after_dot(char: Char) -> Iterator[Char]:
-    yield from contains(char.sw, '/')
-    yield from contains(char.s, '|' + COMMIT_NODE_CHARS)
-    yield from contains(char.se, '\\')
-    yield from contains(char.e, '-')
+    yield from contains(char.sw, "/")
+    yield from contains(char.s, "|" + COMMIT_NODE_CHARS)
+    yield from contains(char.se, "\\")
+    yield from contains(char.e, "-")
 
 
 @follow(COMMIT_NODE_CHARS, "up")
 def before_dot(char: Char) -> Iterator[Char]:
-    yield from contains(char.w, '-')
-    yield from contains(char.n, '|' + COMMIT_NODE_CHARS)
-    yield from contains(char.n.e, '/')
-    yield from contains(char.n.w, '\\')
+    yield from contains(char.w, "-")
+    yield from contains(char.n, "|" + COMMIT_NODE_CHARS)
+    yield from contains(char.n.e, "/")
+    yield from contains(char.n.w, "\\")
 
 
-@follow('|', "down")
+@follow("|", "down")
 def after_vertical_bar(char: Char) -> Iterator[Char]:
-    yield from contains(char.s, '|/' + COMMIT_NODE_CHARS)
+    yield from contains(char.s, "|/" + COMMIT_NODE_CHARS)
 
     # Check crossing line before following '/'
     # | |/ / /
@@ -222,115 +223,115 @@ def after_vertical_bar(char: Char) -> Iterator[Char]:
     # Or:
     # | |_|/
     # |/| |
-    if char.e != '/' and char.e != '_':
-        yield from contains(char.sw, '/')
-    yield from contains(char.se, '\\')
+    if char.e != "/" and char.e != "_":
+        yield from contains(char.sw, "/")
+    yield from contains(char.se, "\\")
 
 
-@follow('|', "up")
+@follow("|", "up")
 def before_vertical_bar(char: Char) -> Iterator[Char]:
-    yield from contains(char.n, '|' + COMMIT_NODE_CHARS)
-    if char.w != '/' and char.n.w != '_':
-        yield from contains(char.n.e, '/')
-    yield from contains(char.n.w, '\\')
+    yield from contains(char.n, "|" + COMMIT_NODE_CHARS)
+    if char.w != "/" and char.n.w != "_":
+        yield from contains(char.n.e, "/")
+    yield from contains(char.n.w, "\\")
 
 
-@follow('\\', "down")
+@follow("\\", "down")
 def after_backslash(char: Char) -> Iterator[Char]:
-    yield from contains(char.s, '/')
-    yield from contains(char.se, '\\|' + COMMIT_NODE_CHARS)
+    yield from contains(char.s, "/")
+    yield from contains(char.se, "\\|" + COMMIT_NODE_CHARS)
 
 
-@follow('\\', "up")
+@follow("\\", "up")
 def before_backslash(char: Char) -> Iterator[Char]:
     # Don't forget multi merge octopoi
     # *---.
     # | \  \
-    yield from contains(char.n.w, '\\.|-' + COMMIT_NODE_CHARS)
+    yield from contains(char.n.w, "\\.|-" + COMMIT_NODE_CHARS)
 
 
-@follow('/', "down")
+@follow("/", "down")
 def after_forwardslash(char: Char) -> Iterator[Char]:
-    yield from contains(char.w, '_')
+    yield from contains(char.w, "_")
 
     # Crossing lines
     #  |_|_|/
     # /| | |
     #       ^
-    if char.w == '|' and char.w.w == '_':
-        yield from contains(char.w.w, '_')
-    elif char.w == '|' and char.w.sw == '/':
+    if char.w == "|" and char.w.w == "_":
+        yield from contains(char.w.w, "_")
+    elif char.w == "|" and char.w.sw == "/":
         # Crossing lines
         #  |/
         # /|
         #   ^
-        yield from contains(char.w.sw, '/')
+        yield from contains(char.w.sw, "/")
     else:
-        yield from contains(char.sw, '/|' + COMMIT_NODE_CHARS)
+        yield from contains(char.sw, "/|" + COMMIT_NODE_CHARS)
 
 
-@follow('/', "up")
+@follow("/", "up")
 def before_forwardslash(char: Char) -> Iterator[Char]:
-    yield from contains(char.n.e.e, '_')
-    yield from contains(char.n.e.e, '/')
-    if char.n.e.e != '_' and char.n.e.e != '/':
-        yield from contains(char.n.e, '/|' + COMMIT_NODE_CHARS)
-    yield from contains(char.n, '|\\')
+    yield from contains(char.n.e.e, "_")
+    yield from contains(char.n.e.e, "/")
+    if char.n.e.e != "_" and char.n.e.e != "/":
+        yield from contains(char.n.e, "/|" + COMMIT_NODE_CHARS)
+    yield from contains(char.n, "|\\")
 
 
-@follow('_', "down")
+@follow("_", "down")
 def after_underscore(char: Char) -> Iterator[Char]:
-    yield from contains(char.w, '_')
-    if char.w == '|':
+    yield from contains(char.w, "_")
+    if char.w == "|":
         # Crossing lines
         #  |_|_|/
         # /| | |
         #     ^
-        yield from contains(char.w.w, '_')
+        yield from contains(char.w.w, "_")
         # Crossing lines
         # | |_|_|/
         # |/| | |
         #    ^
-        yield from contains(char.sw.w, '/')
-    elif char.sw == '/':
+        yield from contains(char.sw.w, "/")
+    elif char.sw == "/":
         # Crossing lines
         # | _|_|/
         # |/ | |
         #   ^
-        yield from contains(char.sw, '/')
+        yield from contains(char.sw, "/")
 
 
-@follow('_', "up")
+@follow("_", "up")
 def before_underscore(char: Char) -> Iterator[Char]:
-    yield from contains(char.e.e, '_')
-    yield from contains(char.e.e, '/')
+    yield from contains(char.e.e, "_")
+    yield from contains(char.e.e, "/")
 
 
-@follow('-', "down")
+@follow("-", "down")
 def after_horizontal_bar(char: Char) -> Iterator[Char]:
     # Multi merge octopoi
     # *---.
     # | \  \
-    yield from contains(char.e, '-.')
-    yield from contains(char.se, '\\')
+    yield from contains(char.e, "-.")
+    yield from contains(char.se, "\\")
 
 
-@follow('-', "up")
+@follow("-", "up")
 def before_horizontal_bar(char):
-    yield from contains(char.w, '-' + COMMIT_NODE_CHARS)
+    yield from contains(char.w, "-" + COMMIT_NODE_CHARS)
 
 
-@follow('.', "down")
+@follow(".", "down")
 def after_point(char: Char) -> Iterator[Char]:
-    yield from contains(char.se, '\\')
+    yield from contains(char.se, "\\")
 
 
-@follow('.', "up")
+@follow(".", "up")
 def before_point(char: Char) -> Iterator[Char]:
-    yield from contains(char.w, '-')
+    yield from contains(char.w, "-")
 
 
-@follow(' ', "down")
-@follow(' ', "up")
+@follow(" ", "down")
+@follow(" ", "up")
 def follow_none(char: Char) -> Iterator[Char]:
     return iter([])

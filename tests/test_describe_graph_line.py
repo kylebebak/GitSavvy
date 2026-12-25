@@ -5,32 +5,21 @@ from GitSavvy.tests.mockito import mock
 from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
-    (
-        "|",
-        {},
-        None
-    ),
+    ("|", {}, None),
     (
         "● a3062b2 (HEAD -> optimize-graph-render, origin/optimize-graph-render) Abort .. | Thu 21:07, herr kaste",
-        {
-            "optimize-graph-render": mock({"is_local": True}),
-            "origin/optimize-graph-render": mock({"is_local": False})
-        },
+        {"optimize-graph-render": mock({"is_local": True}), "origin/optimize-graph-render": mock({"is_local": False})},
         {
             "commit": "a3062b2",
             "HEAD": "optimize-graph-render",
             "branches": ["optimize-graph-render", "origin/optimize-graph-render"],
-            "local_branches": ["optimize-graph-render"]
-        }
+            "local_branches": ["optimize-graph-render"],
+        },
     ),
     (
         "● a3062b2 (HEAD, origin/optimize-graph-render) Abort re.. | Thu 21:07, herr kaste",
         {"origin/optimize-graph-render": mock({"is_local": False})},
-        {
-            "commit": "a3062b2",
-            "HEAD": "a3062b2",
-            "branches": ["origin/optimize-graph-render"]
-        }
+        {"commit": "a3062b2", "HEAD": "a3062b2", "branches": ["origin/optimize-graph-render"]},
     ),
     (
         # Unknown refs are in `branches` (sic!) but *not* under `local_branches`.
@@ -42,8 +31,8 @@ examples = [
             "commit": "a3062b2",
             "HEAD": "optimize-graph-render",
             "branches": ["optimize-graph-render", "refs/bisect/bad"],
-            "local_branches": ["optimize-graph-render"]
-        }
+            "local_branches": ["optimize-graph-render"],
+        },
     ),
     (
         "● ad6d88c (HEAD) Use view from the argument instead of on self                   | Thu 20:56, herr kaste",
@@ -51,24 +40,19 @@ examples = [
         {
             "commit": "ad6d88c",
             "HEAD": "ad6d88c",
-        }
+        },
     ),
     (
         "● ad6d88c Use view from the argument instead of on self                          | Thu 20:56, herr kaste",
         {},
         {
             "commit": "ad6d88c",
-        }
-
+        },
     ),
     (
         "| ●   153dca0 (HEAD, tag: 2.20.0) Merge branch 'dev' (2 months ago) <herr kaste>",
         {},
-        {
-            "commit": "153dca0",
-            "HEAD": "153dca0",
-            "tags": ["2.20.0"]
-        }
+        {"commit": "153dca0", "HEAD": "153dca0", "tags": ["2.20.0"]},
     ),
 ]
 

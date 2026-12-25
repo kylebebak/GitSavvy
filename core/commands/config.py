@@ -18,7 +18,7 @@ class gs_open_repo_config(sublime_plugin.WindowCommand, GitCommand):
             self.window.status_message("No .git repo found")
             return
 
-        wanted_file = os.path.join(repo_path, '.git', 'config')
+        wanted_file = os.path.join(repo_path, ".git", "config")
         if not os.path.exists(wanted_file):
             self.window.status_message(f"No config file found for {repo_path}")
             return
@@ -34,7 +34,7 @@ class gs_open_repo_exclude(sublime_plugin.WindowCommand, GitCommand):
             self.window.status_message("No .git repo found")
             return
 
-        wanted_file = os.path.join(repo_path, '.git', 'info', 'exclude')
+        wanted_file = os.path.join(repo_path, ".git", "info", "exclude")
         if not os.path.exists(wanted_file):
             self.window.status_message(f"No exclude file found for {repo_path}")
             return

@@ -19,6 +19,7 @@ class TestRunForTimeout(DeferrableTestCase):
     def testRaisesTimeoutIfFunctionTakesTooLong(self):
         def main():
             import time
+
             time.sleep(0.1)
             1 / 0
 

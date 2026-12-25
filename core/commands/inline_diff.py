@@ -70,8 +70,8 @@ DECODE_ERROR_MESSAGE = (
 )
 
 DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46"}
-LINE_OPACITY = .22
-CHAR_OPACITY = .42
+LINE_OPACITY = 0.22
+CHAR_OPACITY = 0.42
 
 INLINE_DIFF_TITLE = "INLINE: {}"
 INLINE_DIFF_CACHED_TITLE = "INLINE: {}, STAGE"
@@ -93,10 +93,7 @@ def translate_row_to_inline_diff(diff_view: sublime.View, row: Row) -> Row:
 def count_deleted_lines_before_line(hunks: Iterable[HunkReference], line: LineNo) -> int:
     return sum(
         hunk.head_length
-        for hunk in takewhile(
-            lambda hunk: line >= real_saved_start(hunk),
-            (hunk_ref.hunk for hunk_ref in hunks)
-        )
+        for hunk in takewhile(lambda hunk: line >= real_saved_start(hunk), (hunk_ref.hunk for hunk_ref in hunks))
     )
 
 
@@ -135,27 +132,29 @@ def rows_of_staged_lines(staged: list[InlineDiff_Hunk], unstaged: list[InlineDif
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
-        settings.get("git_savvy.repo_path"),
-        settings.get("git_savvy.file_path"),
-        settings.get("git_savvy.inline_diff_view.base_commit"),
-        settings.get("git_savvy.inline_diff_view.target_commit"),
-    ) if settings.get("git_savvy.inline_diff_view") else None
+        (
+            settings.get("git_savvy.repo_path"),
+            settings.get("git_savvy.file_path"),
+            settings.get("git_savvy.inline_diff_view.base_commit"),
+            settings.get("git_savvy.inline_diff_view.target_commit"),
+        )
+        if settings.get("git_savvy.inline_diff_view")
+        else None
+    )
 
 
 def is_inline_diff_view(view: sublime.View) -> bool:
-    return view.settings().get('git_savvy.inline_diff_view')
+    return view.settings().get("git_savvy.inline_diff_view")
 
 
 def is_interactive_diff(view: sublime.View) -> bool:
     settings = view.settings()
-    return (
-        not settings.get("git_savvy.inline_diff_view.base_commit")
-        and not settings.get("git_savvy.inline_diff_view.target_commit")
+    return not settings.get("git_savvy.inline_diff_view.base_commit") and not settings.get(
+        "git_savvy.inline_diff_view.target_commit"
     )
 
 
 class gs_inline_diff(WindowCommand, GitCommand):
-
     """
     Given an open file in a git-tracked directory, show a new view with the
     diff (against HEAD) displayed inline.  Allow the user to stage or reset
@@ -166,15 +165,14 @@ class gs_inline_diff(WindowCommand, GitCommand):
         if match_current_position != "<SENTINEL>":
             print(
                 'GitSavvy: Argument "match_current_position" to "gs_inline_diff" is deprecated '
-                'and not evaluated.  You should remove it from the binding.'
+                "and not evaluated.  You should remove it from the binding."
             )
 
         active_view = self.window.active_view()
         assert active_view
         # Let this command act like a toggle
         if is_inline_diff_view(active_view) and (
-            cached is None
-            or active_view.settings().get('git_savvy.inline_diff_view.in_cached_mode') == cached
+            cached is None or active_view.settings().get("git_savvy.inline_diff_view.in_cached_mode") == cached
         ):
             active_view.close()
             return
@@ -207,13 +205,16 @@ class gs_inline_diff(WindowCommand, GitCommand):
                 syntax_file = util.file.guess_syntax_for_file(self.window, file_path)
                 cur_pos = None
 
-            self.window.run_command("gs_inline_diff_open", {
-                "repo_path": self.repo_path,
-                "file_path": file_path,
-                "syntax": syntax_file,
-                "cached": bool(cached),
-                "match_position": cur_pos
-            })
+            self.window.run_command(
+                "gs_inline_diff_open",
+                {
+                    "repo_path": self.repo_path,
+                    "file_path": file_path,
+                    "syntax": syntax_file,
+                    "cached": bool(cached),
+                    "match_position": cur_pos,
+                },
+            )
 
     def open_from_diff_view(self, view: sublime.View) -> None:
         settings = view.settings()
@@ -221,11 +222,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
         cached = settings.get("git_savvy.diff_view.in_cached_mode")
         cursor = view.sel()[0].b
 
-        jump_position = diff.jump_position_to_file(
-            view,
-            SplittedDiff.from_view(view),
-            cursor
-        )
+        jump_position = diff.jump_position_to_file(view, SplittedDiff.from_view(view), cursor)
         if not jump_position:
             # Try to recover, maybe the diff is clean etc.
             file_path = settings.get("git_savvy.file_path")
@@ -233,44 +230,44 @@ class gs_inline_diff(WindowCommand, GitCommand):
                 flash(view, "Cannot show diff for unnamed buffers.")
                 return
 
-            self.window.run_command("gs_inline_diff_open", {
-                "repo_path": repo_path,
-                "file_path": file_path,
-                "syntax": util.file.guess_syntax_for_file(self.window, file_path),
-                "cached": bool(cached),
-                "match_position": None
-            })
+            self.window.run_command(
+                "gs_inline_diff_open",
+                {
+                    "repo_path": repo_path,
+                    "file_path": file_path,
+                    "syntax": util.file.guess_syntax_for_file(self.window, file_path),
+                    "cached": bool(cached),
+                    "match_position": None,
+                },
+            )
             return
 
         if jump_position.commit_hash:
-            raise RuntimeError(
-                "Assertion failed! "
-                "Historical diffs shouldn't have `jump_position.commit_hash`.")
+            raise RuntimeError("Assertion failed! Historical diffs shouldn't have `jump_position.commit_hash`.")
 
         file_path = os.path.normpath(os.path.join(repo_path, jump_position.filename))
         syntax_file = util.file.guess_syntax_for_file(self.window, file_path)
         base_commit = settings.get("git_savvy.diff_view.base_commit")
         target_commit = settings.get("git_savvy.diff_view.target_commit")
 
-        cur_pos = Position(
-            jump_position.line - 1,
-            jump_position.col - 1,
-            y_offset(view, cursor)
-        )
+        cur_pos = Position(jump_position.line - 1, jump_position.col - 1, y_offset(view, cursor))
         if cached:
             row, col, offset = cur_pos
             new_row = self.find_matching_lineno(None, None, row + 1, file_path) - 1
             cur_pos = Position(new_row, col, offset)
 
-        self.window.run_command("gs_inline_diff_open", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "syntax": syntax_file,
-            "cached": bool(cached),
-            "match_position": cur_pos,
-            "base_commit": self.resolve_commitish(base_commit) if base_commit else None,
-            "target_commit": self.resolve_commitish(target_commit) if target_commit else None
-        })
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "syntax": syntax_file,
+                "cached": bool(cached),
+                "match_position": cur_pos,
+                "base_commit": self.resolve_commitish(base_commit) if base_commit else None,
+                "target_commit": self.resolve_commitish(target_commit) if target_commit else None,
+            },
+        )
 
     def open_from_show_file_at_commit_view(self, view: sublime.View) -> None:
         settings = view.settings()
@@ -278,26 +275,26 @@ class gs_inline_diff(WindowCommand, GitCommand):
         file_path = settings.get("git_savvy.file_path")
         target_commit = settings.get("git_savvy.show_file_at_commit_view.commit")
         base_commit = self.previous_commit_of_file(
-            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename")))
-        self.window.run_command("gs_inline_diff_open", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "syntax": settings.get("syntax"),
-            "cached": False,
-            "match_position": capture_cur_position(view),
-            "base_commit": base_commit,
-            "target_commit": target_commit
-        })
+            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename"))
+        )
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "syntax": settings.get("syntax"),
+                "cached": False,
+                "match_position": capture_cur_position(view),
+                "base_commit": base_commit,
+                "target_commit": target_commit,
+            },
+        )
 
     def open_from_commit_info(self, view: sublime.View) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         cursor = view.sel()[0].b
-        jump_position = diff.jump_position_to_file(
-            view,
-            SplittedDiff.from_view(view),
-            cursor
-        )
+        jump_position = diff.jump_position_to_file(view, SplittedDiff.from_view(view), cursor)
         if not jump_position:
             flash(view, "Could not parse for a filename and position at cursor position.")
             return
@@ -310,21 +307,21 @@ class gs_inline_diff(WindowCommand, GitCommand):
         syntax_file = util.file.guess_syntax_for_file(self.window, file_path)
         target_commit = self.get_short_hash(jump_position.commit_hash)
         base_commit = self.previous_commit_of_file(
-            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename")))
-        cur_pos = Position(
-            jump_position.line - 1,
-            jump_position.col - 1,
-            y_offset(view, cursor)
+            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename"))
         )
-        self.window.run_command("gs_inline_diff_open", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "syntax": syntax_file,
-            "cached": False,
-            "match_position": cur_pos,
-            "base_commit": base_commit,
-            "target_commit": target_commit
-        })
+        cur_pos = Position(jump_position.line - 1, jump_position.col - 1, y_offset(view, cursor))
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "syntax": syntax_file,
+                "cached": False,
+                "match_position": cur_pos,
+                "base_commit": base_commit,
+                "target_commit": target_commit,
+            },
+        )
 
 
 @contextmanager
@@ -346,7 +343,7 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
         cached: bool = False,
         match_position: Position | None = None,
         base_commit: str | None = None,
-        target_commit: str | None = None
+        target_commit: str | None = None,
     ) -> None:
         active_view = self.window.active_view()
         this_id = (repo_path, file_path, base_commit, target_commit)
@@ -364,29 +361,29 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
         else:
             _title = INLINE_DIFF_CACHED_TITLE if cached else INLINE_DIFF_TITLE
             title = _title.format(os.path.basename(file_path))
-            diff_view = util.view.create_scratch_view(self.window, "inline_diff", {
-                "title": title,
-                "syntax": syntax,
-                # Old and new lines are mixed here, so linting makes no sense.
-                # LSP ignores views with this setting.
-                "repl": True,
-                "git_savvy.repo_path": repo_path,
-                "git_savvy.file_path": file_path,
-                "git_savvy.inline_diff_view.in_cached_mode": cached,
-                "git_savvy.inline_diff_view.base_commit": base_commit,
-                "git_savvy.inline_diff_view.target_commit": target_commit,
-            })
+            diff_view = util.view.create_scratch_view(
+                self.window,
+                "inline_diff",
+                {
+                    "title": title,
+                    "syntax": syntax,
+                    # Old and new lines are mixed here, so linting makes no sense.
+                    # LSP ignores views with this setting.
+                    "repl": True,
+                    "git_savvy.repo_path": repo_path,
+                    "git_savvy.file_path": file_path,
+                    "git_savvy.inline_diff_view.in_cached_mode": cached,
+                    "git_savvy.inline_diff_view.base_commit": base_commit,
+                    "git_savvy.inline_diff_view.target_commit": target_commit,
+                },
+            )
             show_file_at_commit.pass_next_commits_info_along(active_view, to=diff_view)
             diff_view.run_command("gs_handle_vintageous")
 
-        diff_view.run_command("gs_inline_diff_refresh", {
-            "match_position": match_position,
-            "sync": True
-        })
+        diff_view.run_command("gs_inline_diff_refresh", {"match_position": match_position, "sync": True})
 
 
 class gs_inline_diff_refresh(TextCommand, GitCommand):
-
     """
     Diff one version of a file (the base) against another, and display the
     changes inline.
@@ -404,11 +401,9 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
     are not supported in `cached` mode.
     """
 
-    def run(self,
-            edit: sublime.Edit,
-            sync: bool = True,
-            match_position: Position | None = None,
-            raw_diff: str | None = None) -> None:
+    def run(
+        self, edit: sublime.Edit, sync: bool = True, match_position: Position | None = None, raw_diff: str | None = None
+    ) -> None:
         if sync:
             self._run(sync, match_position, raw_diff)
         else:
@@ -437,7 +432,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 "--ignore-space-at-eol" if ignore_eol_ws else None,
                 "--cached" if in_cached_mode else None,
                 *revisions,
-                decode=False
+                decode=False,
             )
             encodings = self.get_encoding_candidates()
             try:
@@ -451,8 +446,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         try:
             diff = util.parse_diff(raw_diff)
         except UnsupportedCombinedDiff:
-            sublime.error_message("Inline-diff cannot be displayed for this file - "
-                                  "it has a merge conflict.")
+            sublime.error_message("Inline-diff cannot be displayed for this file - it has a merge conflict.")
             self.view.close()
             return
 
@@ -465,11 +459,12 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         if is_interactive_diff(self.view):
             other_diff = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
             staged, unstaged = (diff, other_diff) if in_cached_mode else (other_diff, diff)
-            flash(self.view, "File has {} staged and {} unstaged {}".format(
-                len(staged),
-                len(unstaged),
-                "hunk" if len(staged) + len(unstaged) == 1 else "hunks"
-            ))
+            flash(
+                self.view,
+                "File has {} staged and {} unstaged {}".format(
+                    len(staged), len(unstaged), "hunk" if len(staged) + len(unstaged) == 1 else "hunks"
+                ),
+            )
             if not in_cached_mode:
                 staged_rows = rows_of_staged_lines(staged, unstaged)
 
@@ -481,8 +476,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             # we're coming from is thus the empty "".
             original_content = ""
         else:
-            original_content = self.get_file_content_at_commit(
-                self.file_path_at(file_path, base_commit), base_commit)
+            original_content = self.get_file_content_at_commit(self.file_path_at(file_path, base_commit), base_commit)
         inline_diff_contents, hunks = self.get_inline_diff_contents(original_content, diff)
 
         _title = INLINE_DIFF_CACHED_TITLE if in_cached_mode else INLINE_DIFF_TITLE
@@ -498,24 +492,24 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         if runs_on_ui_thread:
             self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
         else:
-            enqueue_on_ui(
-                self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
+            enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
 
-    def get_other_side_of_index(self,
-                                file_path: str,
-                                in_cached_mode: bool,
-                                ignore_eol_ws: bool) -> list[InlineDiff_Hunk]:
+    def get_other_side_of_index(
+        self, file_path: str, in_cached_mode: bool, ignore_eol_ws: bool
+    ) -> list[InlineDiff_Hunk]:
         """Return the unstaged hunks in cached mode, otherwise the staged ones."""
         try:
-            return util.parse_diff(self.git(
-                "diff",
-                "--no-color",
-                "-U0",
-                "--ignore-space-at-eol" if ignore_eol_ws else None,
-                None if in_cached_mode else "--cached",
-                "--",
-                file_path
-            ))
+            return util.parse_diff(
+                self.git(
+                    "diff",
+                    "--no-color",
+                    "-U0",
+                    "--ignore-space-at-eol" if ignore_eol_ws else None,
+                    None if in_cached_mode else "--cached",
+                    "--",
+                    file_path,
+                )
+            )
         except UnsupportedCombinedDiff:
             return []
 
@@ -543,12 +537,12 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 [sublime.Region(view.text_point(row, 0)) for row in staged_rows],
                 scope="region.bluish",
                 icon="dot",
-                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN
+                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
             )
 
-    def get_inline_diff_contents(self,
-                                 original_contents: str,
-                                 diff: list[InlineDiff_Hunk]) -> tuple[str, list[HunkReference]]:
+    def get_inline_diff_contents(
+        self, original_contents: str, diff: list[InlineDiff_Hunk]
+    ) -> tuple[str, list[HunkReference]]:
         """
         Given a file's original contents and an array of hunks that could be
         applied to it, return a string with the diff lines inserted inline.
@@ -582,11 +576,9 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
 
             # Store information about this hunk, with proper references, so actions
             # can be taken when triggered by the user (e.g. stage line X in diff_view).
-            hunks.append(HunkReference(
-                section_start, section_end, hunk, line_types, raw_lines
-            ))
+            hunks.append(HunkReference(section_start, section_end, hunk, line_types, raw_lines))
 
-            tail = lines[head_end + adjustment + (1 if line_types[-1] == "\\" else 0):]
+            tail = lines[head_end + adjustment + (1 if line_types[-1] == "\\" else 0) :]
             lines = lines[:section_start] + raw_lines + tail
             adjustment += len(diff_lines) - hunk.head_length
 
@@ -607,17 +599,12 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
 
         for section_start, section_end, hunk, line_types, raw_lines in replaced_lines:
             for line_type, lines_ in groupby(
-                range(section_start, section_end),
-                key=lambda line: line_types[line - section_start]
+                range(section_start, section_end), key=lambda line: line_types[line - section_start]
             ):
                 lines = list(lines_)
                 start, end = lines[0], lines[-1]
                 start_line = self.view.full_line(self.view.text_point(start, 0))
-                end_line = (
-                    self.view.full_line(self.view.text_point(end, 0))
-                    if start != end
-                    else start_line
-                )
+                end_line = self.view.full_line(self.view.text_point(end, 0)) if start != end else start_line
                 region = sublime.Region(start_line.begin(), end_line.end())
                 container = add_regions if line_type == "+" else remove_regions
                 container.append(region)
@@ -649,10 +636,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                         region_end = add_start + change.new_end
                         add_bold_regions.append(sublime.Region(region_start, region_end))
 
-        self.draw_regions({
-            "added": (add_regions, add_bold_regions),
-            "removed": (remove_regions, remove_bold_regions)
-        })
+        self.draw_regions({"added": (add_regions, add_bold_regions), "removed": (remove_regions, remove_bold_regions)})
 
     def draw_regions(self, regions_by_type: dict[str, tuple[list[sublime.Region], list[sublime.Region]]]) -> None:
         view = self.view
@@ -668,9 +652,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 ("bold", chars, CHAR_OPACITY),
             ):
                 background = blend(style["background"], colors[type_], opacity)
-                to_draw.append((
-                    f"git-savvy-{type_}-{name}", regions_, (text_color, background)
-                ))
+                to_draw.append((f"git-savvy-{type_}-{name}", regions_, (text_color, background)))
 
         # Draw the syntax colors last, i.e. on top.
         syntax_regions: list[tuple[str, list[sublime.Region], ColorPair]] = []
@@ -679,9 +661,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 regions_ = subtract_regions(regions_, regions_by_type[key.split("-")[2]][1])
             for color, tokens in group_by_text_color(view, regions_).items():
                 if color != text_color:
-                    syntax_regions.append((
-                        f"{key}-{color}", tokens, (color, background)
-                    ))
+                    syntax_regions.append((f"{key}-{color}", tokens, (color, background)))
         to_draw += syntax_regions
 
         ensure_rules(view, [pair for _, regions_, pair in to_draw if regions_])
@@ -703,7 +683,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 ],
                 scope=scope,
                 icon="Packages/GitSavvy/icons/gutter_bar.png",
-                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN
+                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
             )
 
 
@@ -772,7 +752,6 @@ class gs_inline_diff_toggle_side(TextCommand, GitCommand):
 
 
 class gs_inline_diff_toggle_cached_mode(TextCommand, GitCommand):
-
     """
     Toggle `in_cached_mode`.
     """
@@ -800,15 +779,17 @@ class gs_inline_diff_toggle_cached_mode(TextCommand, GitCommand):
                 new_row = self.reverse_adjust_line_according_to_hunks(hunks, line_no) - 1
             cur_pos = Position(new_row, col, offset)
 
-        self.view.run_command("gs_inline_diff_refresh", {
-            "match_position": cur_pos,
-            "sync": True,
-            "raw_diff": next_diff,
-        })
+        self.view.run_command(
+            "gs_inline_diff_refresh",
+            {
+                "match_position": cur_pos,
+                "sync": True,
+                "raw_diff": next_diff,
+            },
+        )
 
 
 class GsInlineDiffFocusEventListener(EventListener):
-
     """
     If the current view is an inline-diff view, refresh the view with
     latest file status when the view regains focus.
@@ -819,8 +800,7 @@ class GsInlineDiffFocusEventListener(EventListener):
             active_on_activated
             and is_inline_diff_view(view)
             and (
-                not view.settings().get("git_savvy.inline_diff_view.target_commit")
-                or view.id() not in diff_view_hunks
+                not view.settings().get("git_savvy.inline_diff_view.target_commit") or view.id() not in diff_view_hunks
             )
         ):
             view.run_command("gs_inline_diff_refresh", {"sync": False})
@@ -837,7 +817,6 @@ class GsInlineDiffFocusEventListener(EventListener):
 
 
 class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
-
     """
     Base class for any stage or reset operation in the inline-diff view.
     Determine the line number of the current cursor location, and use that
@@ -857,9 +836,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
             return None
 
         ignore_ws = (
-            "--ignore-whitespace"
-            if self.savvy_settings.get("inline_diff_ignore_eol_whitespaces", True)
-            else None
+            "--ignore-whitespace" if self.savvy_settings.get("inline_diff_ignore_eol_whitespaces", True) else None
         )
         frozen_sel = [s for s in self.view.sel()]
         if len(frozen_sel) != 1 or not frozen_sel[0].empty():
@@ -897,9 +874,9 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
             "--reverse" if (reset or in_cached_mode) else None,
             "--cached" if (not reset or in_cached_mode) else None,
             ignore_ws,
-            "-"
+            "-",
         ]
-        encoding = self.view.settings().get('git_savvy.inline_diff.encoding', 'utf-8')
+        encoding = self.view.settings().get("git_savvy.inline_diff.encoding", "utf-8")
 
         self.git(*args, stdin=full_diff, stdin_encoding=encoding)
         self.save_to_history(args, full_diff, encoding)
@@ -913,10 +890,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
                 line_no, col_no = translate_pos_from_diff_view_to_file(self.view, row + 1, col + 1)
                 cur_pos = Position(line_no - 1, col_no - 1, offset)
 
-        self.view.run_command("gs_inline_diff_refresh", {
-            "match_position": cur_pos,
-            "sync": True
-        })
+        self.view.run_command("gs_inline_diff_refresh", {"match_position": cur_pos, "sync": True})
 
     def save_to_history(self, args, full_diff, encoding):
         """
@@ -932,7 +906,6 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
 
 
 class gs_inline_diff_stage_or_reset_line(gs_inline_diff_stage_or_reset_base):
-
     """
     Given a line number, generate a diff of that single line in the active
     file, and apply that diff to the file.  If the `reset` flag is set to
@@ -978,55 +951,41 @@ class gs_inline_diff_stage_or_reset_line(gs_inline_diff_stage_or_reset_base):
 
         # Removed lines are always first with `git diff -U0 ...`. Therefore, the
         # line to remove will be the Nth line, where N is the line index in the hunk.
-        head_start = (
-            hunk_ref.hunk.head_start
-            if line_type == "+"
-            else hunk_ref.hunk.head_start + index_in_hunk
-        )
+        head_start = hunk_ref.hunk.head_start if line_type == "+" else hunk_ref.hunk.head_start + index_in_hunk
 
         if reset:
             xhead_start = head_start - index_in_hunk
             if line_type != "+":
                 xhead_start += add_length_earlier_in_diff
 
-            return (
-                "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n"
-                "{line_type}{line}"
-                .format(
-                    head_start=(xhead_start if xhead_start >= 0 else cur_hunk_begin_on_plus),
-                    head_length="0" if line_type == "+" else "1",
-                    # If head_length is zero, diff will report original start position
-                    # as one less than where the content is inserted, for example:
-                    #   @@ -75,0 +76,3 @@
-                    new_start=xhead_start + (1 if line_type == "+" else 0),
-
-                    new_length="1" if line_type == "+" else "0",
-                    line_type=line_type,
-                    line=line
-                )
+            return "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n{line_type}{line}".format(
+                head_start=(xhead_start if xhead_start >= 0 else cur_hunk_begin_on_plus),
+                head_length="0" if line_type == "+" else "1",
+                # If head_length is zero, diff will report original start position
+                # as one less than where the content is inserted, for example:
+                #   @@ -75,0 +76,3 @@
+                new_start=xhead_start + (1 if line_type == "+" else 0),
+                new_length="1" if line_type == "+" else "0",
+                line_type=line_type,
+                line=line,
             )
 
         else:
             head_start += 1
-            return (
-                "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n"
-                "{line_type}{line}"
-                .format(
-                    head_start=head_start + (-1 if line_type == "-" else 0),
-                    head_length="0" if line_type == "+" else "1",
-                    # If head_length is zero, diff will report original start position
-                    # as one less than where the content is inserted, for example:
-                    #   @@ -75,0 +76,3 @@
-                    new_start=head_start + (-1 if line_type == "-" else 0),
-                    new_length="1" if line_type == "+" else "0",
-                    line_type=line_type,
-                    line=line
-                )
+            return "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n{line_type}{line}".format(
+                head_start=head_start + (-1 if line_type == "-" else 0),
+                head_length="0" if line_type == "+" else "1",
+                # If head_length is zero, diff will report original start position
+                # as one less than where the content is inserted, for example:
+                #   @@ -75,0 +76,3 @@
+                new_start=head_start + (-1 if line_type == "-" else 0),
+                new_length="1" if line_type == "+" else "0",
+                line_type=line_type,
+                line=line,
             )
 
 
 class gs_inline_diff_stage_or_reset_hunk(gs_inline_diff_stage_or_reset_base):
-
     """
     Given a line number, generate a diff of the hunk containing that line,
     and apply that diff to the file.  If the `reset` flag is set to `True`,
@@ -1095,10 +1054,7 @@ class gs_inline_diff_previous_commit(TextCommand, GitCommand):
             line_no = self.reverse_adjust_line_according_to_hunks(hunks, line_no)
             pos = Position(line_no - 1, col_no - 1, offset)
 
-        self.view.run_command("gs_inline_diff_refresh", {
-            "match_position": pos,
-            "sync": True
-        })
+        self.view.run_command("gs_inline_diff_refresh", {"match_position": pos, "sync": True})
         flash(view, f"On commit {new_target_commit}")
 
 
@@ -1134,11 +1090,7 @@ class gs_inline_diff_next_commit(TextCommand, GitCommand):
             line_no = self.adjust_line_according_to_diff(diff, line_no)
             pos = Position(line_no - 1, col_no - 1, offset)
 
-        self.view.run_command("gs_inline_diff_refresh", {
-            "match_position": pos,
-            "sync": True,
-            "raw_diff": diff
-        })
+        self.view.run_command("gs_inline_diff_refresh", {"match_position": pos, "sync": True, "raw_diff": diff})
         if new_target_commit:
             flash(view, f"On commit {new_target_commit}")
         else:
@@ -1146,7 +1098,6 @@ class gs_inline_diff_next_commit(TextCommand, GitCommand):
 
 
 class gs_inline_diff_open_file(TextCommand, GitCommand):
-
     """
     Opens an editable view of the file being diff'd.
     """
@@ -1174,10 +1125,7 @@ class gs_inline_diff_open_file(TextCommand, GitCommand):
         self.open_file(window, file_path, line_no, col_no)
 
     def open_file(self, window: sublime.Window, file_path: str, line_no: LineNo, col_no: ColNo) -> None:
-        window.open_file(
-            f"{file_path}:{line_no}:{col_no}",
-            sublime.ENCODED_POSITION
-        )
+        window.open_file(f"{file_path}:{line_no}:{col_no}", sublime.ENCODED_POSITION)
 
 
 class gs_inline_diff_open_file_at_hunk(TextCommand, GitCommand):
@@ -1200,12 +1148,15 @@ class gs_inline_diff_open_file_at_hunk(TextCommand, GitCommand):
             line_no, col_no = translate_pos_from_diff_view_to_file(view, row + 1, col + 1)
             pos = Position(line_no - 1, col_no - 1, offset)
 
-        window.run_command("gs_show_file_at_commit", {
-            "commit_hash": target_commit,
-            "filepath": file_path,
-            "position": pos,
-            "lang": view.settings().get('syntax')
-        })
+        window.run_command(
+            "gs_show_file_at_commit",
+            {
+                "commit_hash": target_commit,
+                "filepath": file_path,
+                "position": pos,
+                "lang": view.settings().get("syntax"),
+            },
+        )
 
 
 class gs_inline_diff_open_graph_context(TextCommand, GitCommand):
@@ -1217,15 +1168,18 @@ class gs_inline_diff_open_graph_context(TextCommand, GitCommand):
 
         settings = view.settings()
         target_commit = settings.get("git_savvy.inline_diff_view.target_commit")
-        window.run_command("gs_graph", {
-            "all": True,
-            "follow": self.get_short_hash(target_commit) if target_commit else "HEAD",
-        })
+        window.run_command(
+            "gs_graph",
+            {
+                "all": True,
+                "follow": self.get_short_hash(target_commit) if target_commit else "HEAD",
+            },
+        )
 
 
-def translate_pos_from_diff_view_to_file(view: sublime.View,
-                                         line_no: LineNo,
-                                         col_no: ColNo = 1) -> tuple[LineNo, ColNo]:
+def translate_pos_from_diff_view_to_file(
+    view: sublime.View, line_no: LineNo, col_no: ColNo = 1
+) -> tuple[LineNo, ColNo]:
     hunks = diff_view_hunks[view.id()]
     hunk_ref = closest_hunk_ref_before_line(hunks, line_no)
 
@@ -1257,25 +1211,23 @@ def closest_hunk_ref_before_line(hunks: list[HunkReference], line: LineNo) -> Hu
 
 
 class gs_inline_diff_navigate_hunk(GsNavigate):
-
     """
     Navigate to the next/previous hunk that appears after the current cursor
     position.
     """
+
     offset = 0
     log_position = True
     first_region_may_expand_to_bof = False
 
     def get_available_regions(self):
         return [
-            sublime.Region(
-                self.view.text_point(hunk.section_start, 0),
-                self.view.text_point(hunk.section_end + 1, 0))
-            for hunk in diff_view_hunks[self.view.id()]]
+            sublime.Region(self.view.text_point(hunk.section_start, 0), self.view.text_point(hunk.section_end + 1, 0))
+            for hunk in diff_view_hunks[self.view.id()]
+        ]
 
 
 class gs_inline_diff_undo(TextCommand, GitCommand):
-
     """
     Undo the last action taken in the inline-diff view, if possible.
     """
@@ -1306,7 +1258,4 @@ class gs_inline_diff_undo(TextCommand, GitCommand):
             line_no, col_no = translate_pos_from_diff_view_to_file(self.view, row + 1, col + 1)
             cur_pos = Position(line_no - 1, col_no - 1, offset)
 
-        self.view.run_command("gs_inline_diff_refresh", {
-            "match_position": cur_pos,
-            "sync": True
-        })
+        self.view.run_command("gs_inline_diff_refresh", {"match_position": cur_pos, "sync": True})

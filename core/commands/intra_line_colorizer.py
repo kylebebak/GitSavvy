@@ -49,8 +49,10 @@ def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
     for chunk in chunks:
         chunk_region = compute_chunk_region(chunk)
         container = (
-            in_viewport if chunk_region.intersects(viewport)
-            else above_viewport if chunk_region < viewport
+            in_viewport
+            if chunk_region.intersects(viewport)
+            else above_viewport
+            if chunk_region < viewport
             else below_viewport
         )
         container.append(chunk)
@@ -96,13 +98,13 @@ def _draw_intra_diff_regions(view, added_regions, removed_regions):
         "git-savvy-added-bold",
         added_regions,
         scope="diff.inserted.char.git-savvy.diff",
-        flags=sublime.RegionFlags.NO_UNDO
+        flags=sublime.RegionFlags.NO_UNDO,
     )
     view.add_regions(
         "git-savvy-removed-bold",
         removed_regions,
         scope="diff.deleted.char.git-savvy.diff",
-        flags=sublime.RegionFlags.NO_UNDO
+        flags=sublime.RegionFlags.NO_UNDO,
     )
 
 
@@ -123,10 +125,7 @@ def group_non_context_lines(hunk: Hunk) -> list[Chunk]:
     )
     chunks = [
         list(lines)
-        for is_context, lines in groupby(
-            content_lines,
-            key=lambda line: line.is_context()
-        )
+        for is_context, lines in groupby(content_lines, key=lambda line: line.is_context())
         if not is_context
     ]
     if mode_len < 2:
@@ -135,14 +134,17 @@ def group_non_context_lines(hunk: Hunk) -> list[Chunk]:
     # For combined diffs, go over all chunks again, now column by column,
     # first removing "local" context lines. After that filter out empty
     # chunks.
-    return list(filter_(  # <== remove now empty chunks
-        [
-            line for line in chunk
-            if line.mode[n] != ' '  # <== remove context lines
-        ]
-        for n in range(mode_len)
-        for chunk in chunks
-    ))
+    return list(
+        filter_(  # <== remove now empty chunks
+            [
+                line
+                for line in chunk
+                if line.mode[n] != " "  # <== remove context lines
+            ]
+            for n in range(mode_len)
+            for chunk in chunks
+        )
+    )
 
 
 def is_modification_group(lines: Chunk) -> bool:
@@ -157,26 +159,18 @@ def compute_chunk_region(lines: Chunk) -> sublime.Region:
 
 
 def intra_line_diff_for_chunk(group: Chunk) -> tuple[list[Region], list[Region]]:
-    from_lines, to_lines = [
-        list(lines)
-        for mode, lines in groupby(group, key=lambda line: line.is_from_line())
-    ]
+    from_lines, to_lines = [list(lines) for mode, lines in groupby(group, key=lambda line: line.is_from_line())]
 
-    algo = (
-        intra_diff_line_by_line
-        if len(from_lines) == len(to_lines)
-        else intra_diff_general_algorithm
-    )
+    algo = intra_diff_line_by_line if len(from_lines) == len(to_lines) else intra_diff_general_algorithm
     return algo(from_lines, to_lines)
 
 
 @lru_cache(maxsize=512)
-def match_sequences(a: Sequence,
-                    b: Sequence,
-                    is_junk: Callable[[str], bool] = difflib.IS_CHARACTER_JUNK,
-                    max_token_length: int = 250) -> difflib.SequenceMatcher:
+def match_sequences(
+    a: Sequence, b: Sequence, is_junk: Callable[[str], bool] = difflib.IS_CHARACTER_JUNK, max_token_length: int = 250
+) -> difflib.SequenceMatcher:
     if (len(a) + len(b)) > max_token_length:
-        return NullSequenceMatcher(is_junk, a='', b='')
+        return NullSequenceMatcher(is_junk, a="", b="")
     matches = difflib.SequenceMatcher(is_junk, a=a, b=b)
     matches.ratio()  # for the side-effect of doing the computational work and caching it
     return matches
@@ -190,8 +184,9 @@ class NullSequenceMatcher(difflib.SequenceMatcher):
         return []
 
 
-def intra_diff_general_algorithm(from_lines: list[HunkLine],
-                                 to_lines: list[HunkLine]) -> tuple[list[Region], list[Region]]:
+def intra_diff_general_algorithm(
+    from_lines: list[HunkLine], to_lines: list[HunkLine]
+) -> tuple[list[Region], list[Region]]:
     # Generally, if the two line chunks have different size, try to fit
     # the smaller one into the bigger, or try to find how and where the
     # smaller could be placed in the bigger one.
@@ -210,12 +205,12 @@ def intra_diff_general_algorithm(from_lines: list[HunkLine],
         # E.g. a = [1, 2, 3, 4, 5]; b = [1, 2].  Then, the candidates are
         #          [1, 2, 3, 4] otherwise b won't fit anymore
         #                   [1, 2]
-        match_candidates = to_lines[:len(to_lines) - len(from_lines) + 1]
+        match_candidates = to_lines[: len(to_lines) - len(from_lines) + 1]
         to_lines = to_lines[find_best_slice(matcher, match_candidates)]
     else:
         base_line = to_lines[0].content
         matcher = partial(match_sequences, b=base_line)
-        match_candidates = from_lines[:len(from_lines) - len(to_lines) + 1]
+        match_candidates = from_lines[: len(from_lines) - len(to_lines) + 1]
         from_lines = from_lines[find_best_slice(matcher, match_candidates)]
 
     if to_lines and from_lines:
@@ -251,10 +246,7 @@ def intra_diff_line_by_line(from_lines: list[HunkLine], to_lines: list[HunkLine]
         # Compare without the leading mode char using ".content", but
         # also dedent both lines because leading common spaces will produce
         # higher ratios and produce slightly more ugly diffs.
-        indentation = min(
-            line_indentation(from_line.content),
-            line_indentation(to_line.content)
-        )
+        indentation = min(line_indentation(from_line.content), line_indentation(to_line.content))
         a_input, b_input = from_line.content[indentation:], to_line.content[indentation:]
         matches = match_sequences(a_input, b_input)
         if matches.ratio() < 0.5:
@@ -276,7 +268,7 @@ def intra_diff_line_by_line(from_lines: list[HunkLine], to_lines: list[HunkLine]
         from_offsets = tuple(accumulate(map(len, a_input), initial=a_offset))
         to_offsets = tuple(accumulate(map(len, b_input), initial=b_offset))
         for op, a_start, a_end, b_start, b_end in matches.get_opcodes():
-            if op == 'equal':
+            if op == "equal":
                 continue
 
             if a_start != a_end:
@@ -288,8 +280,8 @@ def intra_diff_line_by_line(from_lines: list[HunkLine], to_lines: list[HunkLine]
     return from_regions, to_regions
 
 
-boundary = re.compile(r'(\W)')
-OPERATOR_CHARS = '=!<>'
+boundary = re.compile(r"(\W)")
+OPERATOR_CHARS = "=!<>"
 COMPARISON_SENTINEL = object()
 
 
@@ -305,12 +297,9 @@ def tokenize_string(input_str: str) -> Sequence[str]:
     # treat them as one token.
     return tuple(
         flatten(
-            [''.join(chars)]
-            if ch is COMPARISON_SENTINEL
-            else list(chars)
+            ["".join(chars)] if ch is COMPARISON_SENTINEL else list(chars)
             for ch, chars in groupby(
-                filter(None, boundary.split(input_str)),
-                key=lambda x: COMPARISON_SENTINEL if x in OPERATOR_CHARS else x
+                filter(None, boundary.split(input_str)), key=lambda x: COMPARISON_SENTINEL if x in OPERATOR_CHARS else x
             )
         )
     )
@@ -319,19 +308,8 @@ def tokenize_string(input_str: str) -> Sequence[str]:
 def is_fragmented_match(matches: difflib.SequenceMatcher) -> bool:
     a_input, b_input = matches.a, matches.b  # stub bug?  # ty: ignore[missing-attribute]
     return any(
-        (
-            op == 'equal'
-            and a_end - a_start == 1
-            and not a_input[a_start:a_end] == '\n'
-        )
-        or (
-            op == 'equal'
-            and b_end - b_start == 1
-            and not b_input[b_start:b_end] == '\n'
-        )
-        or (
-            op != 'equal'
-            and boundary.search(a_input[a_start:a_end] + b_input[b_start:b_end])
-        )
+        (op == "equal" and a_end - a_start == 1 and not a_input[a_start:a_end] == "\n")
+        or (op == "equal" and b_end - b_start == 1 and not b_input[b_start:b_end] == "\n")
+        or (op != "equal" and boundary.search(a_input[a_start:a_end] + b_input[b_start:b_end]))
         for op, a_start, a_end, b_start, b_end in matches.get_opcodes()
     )

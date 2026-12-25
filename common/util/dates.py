@@ -17,8 +17,7 @@ def fuzzy(event, base=None, date_format=None):
     elif isinstance(event, int):
         event = datetime.fromtimestamp(event)
     elif not isinstance(event, datetime):
-        raise Exception(
-            f"Cannot convert object `{event}` to fuzzy date string")
+        raise Exception(f"Cannot convert object `{event}` to fuzzy date string")
 
     delta = base - event
 

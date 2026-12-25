@@ -51,13 +51,13 @@ SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
-        settings.get('git_savvy.repo_path'),
-        settings.get('git_savvy.show_commit_view.commit')
-    ) if settings.get('git_savvy.show_commit_view') else None
+        (settings.get("git_savvy.repo_path"), settings.get("git_savvy.show_commit_view.commit"))
+        if settings.get("git_savvy.show_commit_view")
+        else None
+    )
 
 
 class gs_show_commit(WindowCommand, GitCommand):
-
     def run(self, commit_hash):
         repo_path = self.repo_path
         if commit_hash in {"", "HEAD"}:
@@ -65,28 +65,28 @@ class gs_show_commit(WindowCommand, GitCommand):
         else:
             commit_hash = self.get_short_hash(commit_hash)
 
-        this_id = (
-            repo_path,
-            commit_hash
-        )
+        this_id = (repo_path, commit_hash)
         for view in self.window.views():
             if compute_identifier_for_view(view) == this_id:
                 focus_view(view)
                 break
         else:
             title = SHOW_COMMIT_TITLE.format(commit_hash)
-            view = util.view.create_scratch_view(self.window, "show_commit", {
-                "title": title,
-                "syntax": "Packages/GitSavvy/syntax/show_commit.sublime-syntax",
-                "git_savvy.repo_path": repo_path,
-                "git_savvy.show_commit_view.commit": commit_hash,
-                "git_savvy.show_commit_view.ignore_whitespace": False,
-                "git_savvy.show_commit_view.show_diffstat":
-                    self.savvy_settings.get("show_diffstat", True),
-                "result_file_regex": diff.FILE_RE,
-                "result_line_regex": diff.LINE_RE,
-                "result_base_dir": repo_path,
-            })
+            view = util.view.create_scratch_view(
+                self.window,
+                "show_commit",
+                {
+                    "title": title,
+                    "syntax": "Packages/GitSavvy/syntax/show_commit.sublime-syntax",
+                    "git_savvy.repo_path": repo_path,
+                    "git_savvy.show_commit_view.commit": commit_hash,
+                    "git_savvy.show_commit_view.ignore_whitespace": False,
+                    "git_savvy.show_commit_view.show_diffstat": self.savvy_settings.get("show_diffstat", True),
+                    "result_file_regex": diff.FILE_RE,
+                    "result_line_regex": diff.LINE_RE,
+                    "result_base_dir": repo_path,
+                },
+            )
 
             view.run_command("gs_show_commit_refresh")
             view.run_command("gs_handle_vintageous")
@@ -96,18 +96,13 @@ url_cache: dict[str, str] = Cache()
 
 
 class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
-
     def run(self, edit):
         view = self.view
         settings = view.settings()
         commit_hash = settings.get("git_savvy.show_commit_view.commit")
         ignore_whitespace = settings.get("git_savvy.show_commit_view.ignore_whitespace")
         show_diffstat = settings.get("git_savvy.show_commit_view.show_diffstat")
-        content = self.read_commit(
-            commit_hash,
-            show_diffstat=show_diffstat,
-            ignore_whitespace=ignore_whitespace
-        )
+        content = self.read_commit(commit_hash, show_diffstat=show_diffstat, ignore_whitespace=ignore_whitespace)
         replace_view_content(view, content)
         commit_details = self.commit_subject_and_date_from_patch(content)
         self.update_title(commit_details)
@@ -118,11 +113,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         enqueue_on_worker(self.annotate_with_github_link, commit_hash)
 
     def update_title(self, commit_details) -> None:
-        message = ", ".join(filter_((
-            commit_details.short_hash,
-            commit_details.subject,
-            commit_details.date
-        )))
+        message = ", ".join(filter_((commit_details.short_hash, commit_details.subject, commit_details.date)))
         title = SHOW_COMMIT_TITLE.format(message)
         self.view.set_name(title)
 
@@ -155,24 +146,15 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         regions = [sublime.Region(0)]
         annotations = [
             '<span class="shortcut-key">[n/p]</span>'
-            '&nbsp;'
+            "&nbsp;"
             '<a href="subl:gs_show_commit_open_next_commit">next</a>/'
             '<a href="subl:gs_show_commit_open_previous_commit">previous</a> commit',
         ]
         if url:
             regions += [sublime.Region(self.view.text_point(1, 0))]
-            annotations += [
-                '<span class="shortcut-key">[h]</span>'
-                '&nbsp;'
-                f'<a href="{url}">Open on GitHub</a>'
-
-            ]
+            annotations += [f'<span class="shortcut-key">[h]</span>&nbsp;<a href="{url}">Open on GitHub</a>']
         self.view.add_regions(
-            key,
-            regions,
-            annotations=annotations,
-            annotation_color="#aaa0",
-            flags=sublime.RegionFlags.NO_UNDO
+            key, regions, annotations=annotations, annotation_color="#aaa0", flags=sublime.RegionFlags.NO_UNDO
         )
 
 
@@ -226,10 +208,13 @@ class gs_show_commit_initiate_fixup_commit(TextCommand):
         for r in view.find_by_selector("meta.commit_message meta.subject.git.commit"):
             if r.a > commit_header.a:
                 commit_message = view.substr(r).strip()
-                window.run_command("gs_commit", {
-                    "initial_text": f"fixup! {commit_message}",
-                    "after_commit": f"close_view:{view.id()}",
-                })
+                window.run_command(
+                    "gs_commit",
+                    {
+                        "initial_text": f"fixup! {commit_message}",
+                        "after_commit": f"close_view:{view.id()}",
+                    },
+                )
                 break
         else:
             flash(view, "Could not extract commit message subject")
@@ -241,10 +226,7 @@ def extract_commit_hash(self: GsCommand, args: Args, done: Kont) -> None:
         return
 
     diff = SplittedDiff.from_view(view)
-    commit_hashes = set(filter_(
-        diff.commit_hash_before_pt(pt)
-        for pt in unique(flatten(view.sel()))
-    ))
+    commit_hashes = set(filter_(diff.commit_hash_before_pt(pt) for pt in unique(flatten(view.sel()))))
 
     if not commit_hashes:
         flash(view, "No commit header found around the cursor.")
@@ -290,7 +272,6 @@ class gs_show_commit_edit_commit(log_graph_rebase_actions.gs_rebase_edit_commit)
 
 
 class gs_show_commit_toggle_setting(TextCommand):
-
     """
     Toggle view settings: `ignore_whitespace`.
     """
@@ -362,7 +343,6 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
 
 
 class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
-
     """
     For each cursor in the view, identify the hunk in which the cursor lies,
     and open the file at that hunk in a separate view.
@@ -381,11 +361,10 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
             return
 
         full_path = os.path.join(self.repo_path, filename)
-        window.run_command("gs_show_file_at_commit", {
-            "commit_hash": commit_hash,
-            "filepath": full_path,
-            "position": Position(line - 1, col - 1, None)
-        })
+        window.run_command(
+            "gs_show_file_at_commit",
+            {"commit_hash": commit_hash, "filepath": full_path, "position": Position(line - 1, col - 1, None)},
+        )
 
 
 class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):
@@ -401,10 +380,7 @@ class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):
         line = self.find_matching_lineno(commit_hash, None, line, full_path)
 
         with force_remember_commit_info_panel_focus_state(window):
-            view = window.open_file(
-                f"{full_path}:{line}:{col}",
-                sublime.ENCODED_POSITION
-            )
+            view = window.open_file(f"{full_path}:{line}:{col}", sublime.ENCODED_POSITION)
             # https://github.com/sublimehq/sublime_text/issues/4418
             # Sublime Text 4 focuses the view automatically *if* it
             # was already open, otherwise it makes the view only
@@ -424,16 +400,12 @@ def force_remember_commit_info_panel_focus_state(window):
     # `active_view`, the panel has the focus as the command is only bound to the panel
     # view.
     av = window.active_view()
-    had_focus = (
-        av.settings().get("git_savvy.log_graph_view", False)
-        if av
-        else False
-    )
+    had_focus = av.settings().get("git_savvy.log_graph_view", False) if av else False
 
     yield
 
     if had_focus:
-        panel_view = window.find_output_panel('show_commit_info')
+        panel_view = window.find_output_panel("show_commit_info")
         if panel_view:
             panel_view.settings().set("git_savvy.show_commit_view.had_focus", True)
 
@@ -452,10 +424,7 @@ class gs_show_commit_open_graph_context(TextCommand, GitCommand):
             return
 
         commit_hash = settings.get("git_savvy.show_commit_view.commit")
-        window.run_command("gs_graph", {
-            "all": True,
-            "follow": self.get_short_hash(commit_hash)
-        })
+        window.run_command("gs_graph", {"all": True, "follow": self.get_short_hash(commit_hash)})
 
 
 class GsShowCommitCopyCommitMessageHelper(EventListener):
@@ -477,10 +446,7 @@ class GsShowCommitCopyCommitMessageHelper(EventListener):
             sel = view.line(sel.a)
 
         selected_text = TextRange(view.substr(sel), *sel)
-        by_line = [
-            line[4:] if line.text.startswith("    ") else line
-            for line in selected_text.lines(keepends=False)
-        ]
+        by_line = [line[4:] if line.text.startswith("    ") else line for line in selected_text.lines(keepends=False)]
         string_for_clipboard = "\n".join(line.text for line in by_line)
         clip_content = sublime.get_clipboard(2048)
 

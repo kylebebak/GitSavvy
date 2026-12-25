@@ -13,12 +13,10 @@ __all__ = (
     "gs_gitlab_open_issues",
 )
 
-EARLIER_COMMIT_PROMPT = ("The remote chosen may not contain the commit. "
-                         "Open the file {} before?")
+EARLIER_COMMIT_PROMPT = "The remote chosen may not contain the commit. Open the file {} before?"
 
 
 class gs_gitlab_open_file_in_browser(GsTextCommand, GitLabRemotesMixin):
-
     """
     Open a new browser window to the web-version of the currently opened
     (or specified) file. If `preselect` is `True`, include the selected
@@ -64,10 +62,10 @@ class gs_gitlab_open_file_in_browser(GsTextCommand, GitLabRemotesMixin):
             if upstream:
                 merge_base = self.git("merge-base", commit_hash, upstream.canonical_name).strip()
                 if merge_base and remote in self.remotes_containing_commit(merge_base):
-                    count = self.git(
-                        "rev-list", "--count", f"{merge_base}..{commit_hash}").strip()
-                    if not sublime.ok_cancel_dialog(EARLIER_COMMIT_PROMPT.format(
-                            count + (" commit" if count == "1" else " commits"))):
+                    count = self.git("rev-list", "--count", f"{merge_base}..{commit_hash}").strip()
+                    if not sublime.ok_cancel_dialog(
+                        EARLIER_COMMIT_PROMPT.format(count + (" commit" if count == "1" else " commits"))
+                    ):
                         return
 
                     commit_hash = merge_base
@@ -91,17 +89,10 @@ class gs_gitlab_open_file_in_browser(GsTextCommand, GitLabRemotesMixin):
                     end_line = self.adjust_line_according_to_diff(diff, end_line)
 
         for p in fpath:
-            open_file_in_browser(
-                p,
-                remote_url,
-                commit_hash,
-                start_line=start_line,
-                end_line=end_line
-            )
+            open_file_in_browser(p, remote_url, commit_hash, start_line=start_line, end_line=end_line)
 
 
 class gs_gitlab_open_repo(GsTextCommand, GitLabRemotesMixin):
-
     """
     Open a new browser window to the GitLab remote repository.
     """
@@ -123,7 +114,6 @@ class gs_gitlab_open_repo(GsTextCommand, GitLabRemotesMixin):
 
 
 class gs_gitlab_open_issues(GsTextCommand, GitLabRemotesMixin):
-
     """
     Open a new browser window to the GitLab remote repository's issues page.
     """

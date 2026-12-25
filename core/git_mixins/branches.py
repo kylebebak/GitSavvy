@@ -30,9 +30,9 @@ class AheadBehind(NamedTuple):
 class Branch(NamedTuple):
     # For local branches, `remote` is empty and `canonical_name == name`.
     #                        For remote branches:
-    name: str              # e.g. "master"
+    name: str  # e.g. "master"
     remote: str | None  # e.g. "origin"
-    canonical_name: str    # e.g. "origin/master"
+    canonical_name: str  # e.g. "origin/master"
     commit_hash: str
     commit_msg: str
     active: bool
@@ -50,7 +50,6 @@ class Branch(NamedTuple):
 
 
 class BranchesMixin(mixin_base):
-
     def get_current_branch(self) -> Branch | None:
         for branch in self.get_local_branches():
             if branch.active:
@@ -62,16 +61,9 @@ class BranchesMixin(mixin_base):
         For a given `branch_name` (use "HEAD" for the current branch)
         look up its name and its upstream and return that as a list
         """
-        branches: list[Branch] = (
-            self.current_state().get("branches", [])
-            or self.get_branches()
-        )
+        branches: list[Branch] = self.current_state().get("branches", []) or self.get_branches()
         for b in branches:
-            if (
-                b.active
-                if branch_name == "HEAD"
-                else b.canonical_name == branch_name
-            ):
+            if b.active if branch_name == "HEAD" else b.canonical_name == branch_name:
                 if b.upstream and b.upstream.status != "gone":
                     return [b.canonical_name, b.upstream.canonical_name]
                 else:
@@ -111,10 +103,9 @@ class BranchesMixin(mixin_base):
     def get_local_branches(self) -> list[Branch]:
         return self.get_branches(refs=["refs/heads"])
 
-    def get_branches(self,
-                     *,
-                     refs: Sequence[str] = ["refs/heads", "refs/remotes"],
-                     merged: bool | None = None) -> list[Branch]:
+    def get_branches(
+        self, *, refs: Sequence[str] = ["refs/heads", "refs/remotes"], merged: bool | None = None
+    ) -> list[Branch]:
         """
         Return a list of local and/or remote branches.
         """
@@ -126,26 +117,28 @@ class BranchesMixin(mixin_base):
                 stdout: str = self.git_throwing_silently(
                     "for-each-ref",
                     "--format={}".format(
-                        "%00".join((
-                            "%(HEAD)",
-                            "%(refname)",
-                            "%(upstream)",
-                            "%(upstream:remotename)",
-                            "%(upstream:track,nobracket)",
-                            "%(committerdate:unix)",
-                            "%(committerdate:human)",
-                            "%(committerdate:relative)",
-                            "%(objectname)",
-                            "%(contents:subject)",
-                            "%(ahead-behind:HEAD)" if supports_ahead_behind else "",
-                            "%(worktreepath)" if supports_worktreepath else ""
-                        ))
+                        "%00".join(
+                            (
+                                "%(HEAD)",
+                                "%(refname)",
+                                "%(upstream)",
+                                "%(upstream:remotename)",
+                                "%(upstream:track,nobracket)",
+                                "%(committerdate:unix)",
+                                "%(committerdate:human)",
+                                "%(committerdate:relative)",
+                                "%(objectname)",
+                                "%(contents:subject)",
+                                "%(ahead-behind:HEAD)" if supports_ahead_behind else "",
+                                "%(worktreepath)" if supports_worktreepath else "",
+                            )
+                        )
                     ),
                     *refs,
                     # If `supports_ahead_behind` we don't use the `--[no-]merged` argument
                     # and instead filter here in Python land.
                     yes_no_switch("--merged", merged) if not supports_ahead_behind else None,
-                    timeout=WAIT_TIME / 1000 if probe_speed else NOT_SET
+                    timeout=WAIT_TIME / 1000 if probe_speed else NOT_SET,
                 )
             except GitSavvyError as e:
                 if probe_speed and "timed out after" in e.stderr:
@@ -187,10 +180,7 @@ class BranchesMixin(mixin_base):
 
             branches = [
                 branch
-                for branch in (
-                    self._parse_branch_line(line)
-                    for line in filter_(stdout.splitlines())
-                )
+                for branch in (self._parse_branch_line(line) for line in filter_(stdout.splitlines()))
                 if branch.name != "HEAD"
             ]
             if supports_ahead_behind:
@@ -208,10 +198,7 @@ class BranchesMixin(mixin_base):
             return branches
 
         slow_repo = self.current_state().get("slow_repo", None)
-        compute_ahead_behind = (
-            self.git_version >= FOR_EACH_REF_SUPPORTS_AHEAD_BEHIND
-            and not slow_repo
-        )
+        compute_ahead_behind = self.git_version >= FOR_EACH_REF_SUPPORTS_AHEAD_BEHIND and not slow_repo
         probe_speed = compute_ahead_behind and slow_repo is None
         return get_branches__(probe_speed, compute_ahead_behind)
 
@@ -235,12 +222,9 @@ class BranchesMixin(mixin_base):
     @cache_in_store_as("descriptions")
     def fetch_branch_description_subjects(self) -> dict[str, str]:
         rv = {}
-        for line in self.git(
-            "config",
-            "--get-regex",
-            r"branch\..*\.description",
-            throw_on_error=False
-        ).strip("\n").splitlines():
+        for line in (
+            self.git("config", "--get-regex", r"branch\..*\.description", throw_on_error=False).strip("\n").splitlines()
+        ):
             match = BRANCH_DESCRIPTION_RE.match(line)
             if match is None:
                 continue
@@ -250,9 +234,20 @@ class BranchesMixin(mixin_base):
         return rv
 
     def _parse_branch_line(self, line: str) -> Branch:
-        (head, ref, upstream, upstream_remote, upstream_status,
-         committerdate, human_committerdate, relative_committerdate,
-         commit_hash, commit_msg, ahead_behind, worktree_path_str) = line.split("\x00")
+        (
+            head,
+            ref,
+            upstream,
+            upstream_remote,
+            upstream_status,
+            committerdate,
+            human_committerdate,
+            relative_committerdate,
+            commit_hash,
+            commit_msg,
+            ahead_behind,
+            worktree_path_str,
+        ) = line.split("\x00")
 
         active = head == "*"
         is_remote = ref.startswith("refs/remotes/")
@@ -268,7 +263,7 @@ class BranchesMixin(mixin_base):
             upstream_ = upstream.split("/")[2:]
             upstream_canonical = "/".join(upstream_)
             if is_remote_upstream:
-                upstream_branch = "/".join(upstream_[len(upstream_remote.split("/")):])
+                upstream_branch = "/".join(upstream_[len(upstream_remote.split("/")) :])
             else:
                 upstream_branch = upstream_canonical
             ups = Upstream(upstream_remote, upstream_branch, upstream_canonical, upstream_status)
@@ -292,7 +287,7 @@ class BranchesMixin(mixin_base):
             relative_committerdate,
             upstream=ups,
             distance_to_head=ahead_behind_,
-            worktree_path=worktree_path
+            worktree_path=worktree_path,
         )
 
     def merge(self, branch_names):
@@ -306,13 +301,17 @@ class BranchesMixin(mixin_base):
         """
         Return a list of branches which contain a particular commit.
         """
-        branches = self.git(
-            "branch",
-            "-a" if not local_only and not remote_only else None,
-            "-r" if remote_only else None,
-            "--contains",
-            commit_hash
-        ).strip().split("\n")
+        branches = (
+            self.git(
+                "branch",
+                "-a" if not local_only and not remote_only else None,
+                "-r" if remote_only else None,
+                "--contains",
+                commit_hash,
+            )
+            .strip()
+            .split("\n")
+        )
         return [branch.strip() for branch in branches]
 
     def validate_branch_name(self, branch):

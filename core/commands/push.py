@@ -24,8 +24,7 @@ from collections.abc import Sequence
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
 
 END_PUSH_MESSAGE = "Push complete."
-CONFIRM_FORCE_PUSH = ("You are about to `git push {}`. Would you  "
-                      "like to proceed?")
+CONFIRM_FORCE_PUSH = "You are about to `git push {}`. Would you  like to proceed?"
 
 
 class PushMixin(GsWindowCommand):
@@ -43,12 +42,7 @@ class PushMixin(GsWindowCommand):
             (key[:-12], val)  # strip trailing ".pushdefault" from key
             for key, val in (
                 line.split()
-                for line in self.git(
-                    "config",
-                    "--get-regexp",
-                    r".*\.pushdefault",
-                    throw_on_error=False
-                ).splitlines()
+                for line in self.git("config", "--get-regexp", r".*\.pushdefault", throw_on_error=False).splitlines()
             )
         )
         for key in (defaults.get("gitsavvy"), defaults.get("remote"), "fork", "origin"):
@@ -63,7 +57,7 @@ class PushMixin(GsWindowCommand):
         force: bool = False,
         force_with_lease: bool = False,
         remote_branch: str | None = None,
-        set_upstream: bool = False
+        set_upstream: bool = False,
     ) -> None:
         """
         Perform `git push remote branch`.
@@ -83,7 +77,7 @@ class PushMixin(GsWindowCommand):
             remote_branch=remote_branch,
             force=force,
             force_with_lease=force_with_lease,
-            set_upstream=set_upstream
+            set_upstream=set_upstream,
         )
         self.window.status_message(END_PUSH_MESSAGE)
         util.view.refresh_gitsavvy_interfaces(self.window)
@@ -116,30 +110,30 @@ class gs_push(PushMixin):
                 local_branch.name,
                 remote_branch=remote_branch,
                 force=force,
-                force_with_lease=force_with_lease
+                force_with_lease=force_with_lease,
             )
             if not force and not force_with_lease and "behind" in upstream.status:
-                show_actions_panel(self.window, [
-                    noop(
-                        f"Abort, '{local_branch.name}' is behind '{remote}/{remote_branch}'."
-
-                    ),
-                    (
-                        "Forcefully push.",
-                        partial(kont, force_with_lease=True)
-                    )
-                ])  # ty: ignore[invalid-argument-type]
+                show_actions_panel(
+                    self.window,
+                    [  # ty: ignore[invalid-argument-type]
+                        noop(f"Abort, '{local_branch.name}' is behind '{remote}/{remote_branch}'."),
+                        ("Forcefully push.", partial(kont, force_with_lease=True)),
+                    ],
+                )
                 return
             else:
                 kont()  # ty: ignore[missing-argument]
 
         else:
-            self.window.run_command("gs_push_to_branch_name", {
-                "local_branch_name": local_branch.name,
-                "set_upstream": True,
-                "force": force,
-                "force_with_lease": force_with_lease
-            })
+            self.window.run_command(
+                "gs_push_to_branch_name",
+                {
+                    "local_branch_name": local_branch.name,
+                    "set_upstream": True,
+                    "force": force,
+                    "force_with_lease": force_with_lease,
+                },
+            )
 
 
 def take_current_branch_name(cmd: GsWindowCommand, args: Args, done: Kont) -> None:
@@ -159,36 +153,30 @@ def ask_for_remote(cmd: PushMixin, args: Args, done: Kont) -> None:
     remote = cmd.guess_remote_to_push_to(available_remotes)
     current_branch_name = args["local_branch_name"]
 
-    show_actions_panel(cmd.window, [
-        (
-            f"Push to '{remote}/{current_branch_name}'",
-            lambda: done(remote, branch_name=current_branch_name)
-        ),
-        (
-            "Configure where to push to...",
-            lambda: (
-                show_actions_panel(
-                    cmd.window,
-                    [
-                        (r, partial(done, r, remember_used_remote=True))
-                        for r in available_remotes
-                    ],
-                    select=available_remotes.index(remote)
-                )
-                if len(available_remotes) > 1
-                else done(remote)
-            )
-        ),
-    ])
+    show_actions_panel(
+        cmd.window,
+        [
+            (f"Push to '{remote}/{current_branch_name}'", lambda: done(remote, branch_name=current_branch_name)),
+            (
+                "Configure where to push to...",
+                lambda: (
+                    show_actions_panel(
+                        cmd.window,
+                        [(r, partial(done, r, remember_used_remote=True)) for r in available_remotes],
+                        select=available_remotes.index(remote),
+                    )
+                    if len(available_remotes) > 1
+                    else done(remote)
+                ),
+            ),
+        ],
+    )
 
 
 def ask_for_branch_name(caption, initial_text):
     def handler(cmd: GsCommand, args: Args, done: Kont) -> None:
-        show_single_line_input_panel(
-            caption(args),
-            initial_text(args),
-            done
-        )
+        show_single_line_input_panel(caption(args), initial_text(args), done)
+
     return handler
 
 
@@ -200,13 +188,14 @@ class gs_push_to_branch_name(PushMixin):
     """
     Prompt for remote and remote branch name, then push.
     """
+
     defaults = {
         "local_branch_name": take_current_branch_name,
         "remote": ask_for_remote,
         "branch_name": ask_for_branch_name(
             caption=lambda args: "Push to {}/".format(args["remote"]),
-            initial_text=lambda args: args["local_branch_name"]
-        )
+            initial_text=lambda args: args["local_branch_name"],
+        ),
     }
 
     def run(
@@ -230,7 +219,7 @@ class gs_push_to_branch_name(PushMixin):
             remote_branch=branch_name,
             force=force,
             force_with_lease=force_with_lease,
-            set_upstream=set_upstream
+            set_upstream=set_upstream,
         )
 
 
@@ -238,16 +227,9 @@ class gs_push_to_branch(PushMixin):
     """
     Through a series of panels, allow the user to push to a specific remote branch.
     """
-    defaults = {
-        "local_branch_name": take_current_branch_name,
-        "remote_branch": ask_for_remote_branch
-    }
+
+    defaults = {"local_branch_name": take_current_branch_name, "remote_branch": ask_for_remote_branch}
 
     def run(self, local_branch_name: str, remote_branch: str) -> None:
         remote, branch_name = remote_branch.split("/", 1)
-        enqueue_on_worker(
-            self.do_push,
-            remote,
-            local_branch_name,
-            remote_branch=branch_name
-        )
+        enqueue_on_worker(self.do_push, remote, local_branch_name, remote_branch=branch_name)

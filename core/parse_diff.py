@@ -21,22 +21,15 @@ class SplittedDiff(NamedTuple):
     @classmethod
     def from_string(cls, text: str, offset: int = 0) -> SplittedDiff:
         commits, headers, hunks = [], [], []
-        sections = (
-            (match.group(1), match.start())
-            for match in re.finditer(r'^(commit|diff|@@)', text, re.M)
-        )
-        for (id, start), (_, end) in pairwise(chain(sections, [('END', len(text) + 1)])):
+        sections = ((match.group(1), match.start()) for match in re.finditer(r"^(commit|diff|@@)", text, re.M))
+        for (id, start), (_, end) in pairwise(chain(sections, [("END", len(text) + 1)])):
             if id == "commit":
                 commits.append(CommitHeader(text[start:end], start + offset, end + offset))
             elif id == "diff":
                 headers.append(FileHeader(text[start:end], start + offset, end + offset))
             elif id == "@@":
                 hunks.append(Hunk(text[start:end], start + offset, end + offset))
-        return cls(
-            tuple(commits),
-            tuple(headers),
-            tuple(hunks)
-        )
+        return cls(tuple(commits), tuple(headers), tuple(hunks))
 
     @classmethod
     def from_view(cls, view: sublime.View) -> SplittedDiff:
@@ -77,26 +70,17 @@ class SplittedDiff(NamedTuple):
             return None
 
     def head_for_hunk(self, hunk: Hunk) -> FileHeader:
-        return max(
-            (header for header in self.headers if header.a < hunk.a),
-            key=lambda h: h.a
-        )
+        return max((header for header in self.headers if header.a < hunk.a), key=lambda h: h.a)
 
     def hunks_for_head(self, head: FileHeader) -> Iterator[Hunk]:
         return takewhile(
             lambda x: isinstance(x, Hunk),
-            tail(dropwhile(
-                lambda x: x != head,
-                sorted(self.headers + self.hunks, key=lambda x: x.a)
-            ))
+            tail(dropwhile(lambda x: x != head, sorted(self.headers + self.hunks, key=lambda x: x.a))),
         )  # ty: ignore[invalid-explicit-return]
 
     def commit_for_hunk(self, hunk: Hunk) -> CommitHeader | None:
         try:
-            return max(
-                (commit for commit in self.commits if commit.a < hunk.a),
-                key=lambda c: c.a
-            )
+            return max((commit for commit in self.commits if commit.a < hunk.a), key=lambda c: c.a)
         except ValueError:
             return None
 
@@ -112,14 +96,14 @@ class SplittedDiff(NamedTuple):
         return commit_header.commit_hash() if commit_header else None
 
 
-HEADER_TO_FILE_RE = re.compile(r'\+\+\+ b/(.+?)\t?$')
+HEADER_TO_FILE_RE = re.compile(r"\+\+\+ b/(.+?)\t?$")
 
 
 class CommitHeader(TextRange):
     def commit_hash(self) -> str | None:
-        first_line = self.text[:self.text.index('\n')]
-        if first_line.startswith('commit '):
-            return first_line.split(' ')[1]
+        first_line = self.text[: self.text.index("\n")]
+        if first_line.startswith("commit "):
+            return first_line.split(" ")[1]
         return None
 
 
@@ -132,25 +116,20 @@ class FileHeader(TextRange):
         return match.group(1)
 
     def first_line(self) -> str:
-        return self.text[:self.text.index('\n')]
+        return self.text[: self.text.index("\n")]
 
 
 class Hunk(TextRange):
     def mode_len(self) -> int:
-        return len(list(takewhile(lambda x: x == '@', self.text))) - 1
+        return len(list(takewhile(lambda x: x == "@", self.text))) - 1
 
     def header(self) -> HunkHeader:
-        content_start = self.text.index('\n') + 1
+        content_start = self.text.index("\n") + 1
         return HunkHeader(self.text[:content_start], self.a, self.a + content_start)
 
     def content(self) -> HunkContent:
-        content_start = self.text.index('\n') + 1
-        return HunkContent(
-            self.text[content_start:],
-            self.a + content_start,
-            self.b,
-            self.mode_len()
-        )
+        content_start = self.text.index("\n") + 1
+        return HunkContent(self.text[content_start:], self.a + content_start, self.b, self.mode_len())
 
 
 SAFE_PARSE_HUNK_HEADER = re.compile(r"[-+](\d+)(?:,(\d+))?")
@@ -192,9 +171,7 @@ class HunkHeader(TextRange):
         """
         return [
             (int(start), int(length or "1"))
-            for start, length in SAFE_PARSE_HUNK_HEADER.findall(
-                self.text.lstrip("@").split("@", 1)[0]
-            )
+            for start, length in SAFE_PARSE_HUNK_HEADER.findall(self.text.lstrip("@").split("@", 1)[0])
         ]
 
 
@@ -204,21 +181,21 @@ class HunkLine(TextRange):
         self.mode_len: Final[int] = mode_len
 
     def is_from_line(self) -> bool:
-        return '-' in self.mode
+        return "-" in self.mode
 
     def is_to_line(self) -> bool:
-        return '+' in self.mode
+        return "+" in self.mode
 
     @property
     def mode(self) -> str:
-        return self.text[:self.mode_len]
+        return self.text[: self.mode_len]
 
     @property
     def content(self) -> str:
-        return self.text[self.mode_len:]
+        return self.text[self.mode_len :]
 
     def is_context(self):
-        return self.mode.strip() == ''
+        return self.mode.strip() == ""
 
     def is_no_newline_marker(self):
         return self.text.strip() == "\\ No newline at end of file"
@@ -239,5 +216,5 @@ class HunkContent(TextRange):
             if is_chunk:
                 chunk_lines = list(lines)
                 start, end = chunk_lines[0].a, chunk_lines[-1].b
-                chunks.append(TextRange(self.text[start - self.a:end - self.a], start, end))
+                chunks.append(TextRange(self.text[start - self.a : end - self.a], start, end))
         return chunks

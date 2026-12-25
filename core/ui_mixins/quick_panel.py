@@ -38,13 +38,14 @@ class PanelActionMixin(GitCommand):
         self.other_method('arg1', 'arg2')
         self.other_method(kwarg1='foo')
     """
-    selected_index = 0      # Every instance gets it's own `selected_index`
+
+    selected_index = 0  # Every instance gets it's own `selected_index`
     default_actions: list = None  # must be set by inheriting class  # ty: ignore[invalid-assignment]
-    async_action = False    # if True, executes action with set_timeout_async
+    async_action = False  # if True, executes action with set_timeout_async
 
     def run(self, *args, **kwargs):
         self.update_actions()
-        self.show_panel(pre_selected_index=kwargs.get('pre_selected_index', None))
+        self.show_panel(pre_selected_index=kwargs.get("pre_selected_index", None))
 
     def update_actions(self):
         self.actions = self.default_actions[:]  # copy default actions
@@ -114,12 +115,12 @@ class PanelCommandMixin(PanelActionMixin):
 
     def get_arguments(self, selected_action):
         """Prepares `run_command` arguments:
-          - (required) Command name is 1st argument
-          - (optional) args is 2nd (and next) arguments
-          - (optional) kwargs are simply keyword arguments
+        - (required) Command name is 1st argument
+        - (optional) args is 2nd (and next) arguments
+        - (optional) kwargs are simply keyword arguments
         """
         args, kwargs = super().get_arguments(selected_action)
-        return ((selected_action[0], ) + args), kwargs
+        return ((selected_action[0],) + args), kwargs
 
 
 def show_remote_panel(
@@ -153,7 +154,6 @@ def show_remote_panel(
 
 
 class RemotePanel(GitCommand):
-
     def __init__(
         self,
         on_done: Callable[[str], None],
@@ -164,9 +164,7 @@ class RemotePanel(GitCommand):
         remotes: dict[str, str] | None = None,
     ) -> None:
         if show_option_all and show_url:
-            raise TypeError(
-                "'show_option_all' and 'show_url' are mutual exclusive. "
-            )
+            raise TypeError("'show_option_all' and 'show_url' are mutual exclusive. ")
         self.window = sublime.active_window()
         self.on_done = on_done
         self.on_cancel = on_cancel
@@ -174,9 +172,7 @@ class RemotePanel(GitCommand):
         self.allow_direct = allow_direct
         self.show_url = show_url
         self.storage_key: Literal["last_remote_used", "last_remote_used_with_option_all"] = (
-            "last_remote_used_with_option_all"
-            if self.show_option_all
-            else "last_remote_used"
+            "last_remote_used_with_option_all" if self.show_option_all else "last_remote_used"
         )
         self._remotes = remotes
 
@@ -203,14 +199,10 @@ class RemotePanel(GitCommand):
 
         show_quick_panel(
             self.window,
-            (
-                [[remote, _remotes[remote]] for remote in self.remotes]
-                if self.show_url else
-                self.remotes
-            ),
+            ([[remote, _remotes[remote]] for remote in self.remotes] if self.show_url else self.remotes),
             self.on_remote_selection,
             on_cancel=self.on_cancel,
-            selected_index=pre_selected_index
+            selected_index=pre_selected_index,
         )
 
     def on_remote_selection(self, index: int) -> None:
@@ -224,15 +216,15 @@ class RemotePanel(GitCommand):
 
 
 def show_branch_panel(
-        on_done: Callable[[str], None],
-        *,
-        on_cancel: Callable[[], None] = lambda: None,
-        local_branches_only: bool = False,
-        remote_branches_only: bool = False,
-        ignore_current_branch: bool = False,
-        ask_remote_first: bool = False,
-        selected_branch: str | None = None,
-        merged: bool | None = None,
+    on_done: Callable[[str], None],
+    *,
+    on_cancel: Callable[[], None] = lambda: None,
+    local_branches_only: bool = False,
+    remote_branches_only: bool = False,
+    ignore_current_branch: bool = False,
+    ask_remote_first: bool = False,
+    selected_branch: str | None = None,
+    merged: bool | None = None,
 ):
     """
     Show a quick panel with branches. The callback `on_done(branch)` will
@@ -260,17 +252,16 @@ def show_branch_panel(
 
 
 class BranchPanel(GitCommand):
-
     def __init__(
-            self,
-            on_done: Callable[[str], None],
-            on_cancel: Callable[[], None] = lambda: None,
-            local_branches_only: bool = False,
-            remote_branches_only: bool = False,
-            ignore_current_branch: bool = False,
-            ask_remote_first: bool = False,
-            selected_branch: str | None = None,
-            merged: bool | None = None,
+        self,
+        on_done: Callable[[str], None],
+        on_cancel: Callable[[], None] = lambda: None,
+        local_branches_only: bool = False,
+        remote_branches_only: bool = False,
+        ignore_current_branch: bool = False,
+        ask_remote_first: bool = False,
+        selected_branch: str | None = None,
+        merged: bool | None = None,
     ):
         self.window = sublime.active_window()
         self.on_done = on_done
@@ -316,7 +307,7 @@ class BranchPanel(GitCommand):
                 self.all_branches = (
                     [self.all_branches[selected_index]]
                     + self.all_branches[:selected_index]
-                    + self.all_branches[selected_index + 1:]
+                    + self.all_branches[selected_index + 1 :]
                 )
                 selected_index = 0
         else:
@@ -327,7 +318,7 @@ class BranchPanel(GitCommand):
             self.all_branches,
             self.on_branch_selection,
             on_cancel=self.on_cancel,
-            selected_index=selected_index
+            selected_index=selected_index,
         )
 
     def get_pre_selected_branch_index(self, selected_branch, remote):
@@ -349,14 +340,21 @@ class BranchPanel(GitCommand):
 
 
 def show_paginated_panel(items, on_done, **kwargs):
-
     """
     A version of QuickPanel which supports pagination.
     """
     _kwargs = {}
-    for option in ['flags', 'selected_index', 'on_highlight', 'limit', 'format_item',
-                   'next_page_message', 'empty_page_message', 'last_page_empty_message',
-                   'status_message']:
+    for option in [
+        "flags",
+        "selected_index",
+        "on_highlight",
+        "limit",
+        "format_item",
+        "next_page_message",
+        "empty_page_message",
+        "last_page_empty_message",
+        "status_message",
+    ]:
         if option in kwargs:
             _kwargs[option] = kwargs[option]
 
@@ -366,7 +364,6 @@ def show_paginated_panel(items, on_done, **kwargs):
 
 
 class PaginatedPanel:
-
     """
     Display items in quick panel with pagination, and execute on_done
     when item is selected.
@@ -471,7 +468,7 @@ class PaginatedPanel:
                 self._on_selection,
                 flags=self.flags,
                 selected_index=self.get_selected_index(),
-                on_highlight=self._on_highlight
+                on_highlight=self._on_highlight,
             )
 
     def get_selected_index(self) -> int:
@@ -532,7 +529,7 @@ def show_log_panel(entries, on_done, **kwargs):
 
     """
     _kwargs = {}
-    for option in ['selected_index', 'limit', 'on_highlight']:
+    for option in ["selected_index", "limit", "on_highlight"]:
         if option in kwargs:
             _kwargs[option] = kwargs[option]
 
@@ -543,38 +540,38 @@ def show_log_panel(entries, on_done, **kwargs):
 
 def short_ref(ref):
     def simplify(r):
-        if r.startswith('HEAD -> '):
+        if r.startswith("HEAD -> "):
             return r[8:]
 
-        if r.startswith('tag: '):
+        if r.startswith("tag: "):
             return r[5:]
 
         return r
 
     def remote_diverged_from_local(refs, r):
         try:
-            a, b = r.split('/', 1)
+            a, b = r.split("/", 1)
         except ValueError:
             return True
         else:
             return False if b in refs else True
 
     if not ref:
-        return ''
+        return ""
 
-    refs = ref.split(', ')
+    refs = ref.split(", ")
     refs = [simplify(r) for r in refs]
     refs = [r for r in refs if remote_diverged_from_local(refs, r)]
     refs = [f"|{r}|" for r in refs]
 
-    return ' '.join(refs)
+    return " ".join(refs)
 
 
 class LogPanel(PaginatedPanel):
     def __init__(self, *args, **kwargs):
         self.next_page_message = [
             f">>> NEXT {self.limit} COMMITS >>>",
-            "Skip this set of commits and choose from the next-oldest batch."
+            "Skip this set of commits and choose from the next-oldest batch.",
         ]
         super().__init__(*args, **kwargs)
 
@@ -584,7 +581,7 @@ class LogPanel(PaginatedPanel):
                 "  ".join(filter_((entry.short_hash, short_ref(entry.ref), entry.summary))),
                 ", ".join(filter_((entry.author, util.dates.fuzzy(entry.datetime)))),
             ],
-            entry.long_hash
+            entry.long_hash,
         )
 
     def on_selection(self, commit):
@@ -592,9 +589,9 @@ class LogPanel(PaginatedPanel):
 
 
 class LogHelperMixin(GitCommand):
-    def show_log_panel(self,
-                       action: Callable[[LogEntry], None],
-                       preselected_commit: Callable[[list[LogEntry]], int] = lambda items: -1) -> None:
+    def show_log_panel(
+        self, action: Callable[[LogEntry], None], preselected_commit: Callable[[list[LogEntry]], int] = lambda items: -1
+    ) -> None:
         window = self._current_window()
         if not window:
             return
@@ -611,16 +608,18 @@ class LogHelperMixin(GitCommand):
 
         def on_highlight(idx: int) -> None:
             entry = items[idx]
-            window.run_command("gs_show_commit_info", {
-                "commit_hash": entry.short_hash
-            })
+            window.run_command("gs_show_commit_info", {"commit_hash": entry.short_hash})
 
         def format_item(entry: LogEntry) -> str:
-            return "  ".join(filter_((
-                entry.short_hash,
-                short_ref(entry.ref) if not entry.ref.startswith("HEAD ->") else "",
-                entry.summary
-            )))
+            return "  ".join(
+                filter_(
+                    (
+                        entry.short_hash,
+                        short_ref(entry.ref) if not entry.ref.startswith("HEAD ->") else "",
+                        entry.summary,
+                    )
+                )
+            )
 
         preselected_idx = preselected_commit(items)
         show_quick_panel(

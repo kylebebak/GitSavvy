@@ -54,14 +54,20 @@ encoded files.  In the latter case use the 'fallback_encoding' setting.
 -- Partially decoded output follows; � denotes decoding errors --
 """
 
-HOME = os.path.expanduser('~')
+HOME = os.path.expanduser("~")
 NORM_HOME = HOME.replace("\\", "/")
 MIN_GIT_VERSION = (2, 18, 0)
 GIT_TOO_OLD_MSG = "Your Git version is too old. GitSavvy requires {:d}.{:d}.{:d} or above."
 
 NOT_SET = "<NOT_SET>"
-class Out(bytes): pass  # noqa: E701
-class Err(bytes): pass  # noqa: E701
+
+
+class Out(bytes):
+    pass
+
+
+class Err(bytes):
+    pass
 
 
 class TimeoutManager:
@@ -94,10 +100,9 @@ def timer(timeout: float | None) -> TimeoutManager:
     return TimeoutManager(timeout) if timeout else NeverTimeout
 
 
-def communicate_and_log(proc: subprocess.Popen,
-                        stdin: bytes,
-                        log: Callable[[bytes], None],
-                        timeout: float | None = None) -> tuple[bytes, bytes]:
+def communicate_and_log(
+    proc: subprocess.Popen, stdin: bytes, log: Callable[[bytes], None], timeout: float | None = None
+) -> tuple[bytes, bytes]:
     """
     Emulates Popen.communicate
     Writes stdin (if provided)
@@ -110,7 +115,7 @@ def communicate_and_log(proc: subprocess.Popen,
         proc.stdin.flush()
         proc.stdin.close()
 
-    stdout, stderr = b'', b''
+    stdout, stderr = b"", b""
     for line in stream_stdout_and_err(proc, timeout):
         if isinstance(line, Out):
             stdout += line
@@ -129,10 +134,9 @@ def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: float | None) 
     timeout_manager = timer(timeout)
     container: deque[bytes] = deque()
 
-    def on_line(line: bytes,
-                tag: Callable[[bytes], bytes] = bytes,
-                ping=timeout_manager.ping,
-                append=container.append) -> None:
+    def on_line(
+        line: bytes, tag: Callable[[bytes], bytes] = bytes, ping=timeout_manager.ping, append=container.append
+    ) -> None:
         ping()
         append(tag(line))
 
@@ -161,7 +165,7 @@ def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: float | None) 
 
 
 def read_linewise(fh: IO[bytes]) -> Iterator[bytes]:
-    return iter(fh.readline, b'')
+    return iter(fh.readline, b"")
 
 
 def read_bytewise(fh: IO[bytes]) -> Iterator[bytes]:
@@ -195,9 +199,10 @@ def _group_bytes_to_lines(bytewise: Iterator[bytes]) -> Iterator[bytes]:
 
 def log_git_runtime[T](fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]]:
     """A specialized log decorator for `git_streaming`."""
+
     def decorated(self, *args, **kwargs):
         start_time = time.perf_counter()
-        stderr = ''
+        stderr = ""
         saved_exception = None
         try:
             yield from fn(self, *args, **kwargs)
@@ -209,6 +214,7 @@ def log_git_runtime[T](fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator
             util.debug.log_git(args, self.repo_path, None, "<SNIP>", stderr, end_time - start_time)
             if saved_exception:
                 raise saved_exception from None
+
     return decorated
 
 
@@ -224,7 +230,7 @@ def __search_for_git(folder: str) -> str | None:
 def is_git_directory(suspect: str) -> bool:
     try:
         st = os.stat(suspect)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
 
     if not stat.S_ISDIR(st.st_mode):
@@ -267,15 +273,10 @@ def which_git() -> str | None:
 def git_version_from_path(git_path: str) -> tuple[int, int, int]:
     try:
         stdout = subprocess.check_output(
-            [git_path, "--version"],
-            stderr=subprocess.PIPE,
-            startupinfo=STARTUPINFO
+            [git_path, "--version"], stderr=subprocess.PIPE, startupinfo=STARTUPINFO
         ).decode()
     except Exception as exc:
-        print(
-            f"fatal: asking `{git_path} --version` raised:\n{exc}"
-
-        )
+        print(f"fatal: asking `{git_path} --version` raised:\n{exc}")
         return MIN_GIT_VERSION
 
     match = re.match(r"git version ([0-9]+)\.([0-9]+)\.([0-9]+)", stdout)
@@ -283,8 +284,7 @@ def git_version_from_path(git_path: str) -> tuple[int, int, int]:
         return tuple(map(int, match.groups()))  # ty: ignore[invalid-explicit-return]
     else:
         util.debug.dprint(
-            f"could not parse the `git --version` output:\n\n{stdout}\n\n"
-            "pretend a minimal, valid version"
+            f"could not parse the `git --version` output:\n\n{stdout}\n\npretend a minimal, valid version"
         )
         return MIN_GIT_VERSION
 
@@ -297,7 +297,6 @@ DEFAULT_TIMEOUT = 120.0
 
 
 class _GitCommand(SettingsMixin):
-
     """
     Base class for all Sublime commands that interact with git.
     """
@@ -315,7 +314,7 @@ class _GitCommand(SettingsMixin):
         stdin_encoding="utf-8",
         custom_environ=None,
         just_the_proc=False,
-        timeout=NOT_SET
+        timeout=NOT_SET,
     ):
         """
         Run the git command specified in `*args` and return the output
@@ -356,21 +355,10 @@ class _GitCommand(SettingsMixin):
                 raise GitSavvyError(str(e), show_panel=show_panel_on_error, window=window)
 
         stdout, stderr = None, None
-        vars_for_replace = ChainMap(
-            custom_environ or {},
-            window.extract_variables(),
-            os.environ
-        )
+        vars_for_replace = ChainMap(custom_environ or {}, window.extract_variables(), os.environ)
         savvy_env = self.savvy_settings.get("env") or {}
-        savvy_env_expanded = {
-            k: sublime.expand_variables(v, vars_for_replace)
-            for k, v in savvy_env.items()
-        }
-        environ = ChainMap(
-            custom_environ or {},
-            savvy_env_expanded or {},
-            os.environ
-        )
+        savvy_env_expanded = {k: sublime.expand_variables(v, vars_for_replace) for k, v in savvy_env.items()}
+        environ = ChainMap(custom_environ or {}, savvy_env_expanded or {}, os.environ)
         start = time.time()
         try:
             p = subprocess.Popen(
@@ -380,7 +368,7 @@ class _GitCommand(SettingsMixin):
                 stderr=subprocess.PIPE,
                 cwd=working_dir,
                 env=environ,
-                startupinfo=STARTUPINFO
+                startupinfo=STARTUPINFO,
             )
 
             if just_the_proc:
@@ -395,14 +383,13 @@ class _GitCommand(SettingsMixin):
             else:
                 stdout, stderr = p.communicate(stdin, timeout=timeout)
 
-        except (subprocess.TimeoutExpired, TimeoutError):
+        except subprocess.TimeoutExpired, TimeoutError:
             raise GitSavvyError(
-                f"$ {command_str} ({working_dir})\n\n"
-                f"Timeout after {timeout} seconds:\n\n{traceback.format_exc()}",
+                f"$ {command_str} ({working_dir})\n\nTimeout after {timeout} seconds:\n\n{traceback.format_exc()}",
                 cmd=command,
                 stderr=f"timed out after {timeout} seconds",
                 show_panel=show_panel_on_error,
-                window=window
+                window=window,
             )
 
         except Exception as e:
@@ -411,7 +398,7 @@ class _GitCommand(SettingsMixin):
                 f"Please report this error to GitSavvy:\n\n{e}\n\n{traceback.format_exc()}",
                 cmd=command,
                 show_panel=show_panel_on_error,
-                window=window
+                window=window,
             )
 
         finally:
@@ -433,25 +420,20 @@ class _GitCommand(SettingsMixin):
                     stdout=stdout_s,
                     stderr=stderr_s,
                     show_panel=show_panel_on_error,
-                    window=window
+                    window=window,
                 )
 
         if throw_on_error and not p.returncode == 0:
             stdout_s, stderr_s = self.ensure_decoded(stdout), self.ensure_decoded(stderr)
             if "*** Please tell me who you are." in stderr_s:
                 show_panel_on_error = False
-                sublime.set_timeout_async(
-                    lambda: sublime.active_window().run_command("gs_setup_user"))
+                sublime.set_timeout_async(lambda: sublime.active_window().run_command("gs_setup_user"))
 
             raise GitSavvyError(
                 "$ {}\n\n{}{}".format(
                     command_str,
                     stdout_s,
-                    (
-                        f"<no output, exit code: {p.returncode}>"
-                        if not stdout_s and not stderr_s else
-                        stderr_s
-                    )
+                    (f"<no output, exit code: {p.returncode}>" if not stdout_s and not stderr_s else stderr_s),
                 ),
                 cmd=command,
                 stdout=stdout_s,
@@ -459,46 +441,35 @@ class _GitCommand(SettingsMixin):
                 # If `show_panel` is set, we log *while* running the process
                 # and thus don't need to log again.
                 show_panel=show_panel_on_error and not show_panel,
-                window=window
+                window=window,
             )
 
         return stdout
 
     def git_throwing_silently(self, *args, **kwargs):
-        return self.git(
-            *args,
-            throw_on_error=True,
-            show_panel_on_error=False,
-            **kwargs
-        )
+        return self.git(*args, throw_on_error=True, show_panel_on_error=False, **kwargs)
 
     @log_git_runtime
-    def git_streaming(self,
-                      *args,
-                      show_panel_on_error=True,
-                      throw_on_error=True,
-                      got_proc=None,
-                      **kwargs) -> Iterator[str]:
+    def git_streaming(
+        self, *args, show_panel_on_error=True, throw_on_error=True, got_proc=None, **kwargs
+    ) -> Iterator[str]:
         decode = partial(self.lax_decode_, self.get_encoding_candidates())
         proc = self.git(*args, just_the_proc=True, **kwargs)
         if got_proc:
             got_proc(proc)
         received_some_stdout = False
         with proc:
-            for line in iter(proc.stdout.readline, b''):
+            for line in iter(proc.stdout.readline, b""):
                 yield decode(line)
                 if not received_some_stdout:
                     received_some_stdout = True
 
-            stderr = ''.join(map(decode, proc.stderr.readlines()))
+            stderr = "".join(map(decode, proc.stderr.readlines()))
 
         if throw_on_error and not proc.returncode == 0 and not proc_has_been_killed(proc):
             stdout = "<STDOUT SNIPPED>\n" if received_some_stdout else ""
             raise GitSavvyError(
-                "$ {}\n\n{}".format(
-                    util.debug.pretty_git_command(args),
-                    ''.join([stdout, stderr])
-                ),
+                "$ {}\n\n{}".format(util.debug.pretty_git_command(args), "".join([stdout, stderr])),
                 cmd=proc.args,
                 stdout=stdout,
                 stderr=stderr,
@@ -507,11 +478,7 @@ class _GitCommand(SettingsMixin):
             )
 
     def get_encoding_candidates(self) -> Sequence[str]:
-        return [
-            'utf-8',
-            locale.getpreferredencoding(),
-            self.savvy_settings.get("fallback_encoding")
-        ]
+        return ["utf-8", locale.getpreferredencoding(), self.savvy_settings.get("fallback_encoding")]
 
     def strict_decode(self, input: bytes) -> str:
         encodings = self.get_encoding_candidates()
@@ -532,7 +499,7 @@ class _GitCommand(SettingsMixin):
                 return input.decode(encoding)
             except UnicodeDecodeError:
                 pass
-        return input.decode('utf8', errors='replace')
+        return input.decode("utf8", errors="replace")
 
     def try_decode(self, input: bytes, encodings: Sequence[str]) -> tuple[str, str]:
         for n, encoding in enumerate(encodings, start=1):
@@ -554,10 +521,7 @@ class _GitCommand(SettingsMixin):
 
         git_path_setting = self.savvy_settings.get("git_path")
         git_path = (
-            (
-                git_path_setting.get(sublime.platform())
-                or git_path_setting.get('default')
-            )
+            (git_path_setting.get(sublime.platform()) or git_path_setting.get("default"))
             if isinstance(git_path_setting, dict)
             else git_path_setting
         )
@@ -570,7 +534,8 @@ class _GitCommand(SettingsMixin):
                 sublime.error_message(
                     "Your Git binary cannot be found.  If it is installed, add it "
                     "to your PATH environment variable, or add a `git_path` setting "
-                    "in the GitSavvy settings.")
+                    "in the GitSavvy settings."
+                )
                 binary_not_found_message_displayed = True
             raise ValueError("Git binary not found.")
 
@@ -629,10 +594,7 @@ class _GitCommand(SettingsMixin):
             if window:
                 folders = window.folders()
                 if folders:
-                    if (
-                        not file_name
-                        or not is_subpath(resolve_path(folders[0]), resolve_path(file_name))
-                    ):
+                    if not file_name or not is_subpath(resolve_path(folders[0]), resolve_path(file_name)):
                         yield folders[0]
 
         return filter(os.path.isdir, __search_paths())
@@ -744,10 +706,11 @@ class _GitCommand(SettingsMixin):
         repo_path = self.repo_path
         repo_path_ = repo_path.rstrip(os.path.sep) + os.path.sep
         rel_path = (
-            fpath[len(repo_path_):] if fpath.startswith(repo_path_) else
-            os.path.relpath(resolve_path(fpath), start=resolve_path(repo_path))
-            if os.path.isabs(fpath) else
-            fpath
+            fpath[len(repo_path_) :]
+            if fpath.startswith(repo_path_)
+            else os.path.relpath(resolve_path(fpath), start=resolve_path(repo_path))
+            if os.path.isabs(fpath)
+            else fpath
         )
         if os.name == "nt":
             return rel_path.replace("\\", "/")
@@ -791,20 +754,17 @@ from .git_mixins.worktrees import WorktreesMixin
 class GitCommand(
     RewriteMixin,
     ActiveBranchMixin,
-
     RemotesMixin,  # depends on BranchesMixin
     BranchesMixin,
     WorktreesMixin,
     CheckoutDiscardMixin,
-
     StatusMixin,  # depends on HistoryMixin
     HistoryMixin,
-
     IgnoreMixin,
     MergeMixin,
     StageUnstageMixin,
     StashMixin,
     TagsMixin,
-    _GitCommand
+    _GitCommand,
 ):
     pass

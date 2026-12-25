@@ -14,10 +14,7 @@ IDS: Callable[[], int] = partial(next, count())
 HIDE_POPUP_TIMERS: dict[sublime.ViewId, int] = {}
 POPUPS: dict[sublime.ViewId, tuple[int, int]] = {}
 DEFAULT_TIMEOUT = 2500  # [ms]
-DEFAULT_STYLE = {
-    "background": "transparent",
-    "foreground": "var(--foreground)"
-}
+DEFAULT_STYLE = {"background": "transparent", "foreground": "var(--foreground)"}
 
 
 def show_toast(
@@ -57,11 +54,7 @@ def show_toast(
             sink()
 
     inner_hide_popup = show_popup(
-        view,
-        content,
-        max_width=float(max_width),
-        location=int(location),
-        on_hide=partial(on_hide, vid, key)
+        view, content, max_width=float(max_width), location=int(location), on_hide=partial(on_hide, vid, key)
     )
     HIDE_POPUP_TIMERS[vid] = key
 
@@ -72,11 +65,7 @@ def show_toast(
 
 
 def show_popup(
-    view: sublime.View,
-    content: str,
-    max_width: float,
-    location: int,
-    on_hide: Callable[[], None] | None = None
+    view: sublime.View, content: str, max_width: float, location: int, on_hide: Callable[[], None] | None = None
 ) -> Callable[[], None]:
     vid = view.id()
     inner_hide_popup = view.hide_popup
@@ -84,17 +73,13 @@ def show_popup(
     if POPUPS.get(vid) == actual_key:
         view.update_popup(content)
     else:
+
         def __on_hide(vid: sublime.ViewId, key: tuple[int, int]) -> None:
             POPUPS.pop(vid)
             if on_hide:
                 on_hide()
 
-        view.show_popup(
-            content,
-            max_width=max_width,
-            location=location,
-            on_hide=partial(__on_hide, vid, actual_key)
-        )
+        view.show_popup(content, max_width=max_width, location=location, on_hide=partial(__on_hide, vid, actual_key))
         POPUPS[vid] = actual_key
 
     def __hide_popup(vid: sublime.ViewId, key: tuple[int, int], sink: Callable[[], None]) -> None:

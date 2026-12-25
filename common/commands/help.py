@@ -27,27 +27,24 @@ def get_page_and_anchor(view):
     if util.view.get_is_view_of_type(view, "rebase"):
         return "rebase.md", None
     if util.view.get_is_view_of_type(view, "commit"):
-        anchor = ("git-amend-previous-commit"
-                  if view.settings().get("git_savvy.commit_view.amend")
-                  else None)
+        anchor = "git-amend-previous-commit" if view.settings().get("git_savvy.commit_view.amend") else None
         return "commit.md", anchor
     if util.view.get_is_view_of_type(view, "diff"):
-        anchor = ("git-diff-cached"
-                  if view.settings().get("git_savvy.diff_view.in_cached_mode")
-                  else "git-diff")
+        anchor = "git-diff-cached" if view.settings().get("git_savvy.diff_view.in_cached_mode") else "git-diff"
         return "staging.md", anchor
 
     if util.view.get_is_view_of_type(view, "inline_diff"):
-        anchor = ("git-diff-current-file-inline"
-                  if view.settings().get("git_savvy.inline_diff.cached")
-                  else "git-diff-current-file-inline-cached")
+        anchor = (
+            "git-diff-current-file-inline"
+            if view.settings().get("git_savvy.inline_diff.cached")
+            else "git-diff-current-file-inline-cached"
+        )
         return "staging.md", anchor
 
     return "README.md", None
 
 
 class GsHelp(WindowCommand):
-
     """
     Load and display GitSavvy help message.  If in special GitSavvy view,
     load view-specific help information.
@@ -57,18 +54,19 @@ class GsHelp(WindowCommand):
         current_view = self.window.active_view()
         page, anchor = get_page_and_anchor(current_view)
 
-        syntax_file = util.file.get_syntax_for_file(
-            "*.md", default="Packages/Markdown/Markdown.sublime-syntax"
+        syntax_file = util.file.get_syntax_for_file("*.md", default="Packages/Markdown/Markdown.sublime-syntax")
+        view = util.view.create_scratch_view(
+            self.window,
+            "help",
+            {
+                "title": "GITSAVVY HELP",
+                "syntax": syntax_file,
+            },
         )
-        view = util.view.create_scratch_view(self.window, "help", {
-            "title": "GITSAVVY HELP",
-            "syntax": syntax_file,
-        })
         view.run_command("gs_help_browse", {"page": page, "anchor": anchor})
 
 
 class GsHelpBrowse(TextCommand):
-
     """
     Replace the content of the view with the provided text.
     """
@@ -79,11 +77,7 @@ class GsHelpBrowse(TextCommand):
 
         if not page == previous_page:
             settings.set("git_savvy.help.page", page)
-            content = (
-                sublime.load_resource("Packages/GitSavvy/docs/" + page)
-                .replace('\r\n', '\n')
-                .replace('\r', '\n')
-            )
+            content = sublime.load_resource("Packages/GitSavvy/docs/" + page).replace("\r\n", "\n").replace("\r", "\n")
 
             is_read_only = self.view.is_read_only()
             self.view.set_read_only(False)
@@ -129,7 +123,6 @@ class GsHelpBrowse(TextCommand):
 
 
 class GsHelpGotoLink(TextCommand):
-
     """
     When the user presses SUPER-Enter over a link in a help document (or CTRL-Enter
     in Windows), browse to the specified link or open a browser if appropriate.
@@ -164,7 +157,6 @@ class GsHelpGotoLink(TextCommand):
 
 
 class GsHelpGotoPrevious(TextCommand):
-
     """
     Take the user to the previous help page.
     """
@@ -182,6 +174,4 @@ class GsHelpGotoPrevious(TextCommand):
 
         settings.set("git_savvy.help.history", history)
 
-        self.view.run_command("gs_help_browse", {"page": page,
-                                                 "anchor": anchor,
-                                                 "add_to_history": False})
+        self.view.run_command("gs_help_browse", {"page": page, "anchor": anchor, "add_to_history": False})

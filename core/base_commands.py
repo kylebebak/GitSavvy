@@ -37,10 +37,7 @@ class WithProvideWindow(sublime_plugin.TextCommand):
         if self.window is None:
             window = self.view.window()
             if not window:
-                raise RuntimeError(
-                    "Assertion failed! "
-                    f"'{self.view}' is already detached"
-                )
+                raise RuntimeError(f"Assertion failed! '{self.view}' is already detached")
             self.window = window
             return super().run_(edit_token, args)
         else:
@@ -65,13 +62,7 @@ class WithInputHandlers(sublime_plugin.Command):
             if name not in present and name in self.defaults:
                 sync_mode = Flag()
                 done = make_on_done_fn(
-                    lambda: (
-                        None
-                        if sync_mode
-                        else run_command(self, args_with_defaults)
-                    ),
-                    args_with_defaults,
-                    name
+                    lambda: None if sync_mode else run_command(self, args_with_defaults), args_with_defaults, name
                 )
                 with sync_mode.set():
                     self.defaults[name](self, args_with_defaults, done)
@@ -83,9 +74,7 @@ class WithInputHandlers(sublime_plugin.Command):
 
 def ordered_positional_args(fn: Callable) -> list[str]:
     return [
-        name
-        for name, parameter in _signature(fn).parameters.items()
-        if parameter.default is inspect.Parameter.empty
+        name for name, parameter in _signature(fn).parameters.items() if parameter.default is inspect.Parameter.empty
     ]
 
 
@@ -124,6 +113,7 @@ def make_on_done_fn(kont, args, name):
         args[name] = value
         args.update(kwargs)
         kont()
+
     on_done.called = False  # ty: ignore[missing-attribute]
     return on_done
 
@@ -147,16 +137,14 @@ class GsTextCommand(
     WithProvideWindow,
     WithInputHandlers,
     sublime_plugin.TextCommand,
-):
-    ...
+): ...
 
 
 class GsWindowCommand(
     GitCommand,
     WithInputHandlers,
     sublime_plugin.WindowCommand,
-):
-    ...
+): ...
 
 
 GsCommand = GsTextCommand | GsWindowCommand
@@ -174,17 +162,10 @@ def ask_for_branch(memorize_key: KnownKeys | None = None, **kw: Any) -> ArgProvi
                 self.update_store({memorize_key: branch})
             done(branch)
 
-        selected_branch = (
-            self.current_state().get(memorize_key)
-            if memorize_key else
-            None
-        )
+        selected_branch = self.current_state().get(memorize_key) if memorize_key else None
         show_branch_panel(on_done, selected_branch=selected_branch, **kw)
 
     return handler
 
 
-ask_for_local_branch = ask_for_branch(
-    ignore_current_branch=True,
-    local_branches_only=True
-)
+ask_for_local_branch = ask_for_branch(ignore_current_branch=True, local_branches_only=True)

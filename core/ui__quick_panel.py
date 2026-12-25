@@ -49,29 +49,16 @@ def show_quick_panel(
         on_highlight(idx)
 
     window.show_quick_panel(
-        list(items),
-        _on_done,
-        on_highlight=_on_highlight,
-        selected_index=selected_index,
-        flags=flags
+        list(items), _on_done, on_highlight=_on_highlight, selected_index=selected_index, flags=flags
     )
 
 
-def show_actions_panel(
-    window: sublime.Window,
-    actions: Sequence[ActionType],
-    select: int = -1
-) -> None:
+def show_actions_panel(window: sublime.Window, actions: Sequence[ActionType], select: int = -1) -> None:
     def on_selection(idx: int) -> None:
         description, action = actions[idx]
         action()
 
-    show_quick_panel(
-        window,
-        (action[0] for action in actions),
-        on_selection,
-        selected_index=select
-    )
+    show_quick_panel(window, (action[0] for action in actions), on_selection, selected_index=select)
 
 
 def show_noop_panel(window: sublime.Window, message: str) -> None:

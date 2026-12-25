@@ -28,9 +28,9 @@ storage: defaultdict[sublime.View, dict[str, tuple[ViewportPosition, Selection]]
 PANEL_NAME = "show_commit_info"
 
 
-def ensure_panel(window: sublime.Window,
-                 name: str = PANEL_NAME,
-                 syntax: str = "Packages/GitSavvy/syntax/show_commit.sublime-syntax") -> sublime.View:
+def ensure_panel(
+    window: sublime.Window, name: str = PANEL_NAME, syntax: str = "Packages/GitSavvy/syntax/show_commit.sublime-syntax"
+) -> sublime.View:
     output_view = window.find_output_panel(name)
     if output_view:
         return output_view
@@ -74,10 +74,7 @@ class gs_show_commit_info(WindowCommand, GitCommand):
         # we usually run "on_selection" or "on_highlight" change events,
         # and thus we need to be off the UI thread so the user can navigate
         # faster than we can actually render.
-        if (
-            not panel_is_visible(self.window) or
-            ensure_panel(self.window).size() == 0
-        ):
+        if not panel_is_visible(self.window) or ensure_panel(self.window).size() == 0:
             self.run_impl(commit_hash, file_path, from_log_graph)
         else:
             enqueue_on_worker(throttled(self.run_impl, commit_hash, file_path, from_log_graph))
@@ -97,7 +94,7 @@ class gs_show_commit_info(WindowCommand, GitCommand):
             show_diffstat = self.savvy_settings.get("show_diffstat")
             text = self.read_commit(commit_hash, file_path, show_diffstat, show_patch)
         else:
-            text = ''
+            text = ""
 
         ensure_on_ui(_draw, self.window, output_view, text, commit_hash, from_log_graph)
 
@@ -162,7 +159,8 @@ class gs_show_commit_info_maximize_panel(TextCommand):
         else:
             dprint(
                 f"`gs_show_commit_info_maximize_panel`: active view ({av}) is not the "
-                f"expected 'show_commit_info'-view.  Skip setting the selection.")
+                f"expected 'show_commit_info'-view.  Skip setting the selection."
+            )
 
 
 class gs_show_commit_info_minimize_view(TextCommand):
@@ -180,10 +178,13 @@ class gs_show_commit_info_minimize_view(TextCommand):
         if not panel_is_visible(window):
             av = window.active_view()
             is_graph_view = av and av.settings().get("git_savvy.log_graph_view")
-            window.run_command("gs_show_commit_info", {
-                "commit_hash": commit_hash,
-                "from_log_graph": is_graph_view,
-            })
+            window.run_command(
+                "gs_show_commit_info",
+                {
+                    "commit_hash": commit_hash,
+                    "from_log_graph": is_graph_view,
+                },
+            )
             panel_view = ensure_panel(window)
             ensure_panel_is_visible(window)
             window.focus_view(panel_view)

@@ -11,28 +11,29 @@ from GitSavvy.core.settings import GitSavvySettings
 from GitSavvy.tests.mockito import spy2, unstub, when
 from GitSavvy.tests.parameterized import parameterized as p
 
-RUNNING_ON_LINUX = os.environ.get('RUNNER_OS') == 'Linux'
+RUNNING_ON_LINUX = os.environ.get("RUNNER_OS") == "Linux"
 expectedFailureOnGithubLinux = expectedFailure if RUNNING_ON_LINUX else lambda f: f
 
 
-if os.name == 'nt':
+if os.name == "nt":
     # On Windows, `find_all_results` returns pseudo linux paths
     # E.g. `/C/not/here/README.md`
     def cleanup_fpath(fpath):
         return fpath[2:]
 else:
+
     def cleanup_fpath(fpath):
         return fpath
 
 
 THIS_DIRNAME = os.path.dirname(os.path.realpath(__file__))
-COMMIT_1 = 'This is commit fec0aca'
-COMMIT_2 = 'This is commit f461ea1'
+COMMIT_1 = "This is commit fec0aca"
+COMMIT_2 = "This is commit f461ea1"
 CLEAN_WORKING_DIR = WorkingDirState([], [], [], [])
 
 
 def fixture(name):
-    with open(os.path.join(THIS_DIRNAME, 'fixtures', name)) as f:
+    with open(os.path.join(THIS_DIRNAME, "fixtures", name)) as f:
         return f.read()
 
 
@@ -63,7 +64,7 @@ EXTRACT_COMMIT_HASH_FIXTURE = r"""
 | |\ \ \
 | | ● | | f950461 Fix: help_text will be stripped                              (6 months ago) <Randy Lai>
 | | | ● 6df205d (fork/diff-view-refreshes, diff-view-refreshes) Expect failures on Linux Travis
-""".strip().split('\n')
+""".strip().split("\n")
 HASHES = r"""
 1948764
 3fe5938
@@ -91,7 +92,7 @@ b0d95ed
 
 f950461
 6df205d
-""".strip().split('\n')
+""".strip().split("\n")
 
 
 class TestGraphViewCommitHashExtraction(DeferrableTestCase):
@@ -123,7 +124,7 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
     def create_new_window(self):
         sublime.run_command("new_window")
         window = sublime.active_window()
-        self.addCleanup(lambda: window.run_command('close_window'))
+        self.addCleanup(lambda: window.run_command("close_window"))
         return window
 
     def create_new_view(self, window):
@@ -152,32 +153,27 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
         )
         # `GitCommand.get_repo_path` "validates" a given repo using
         # `os.path.exists`.
-        spy2('os.path.exists')
+        spy2("os.path.exists")
         when(os.path).exists(repo_path).thenReturn(True)
         when(GitCommand).get_working_dir_status().thenReturn(CLEAN_WORKING_DIR)
-        self.window.run_command('gs_graph', {'repo_path': repo_path})
-        yield lambda: self.window.active_view().settings().get('git_savvy.log_graph_view') is True
+        self.window.run_command("gs_graph", {"repo_path": repo_path})
+        yield lambda: self.window.active_view().settings().get("git_savvy.log_graph_view") is True
         log_view = self.window.active_view()
         yield from self.await_string_in_view(log_view, wait_for)
 
         return log_view
 
     def setup_graph_view_async(self, show_commit_info_setting=True):
-        REPO_PATH = '/not/there'
-        LOG = fixture('log_graph_1.txt')
+        REPO_PATH = "/not/there"
+        LOG = fixture("log_graph_1.txt")
 
-        self.set_global_setting('graph_show_more_commit_info', show_commit_info_setting)
-        self.set_global_setting('git_status_in_status_bar', False)
-        self.register_commit_info({
-            'fec0aca': COMMIT_1,
-            'f461ea1': COMMIT_2
-        })
+        self.set_global_setting("graph_show_more_commit_info", show_commit_info_setting)
+        self.set_global_setting("git_status_in_status_bar", False)
+        self.register_commit_info({"fec0aca": COMMIT_1, "f461ea1": COMMIT_2})
 
-        log_view = yield from self.create_graph_view_async(
-            REPO_PATH, LOG, wait_for='57b00b1'
-        )
+        log_view = yield from self.create_graph_view_async(REPO_PATH, LOG, wait_for="57b00b1")
         if show_commit_info_setting:
-            yield from self.await_active_panel_to_be('output.show_commit_info')
+            yield from self.await_active_panel_to_be("output.show_commit_info")
 
         return log_view
 
@@ -191,50 +187,50 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
     def test_if_the_user_issues_our_toggle_command_open_the_panel(self):
         yield from self.setup_graph_view_async(show_commit_info_setting=False)
 
-        self.window.run_command('gs_log_graph_toggle_commit_info_panel')
-        yield from self.await_active_panel_to_be('output.show_commit_info')
+        self.window.run_command("gs_log_graph_toggle_commit_info_panel")
+        yield from self.await_active_panel_to_be("output.show_commit_info")
 
         actual = self.window.active_panel()
-        expected = 'output.show_commit_info'
+        expected = "output.show_commit_info"
         self.assertEqual(actual, expected)
 
     def test_open_info_panel_after_create(self):
         yield from self.setup_graph_view_async()
 
         actual = self.window.active_panel()
-        expected = 'output.show_commit_info'
+        expected = "output.show_commit_info"
         self.assertEqual(actual, expected)
 
     def test_info_panel_shows_first_commit_initially(self):
         yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
 
         yield from self.await_string_in_view(panel, COMMIT_1)
 
     def test_info_panel_shows_second_commit_after_navigate(self):
         log_view = yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
 
-        log_view.run_command('gs_log_graph_navigate')
+        log_view.run_command("gs_log_graph_navigate")
         yield from self.await_string_in_view(panel, COMMIT_2)
 
     def test_info_panel_shows_second_commit_after_cursor_moves(self):
         log_view = yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
 
-        navigate_to_symbol(log_view, 'f461ea1')
+        navigate_to_symbol(log_view, "f461ea1")
         yield from self.await_string_in_view(panel, COMMIT_2)
 
     def test_if_the_user_issues_our_toggle_command_close_the_panel_and_keep_it(self):
         log_view = yield from self.setup_graph_view_async()
 
-        self.window.run_command('gs_log_graph_toggle_commit_info_panel')
+        self.window.run_command("gs_log_graph_toggle_commit_info_panel")
         actual = self.window.active_panel()
         expected = None
         self.assertEqual(actual, expected)
 
         # Ensure it doesn't open on navigate
-        log_view.run_command('gs_log_graph_navigate')
+        log_view.run_command("gs_log_graph_navigate")
 
         yield 500  # ?
 
@@ -247,23 +243,23 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
         log_view = yield from self.setup_graph_view_async()
         active_group = window.active_group()
 
-        window.run_command('show_panel', {'panel': 'console'})
+        window.run_command("show_panel", {"panel": "console"})
         # We need both to get the cursor back
         window.focus_group(active_group)
         window.focus_view(log_view)
-        log_view.run_command('gs_log_graph_navigate')
+        log_view.run_command("gs_log_graph_navigate")
 
         yield 500  # ?
 
         actual = self.window.active_panel()
-        expected = 'console'
+        expected = "console"
         self.assertEqual(actual, expected)
 
     def test_if_the_user_closes_the_panel_accept_it(self):
         log_view = yield from self.setup_graph_view_async()
 
-        self.window.run_command('hide_panel')
-        log_view.run_command('gs_log_graph_navigate')
+        self.window.run_command("hide_panel")
+        log_view.run_command("gs_log_graph_navigate")
 
         yield 500  # ?
 
@@ -273,29 +269,29 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
 
     def test_show_correct_info_if_user_moves_around_and_then_toggles_panel(self):
         log_view = yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
         # close panel
-        self.window.run_command('gs_log_graph_toggle_commit_info_panel')
+        self.window.run_command("gs_log_graph_toggle_commit_info_panel")
 
         # move around
-        navigate_to_symbol(log_view, 'f461ea1')
+        navigate_to_symbol(log_view, "f461ea1")
 
         # show panel
-        self.window.run_command('gs_log_graph_toggle_commit_info_panel')
+        self.window.run_command("gs_log_graph_toggle_commit_info_panel")
 
         yield from self.await_string_in_view(panel, COMMIT_2)
 
     def test_show_correct_info_if_user_moves_around_and_then_opens_panel(self):
         log_view = yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
         # close panel
-        self.window.run_command('gs_log_graph_toggle_commit_info_panel')
+        self.window.run_command("gs_log_graph_toggle_commit_info_panel")
 
         # move around
-        navigate_to_symbol(log_view, 'f461ea1')
+        navigate_to_symbol(log_view, "f461ea1")
 
         # show panel e.g. via mouse
-        self.window.run_command('show_panel', {'panel': 'output.show_commit_info'})
+        self.window.run_command("show_panel", {"panel": "output.show_commit_info"})
 
         yield from self.await_string_in_view(panel, COMMIT_2)
 
@@ -315,12 +311,12 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
         self.window.focus_view(view)
         self.window.focus_view(log_view)
 
-        self.assertEqual(self.window.active_panel(), 'output.show_commit_info')
+        self.assertEqual(self.window.active_panel(), "output.show_commit_info")
 
     def test_do_not_hide_panel_if_it_gains_focus(self):
         yield from self.setup_graph_view_async()
-        panel = self.window.find_output_panel('show_commit_info')
+        panel = self.window.find_output_panel("show_commit_info")
 
         self.window.focus_view(panel)
 
-        self.assertEqual(self.window.active_panel(), 'output.show_commit_info')
+        self.assertEqual(self.window.active_panel(), "output.show_commit_info")

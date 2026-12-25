@@ -2,13 +2,7 @@ import re
 from collections import namedtuple
 from difflib import SequenceMatcher
 
-Change = namedtuple("Change", (
-    "type",
-    "old_start",
-    "old_end",
-    "new_start",
-    "new_end"
-))
+Change = namedtuple("Change", ("type", "old_start", "old_end", "new_start", "new_end"))
 REPLACE = "replace"
 DELETE = "delete"
 INSERT = "insert"
@@ -45,6 +39,8 @@ def get_changes(old, new):
     if matcher.quick_ratio() < 0.75 or matcher.ratio() < 0.75:
         return []
 
-    return [Change(change_type, old_indices[os], old_indices[oe], new_indices[ns], new_indices[ne])
-            for change_type, os, oe, ns, ne in matcher.get_opcodes()
-            if not change_type == "equal"]
+    return [
+        Change(change_type, old_indices[os], old_indices[oe], new_indices[ns], new_indices[ne])
+        for change_type, os, oe, ns, ne in matcher.get_opcodes()
+        if not change_type == "equal"
+    ]

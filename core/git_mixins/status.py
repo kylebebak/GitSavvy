@@ -41,12 +41,7 @@ class WorkingDirState:
 
     @property
     def is_clean(self) -> bool:
-        return not (
-            self.staged_files
-            or self.unstaged_files
-            or self.untracked_files
-            or self.merge_conflicts
-        )
+        return not (self.staged_files or self.unstaged_files or self.untracked_files or self.merge_conflicts)
 
 
 MERGE_CONFLICT_PORCELAIN_STATUSES = (
@@ -54,7 +49,6 @@ MERGE_CONFLICT_PORCELAIN_STATUSES = (
     ("U", "U"),  # unmerged, both modified
     ("D", "U"),  # unmerged, deleted by us
     ("U", "D"),  # unmerged, deleted by them
-
     # The following combinations are unlikely to be seen in the wild
     # https://public-inbox.org/git/xmqq4n2czq6n.fsf@gitster.dls.corp.google.com
     ("D", "D"),  # unmerged, both deleted
@@ -65,21 +59,20 @@ MERGE_CONFLICT_PORCELAIN_STATUSES = (
 
 if TYPE_CHECKING:
     from GitSavvy.core.git_command import HistoryMixin, _GitCommand
-    class mixin_base(HistoryMixin, _GitCommand): pass  # noqa: E701
+
+    class mixin_base(HistoryMixin, _GitCommand):
+        pass
 else:
     mixin_base = object
 
 
 class StatusMixin(mixin_base):
-
     def _get_status(self) -> list[str]:
-        return self.git(
-            "status",
-            "--porcelain",
-            "-z",
-            "-b",
-            custom_environ={"GIT_OPTIONAL_LOCKS": "0"}
-        ).rstrip("\x00").split("\x00")
+        return (
+            self.git("status", "--porcelain", "-z", "-b", custom_environ={"GIT_OPTIONAL_LOCKS": "0"})
+            .rstrip("\x00")
+            .split("\x00")
+        )
 
     def update_working_dir_status(self) -> None:
         self.get_working_dir_status()
@@ -94,13 +87,15 @@ class StatusMixin(mixin_base):
         last_branches = self.current_state()["last_branches"]
         if current_branch and current_branch != last_branches[-1]:
             last_branches.append(current_branch)
-        self.update_store({
-            "status": working_dir_status,
-            "head": branch_status,
-            "last_branches": last_branches,
-            "long_status": self._format_branch_status(branch_status, working_dir_status),
-            "short_status": self._format_branch_status_short(branch_status),
-        })
+        self.update_store(
+            {
+                "status": working_dir_status,
+                "head": branch_status,
+                "last_branches": last_branches,
+                "long_status": self._format_branch_status(branch_status, working_dir_status),
+                "short_status": self._format_branch_status_short(branch_status),
+            }
+        )
         return working_dir_status
 
     def _parse_status_for_file_statuses(self, lines: list[str]) -> list[FileStatus]:
@@ -113,10 +108,7 @@ class StatusMixin(mixin_base):
             index_status = entry[0].strip()
             working_status = entry[1].strip()
             path = entry[3:]
-            path_alt = (
-                next(porcelain_entries)
-                if index_status in ["R", "C"] or working_status in ["R", "C"]
-                else None)
+            path_alt = next(porcelain_entries) if index_status in ["R", "C"] or working_status in ["R", "C"] else None
             entries.append(FileStatus(path, path_alt, index_status, working_status))
 
         return entries
@@ -186,10 +178,9 @@ class StatusMixin(mixin_base):
 
         return HeadState(False, branch, remote, clean, ahead, behind, bool(gone))
 
-    def _format_branch_status(self,
-                              branch_status: HeadState,
-                              working_dir_status: WorkingDirState,
-                              delim: str = "\n           ") -> str:
+    def _format_branch_status(
+        self, branch_status: HeadState, working_dir_status: WorkingDirState, delim: str = "\n           "
+    ) -> str:
         detached, branch, remote, clean, ahead, behind, gone = branch_status
 
         secondary = []
@@ -220,7 +211,7 @@ class StatusMixin(mixin_base):
                 "Rebasing `{}`{}{}.".format(
                     self.rebase_branch_name(),
                     f" onto {self.get_short_hash(onto)}" if onto else "",
-                    f" ({rebase_progress})" if rebase_progress else ""
+                    f" ({rebase_progress})" if rebase_progress else "",
                 )
             )
             rebase_stopped_at = self.rebase_stopped_at()
@@ -258,8 +249,7 @@ class StatusMixin(mixin_base):
         if self.in_rebase():
             rebase_progress = self._rebase_progress()
             return "(no branch, rebasing {}{})".format(
-                self.rebase_branch_name(),
-                f" {rebase_progress}" if rebase_progress else ""
+                self.rebase_branch_name(), f" {rebase_progress}" if rebase_progress else ""
             )
 
         detached, branch, remote, clean, ahead, behind, gone = branch_status
@@ -321,10 +311,7 @@ class StatusMixin(mixin_base):
 
     def rebase_conflict_at(self) -> str:
         if self.in_rebase_merge():
-            return (
-                self._read_rebase_file("stopped-sha")
-                or self._read_rebase_file("current-commit")
-            )
+            return self._read_rebase_file("stopped-sha") or self._read_rebase_file("current-commit")
         else:
             return self._read_rebase_file("original-commit")
 
@@ -339,11 +326,7 @@ class StatusMixin(mixin_base):
         done = self._read_rebase_file("done")
         comment_char = "#"
         try:
-            item = [
-                line
-                for line in done.splitlines()
-                if line and not line.startswith(comment_char)
-            ][-1]
+            item = [line for line in done.splitlines() if line and not line.startswith(comment_char)][-1]
         except IndexError:
             return ""
 
@@ -424,10 +407,7 @@ class StatusMixin(mixin_base):
         return [
             # E.g. "#  core/commands/merge.py"
             line[1:].strip()
-            for line in tail(dropwhile(
-                lambda x: not x.startswith("# Conflicts:"),
-                merge_msg.splitlines()
-            ))
+            for line in tail(dropwhile(lambda x: not x.startswith("# Conflicts:"), merge_msg.splitlines()))
             if line.startswith("#\t")
         ]
 
@@ -439,11 +419,7 @@ class StatusMixin(mixin_base):
         return {
             re.search(r"^(?P<fpath>[^:]+)", line).group("fpath")  # ty: ignore[missing-union-attribute]
             for line in self.git(
-                "diff",
-                "--check",
-                "--", *to_check,
-                show_panel_on_error=False,
-                throw_on_error=False
+                "diff", "--check", "--", *to_check, show_panel_on_error=False, throw_on_error=False
             ).splitlines()
             if "leftover conflict marker" in line
         }
@@ -472,21 +448,18 @@ class StatusMixin(mixin_base):
             return
 
         staged = extract_paths(status.staged_files)
-        staged_files = sorted(
-            status.staged_files + [
-                FileStatus.new(f, "A ")
-                for f in files if f not in staged
-            ]
-        )
+        staged_files = sorted(status.staged_files + [FileStatus.new(f, "A ") for f in files if f not in staged])
         untracked_files = [f for f in status.untracked_files if f.path not in files]
-        self.update_store({
-            "status": WorkingDirState(
-                staged_files=staged_files,
-                unstaged_files=status.unstaged_files,
-                untracked_files=untracked_files,
-                merge_conflicts=status.merge_conflicts
-            )
-        })
+        self.update_store(
+            {
+                "status": WorkingDirState(
+                    staged_files=staged_files,
+                    unstaged_files=status.unstaged_files,
+                    untracked_files=untracked_files,
+                    merge_conflicts=status.merge_conflicts,
+                )
+            }
+        )
 
     def _mark_staged_files_as_untracked(self, files: list[str]) -> None:
         status = self.current_state().get("status")
@@ -496,19 +469,18 @@ class StatusMixin(mixin_base):
         staged_files = [f for f in status.staged_files if f.path not in files]
         untracked = extract_paths(status.untracked_files)
         untracked_files = sorted(
-            status.untracked_files + [
-                FileStatus.new(f, "??")
-                for f in files if f not in untracked
-            ]
+            status.untracked_files + [FileStatus.new(f, "??") for f in files if f not in untracked]
         )
-        self.update_store({
-            "status": WorkingDirState(
-                staged_files=staged_files,
-                unstaged_files=status.unstaged_files,
-                untracked_files=untracked_files,
-                merge_conflicts=status.merge_conflicts
-            )
-        })
+        self.update_store(
+            {
+                "status": WorkingDirState(
+                    staged_files=staged_files,
+                    unstaged_files=status.unstaged_files,
+                    untracked_files=untracked_files,
+                    merge_conflicts=status.merge_conflicts,
+                )
+            }
+        )
 
 
 def extract_paths(files: Iterable[FileStatus]) -> set[str]:

@@ -73,13 +73,15 @@ class LogMixin(GitCommand):
                     on_highlight(entry.long_hash)
                     break
 
-        sublime.set_timeout(partial(
-            show_log_panel,
-            chain(leading, entries),
-            lambda commit: self.on_done(commit, file_path=file_path, **kwargs),
-            selected_index=self.selected_index,
-            on_highlight=on_highlight
-        ))
+        sublime.set_timeout(
+            partial(
+                show_log_panel,
+                chain(leading, entries),
+                lambda commit: self.on_done(commit, file_path=file_path, **kwargs),
+                selected_index=self.selected_index,
+                on_highlight=on_highlight,
+            )
+        )
 
     def on_done(self, commit, **kwargs):
         window = self._current_window()
@@ -95,10 +97,13 @@ class LogMixin(GitCommand):
             return
         window = self._current_window()
         if window:
-            window.run_command("gs_show_commit_info", {
-                "commit_hash": commit,
-                "file_path": self.file_path_at(file_path, commit)  # ty: ignore[invalid-argument-type]
-            })
+            window.run_command(
+                "gs_show_commit_info",
+                {
+                    "commit_hash": commit,
+                    "file_path": self.file_path_at(file_path, commit),  # ty: ignore[invalid-argument-type]
+                },
+            )
 
     def do_action(self, commit_hash, **kwargs):
         window = self._current_window()
@@ -106,10 +111,13 @@ class LogMixin(GitCommand):
             # Delay `gs_log_action` so that Sublime computes the quick panel
             # size correctly.
             # Work-around for https://github.com/sublimehq/sublime_text/issues/6237
-            sublime.set_timeout(partial(window.run_command, "gs_log_action", {
-                "commit_hash": commit_hash,
-                "file_path": kwargs.get("file_path")
-            }))
+            sublime.set_timeout(
+                partial(
+                    window.run_command,
+                    "gs_log_action",
+                    {"commit_hash": commit_hash, "file_path": kwargs.get("file_path")},
+                )
+            )
 
 
 class gs_log_current_branch(LogMixin, WindowCommand, GitCommand):
@@ -117,13 +125,11 @@ class gs_log_current_branch(LogMixin, WindowCommand, GitCommand):
 
 
 class gs_log_all_branches(LogMixin, WindowCommand, GitCommand):
-
     def log(self, **kwargs):
         return super().log(all_branches=True, **kwargs)
 
 
 class gs_log_by_author(LogMixin, WindowCommand, GitCommand):
-
     """
     Open a quick panel containing all committers for the active
     repository, ordered by most commits, Git name, and email.
@@ -136,8 +142,8 @@ class gs_log_by_author(LogMixin, WindowCommand, GitCommand):
         self._entries = []
 
         commiter_str = self.git("shortlog", "-sne", "HEAD")
-        for line in commiter_str.split('\n'):
-            m = re.search(r'\s*(\d*)\s*(.*)\s<(.*)>', line)
+        for line in commiter_str.split("\n"):
+            m = re.search(r"\s*(\d*)\s*(.*)\s<(.*)>", line)
             if m is None:
                 continue
             commit_count, author_name, author_email = m.groups()
@@ -153,7 +159,7 @@ class gs_log_by_author(LogMixin, WindowCommand, GitCommand):
             self.window,
             [entry[3] for entry in self._entries],
             lambda index: self.on_author_selection(index, **kwargs),
-            selected_index=selected_index
+            selected_index=selected_index,
         )
 
     def on_author_selection(self, index, **kwargs):
@@ -169,8 +175,7 @@ class gs_log_by_branch(LogMixin, WindowCommand, GitCommand):
 
     def run_async(self, **kwargs):
         show_branch_panel(
-            lambda branch: self.on_branch_selection(branch, **kwargs),
-            selected_branch=self._selected_branch
+            lambda branch: self.on_branch_selection(branch, **kwargs), selected_branch=self._selected_branch
         )
 
     def on_branch_selection(self, branch, **kwargs):
@@ -195,7 +200,7 @@ class gs_log(PanelCommandMixin, WindowCommand, GitCommand):
         self.actions = deepcopy(self.default_actions)
         for action in self.actions:
             # append a tuple to pass an argument
-            action.append(({"file_path": self._file_path}, ))
+            action.append(({"file_path": self._file_path},))
 
 
 class gs_log_action(PanelActionMixin, WindowCommand):
@@ -207,7 +212,7 @@ class gs_log_action(PanelActionMixin, WindowCommand):
         ["compare_against", "Compare commit against ..."],
         ["copy_sha", "Copy the full SHA"],
         ["diff_commit", "Diff commit"],
-        ["diff_commit_cache", "Diff commit (cached)"]
+        ["diff_commit_cache", "Diff commit (cached)"],
     ]
 
     def run(self, commit_hash, file_path=None):
@@ -237,22 +242,28 @@ class gs_log_action(PanelActionMixin, WindowCommand):
         self.window.run_command("gs_revert_commit", {"commit_hash": self._commit_hash})
 
     def compare_against(self):
-        self.window.run_command("gs_compare_against", {
-            "base_commit": self._commit_hash,
-            "file_path": self._file_path,
-            "target_hints": ["HEAD"],
-        })
+        self.window.run_command(
+            "gs_compare_against",
+            {
+                "base_commit": self._commit_hash,
+                "file_path": self._file_path,
+                "target_hints": ["HEAD"],
+            },
+        )
 
     def copy_sha(self):
         sublime.set_clipboard(self.git("rev-parse", self._commit_hash).strip())
 
     def _diff_commit(self, cache=False):
-        self.window.run_command("gs_diff", {
-            "in_cached_mode": cache,
-            "file_path": self._file_path,
-            "base_commit": self._commit_hash,
-            "disable_stage": True
-        })
+        self.window.run_command(
+            "gs_diff",
+            {
+                "in_cached_mode": cache,
+                "file_path": self._file_path,
+                "base_commit": self._commit_hash,
+                "disable_stage": True,
+            },
+        )
 
     def diff_commit(self):
         self._diff_commit(cache=False)
@@ -273,18 +284,18 @@ class gs_log_action(PanelActionMixin, WindowCommand):
             line = self.find_matching_lineno(None, commit_hash, row + 1)
             position = Position(line - 1, col, offset)
 
-        self.window.run_command("gs_show_file_at_commit", {
-            "commit_hash": commit_hash,
-            "filepath": self._file_path,
-            "position": position,
-            "lang": view.settings().get('syntax')
-        })
+        self.window.run_command(
+            "gs_show_file_at_commit",
+            {
+                "commit_hash": commit_hash,
+                "filepath": self._file_path,
+                "position": position,
+                "lang": view.settings().get("syntax"),
+            },
+        )
 
     def blame_file_atcommit(self):
-        self.window.run_command("gs_blame", {
-            "commit_hash": self._commit_hash,
-            "file_path": self._file_path
-        })
+        self.window.run_command("gs_blame", {"commit_hash": self._commit_hash, "file_path": self._file_path})
 
     def checkout_file_at_commit(self):
         self.checkout_ref(self._commit_hash, fpath=self.file_path_at(self._file_path, self._commit_hash))  # ty: ignore[invalid-argument-type]

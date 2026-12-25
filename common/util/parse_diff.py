@@ -47,7 +47,7 @@ def parse_diff(diff_str: str) -> list[Hunk]:
                 head_start,
                 head_length,
                 saved_start,
-                saved_length
+                saved_length,
             )
         )
 

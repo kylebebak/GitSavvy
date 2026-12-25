@@ -21,8 +21,8 @@ import sublime
 
 from . import runtime
 
-P = ParamSpec('P')
-T = TypeVar('T')
+P = ParamSpec("P")
+T = TypeVar("T")
 
 
 @contextmanager
@@ -32,7 +32,7 @@ def print_runtime(message: str) -> Generator[None]:
     end_time = time.perf_counter()
     duration = round((end_time - start_time) * 1000)
     thread_name = threading.current_thread().name[0]
-    print(f'{message} took {duration}ms [{thread_name}]')
+    print(f"{message} took {duration}ms [{thread_name}]")
 
 
 @contextmanager
@@ -52,7 +52,7 @@ def print_runtime_marks() -> Callable[[str], None]:
         end_time = time.perf_counter()
         duration = round((end_time - start_time) * 1000)
         thread_name = threading.current_thread().name[0]
-        print(f'{message} after {duration}ms [{thread_name}]')
+        print(f"{message} after {duration}ms [{thread_name}]")
 
     return print_mark
 
@@ -99,7 +99,7 @@ def uprint(msg: str) -> None:
 
 
 def flash(view: sublime.View, message: str) -> None:
-    """ Flash status message on view's window. """
+    """Flash status message on view's window."""
     window = view.window()
     if window:
         window.status_message(message)
@@ -114,10 +114,7 @@ def flash_regions(view: sublime.View, regions: Sequence[sublime.Region], key: st
     region_key = HIGHLIGHT_REGION_KEY.format(key)
     view.add_regions(region_key, regions, **STYLE)  # ty: ignore[invalid-argument-type]
 
-    sublime.set_timeout(
-        runtime.throttled(erase_regions, view, region_key),
-        int(DURATION * 1000)
-    )
+    sublime.set_timeout(runtime.throttled(erase_regions, view, region_key), int(DURATION * 1000))
 
 
 def erase_regions(view: sublime.View, region_key: str) -> None:
@@ -144,9 +141,7 @@ def focus_view(view: sublime.View) -> None:
 
 
 def add_selection_to_jump_history(view):
-    view.run_command("add_jump_record", {
-        "selection": [(r.a, r.b) for r in view.sel()]
-    })
+    view.run_command("add_jump_record", {"selection": [(r.a, r.b) for r in view.sel()]})
 
 
 def line_indentation(line: str) -> int:
@@ -165,6 +160,7 @@ def open_folder_in_new_window(path: str, *, then: Callable[[sublime.Window], Non
     subprocess.Popen(cmd, startupinfo=STARTUPINFO)
 
     if then:
+
         @runtime.on_worker
         def search_for_new_window(_tries=5):
             for w in sublime.windows():
@@ -191,9 +187,7 @@ def kill_proc(proc: subprocess.Popen) -> None:
         # it will only kill cmd.exe leaving the child running
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        subprocess.Popen(
-            f"taskkill /PID {proc.pid} /T /F",
-            startupinfo=startupinfo)
+        subprocess.Popen(f"taskkill /PID {proc.pid} /T /F", startupinfo=startupinfo)
     else:
         os.killpg(proc.pid, signal.SIGTERM)
         proc.terminate()
@@ -252,16 +246,14 @@ class Cache(OrderedDict):
 general_purpose_cache: dict[tuple, Any] = Cache(maxsize=512)
 
 
-def cached(not_if: dict[str, Callable],
-           cache: dict[tuple, Any] = general_purpose_cache) -> Callable[[Callable[P, T]], Callable[P, T]]:
+def cached(
+    not_if: dict[str, Callable], cache: dict[tuple, Any] = general_purpose_cache
+) -> Callable[[Callable[P, T]], Callable[P, T]]:
     def decorator(fn: Callable[P, T]) -> Callable[P, T]:
         fn_s = inspect.signature(fn)
 
         def should_skip(arguments):
-            return any(
-                fn(arguments[name])
-                for name, fn in not_if.items()
-            )
+            return any(fn(arguments[name]) for name, fn in not_if.items())
 
         @wraps(fn)
         def decorated(*args: P.args, **kwargs: P.kwargs) -> T:
@@ -277,6 +269,7 @@ def cached(not_if: dict[str, Callable],
                 return rv
 
         return decorated
+
     return decorator
 
 
@@ -301,6 +294,7 @@ def _bind_arguments(sig, args, kwargs):
 
 def cache_in_store_as(key: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
     """Store the return value of the decorated function in the store."""
+
     def decorator(fn: Callable[P, T]) -> Callable[P, T]:
         @wraps(fn)
         def decorated(*args: P.args, **kwargs: P.kwargs) -> T:
@@ -310,6 +304,7 @@ def cache_in_store_as(key: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
             return rv
 
         return decorated
+
     return decorator
 
 
@@ -319,6 +314,7 @@ class Counter:
     Implementation idea from @grantjenks
     https://github.com/jd/fastcounter/issues/2#issue-548504668
     """
+
     def __init__(self):
         self._incs = count()
         self._decs = count()

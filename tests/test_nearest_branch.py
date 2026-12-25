@@ -9,15 +9,18 @@ from GitSavvy.tests.parameterized import parameterized as p
 examples = [
     (
         "single branch",
-        dedent("""\
+        dedent(
+            """\
         [master] 0.22.2
-        """.rstrip()),
+        """.rstrip()
+        ),
         "master",
-        "master"
+        "master",
     ),
     (
         "normal commit",
-        dedent("""\
+        dedent(
+            """\
         ! [alt-buffering] Use stdout buffer size as chunk size
          ! [better-follow-line] Abort "open file on remote" for unpushed revisions
           ! [better-general-navigate] Do not render dashboards twice on resurrect
@@ -34,13 +37,15 @@ examples = [
             *        [fix-1261] Simplify `nearest_branch`
          +           [better-follow-line] Abort "open file on remote" for unpushed revisions
          + +*+       [fixes] Do not offer "reset" on the head commit
-        """.rstrip()),
+        """.rstrip()
+        ),
         "fix-1261",
-        "fixes"
+        "fixes",
     ),
     (
         "merge commit",
-        dedent("""\
+        dedent(
+            """\
         ! [alt-buffering] Use stdout buffer size as chunk size
          ! [better-follow-line] Abort "open file on remote" for unpushed revisions
           ! [better-general-navigate] Do not render dashboards twice on resurrect
@@ -57,13 +62,15 @@ examples = [
             *        [fix-1261] Simplify `nearest_branch`
          +           [better-follow-line] Abort "open file on remote" for unpushed revisions
          - --        [dev] Merge pull request #1270 from timbrel/fixes
-        """.rstrip()),
+        """.rstrip()
+        ),
         "fix-1261",
-        "dev"
+        "dev",
     ),
     (
         "regex does not catch [x] pattern within the commit message",
-        dedent("""\
+        dedent(
+            """\
         ! [alt-buffering] Use stdout buffer size as chunk size
          ! [better-follow-line] Abort "open file on remote" for unpushed revisions
           ! [better-general-navigate] Do not render dashboards twice on resurrect
@@ -80,10 +87,11 @@ examples = [
             *        [fix-1261] Simplify `nearest_branch`
          +           [better-follow-line] Abort "open file on remote" for unpushed revisions
          + +*+       [fixes] Do not `[offer]` "reset" on the head commit
-        """.rstrip()),
+        """.rstrip()
+        ),
         "fix-1261",
-        "fixes"
-    )
+        "fixes",
+    ),
 ]
 
 

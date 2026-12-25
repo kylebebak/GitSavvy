@@ -51,7 +51,7 @@ from .log_graph_helper import (
 __all__ = ("gs_log_graph_refresh",)
 
 GIT_SUPPORTS_HUMAN_DATE_FORMAT = (2, 21, 0)
-FALLBACK_DATE_FORMAT = 'format:%Y-%m-%d %H:%M'
+FALLBACK_DATE_FORMAT = "format:%Y-%m-%d %H:%M"
 
 
 class Ins(NamedTuple):
@@ -76,6 +76,7 @@ if TYPE_CHECKING:
 
     class FlushT(Enum):
         token = 0
+
     Flush = FlushT.token
 
 else:
@@ -177,11 +178,11 @@ def apply_diff(a: list[str], diff: Iterable[Ins | Del | Replace]) -> list[str]:
     a = a[:]
     for token in diff:
         if isinstance(token, Replace):
-            a[token.start:token.end] = token.text
+            a[token.start : token.end] = token.text
         elif isinstance(token, Ins):
-            a[token.idx:token.idx] = [token.line]
+            a[token.idx : token.idx] = [token.line]
         elif isinstance(token, Del):
-            a[token.start:token.end] = []
+            a[token.start : token.end] = []
     return a
 
 
@@ -191,9 +192,9 @@ runners_lock = threading.Lock()
 REFRESH_RUNNERS: Runners = {}
 
 
-def make_aborter(view: sublime.View,
-                 store: Runners = REFRESH_RUNNERS,
-                 _lock: threading.Lock = runners_lock) -> ShouldAbort:
+def make_aborter(
+    view: sublime.View, store: Runners = REFRESH_RUNNERS, _lock: threading.Lock = runners_lock
+) -> ShouldAbort:
     bid = view.buffer_id()
 
     def should_abort() -> bool:
@@ -268,7 +269,7 @@ class PaintingStateMachine:
     _states: dict[str, builtins.set[str]] = {
         "initial": {"navigated"},
         "navigated": {"viewport_readied"},
-        "viewport_readied": set()
+        "viewport_readied": set(),
     }
 
     def __init__(self):
@@ -286,10 +287,7 @@ class PaintingStateMachine:
         if other not in self._states:
             raise RuntimeError(f"{other} is not a valid state")
         if other not in self._states[self._current_state]:
-            raise RuntimeError(
-                f"Cannot transition to {other} from {self._current_state}"
-
-            )
+            raise RuntimeError(f"Cannot transition to {other} from {self._current_state}")
         self._current_state = other
 
 
@@ -367,10 +365,7 @@ def on_status_update_(repo_path: str, repo_is_dirty: bool | None) -> None:
             continue
 
         settings = view.settings()
-        if (
-            settings.get("git_savvy.log_graph_view")
-            and settings.get("git_savvy.repo_path") == repo_path
-        ):
+        if settings.get("git_savvy.log_graph_view") and settings.get("git_savvy.repo_path") == repo_path:
             view.run_command("gs_log_graph_refresh")
 
 
@@ -383,10 +378,7 @@ def resolve_commit_to_follow_after_rebase(self: GsTextCommand, commitish: str) -
     # and its first child is the actual commit the user is interested in.
     # A typical form is then `abcdef^` if it is not a branch name.
     try:
-        to_follow = (
-            self.next_commit(commitish)
-            or self.git("rev-parse", commitish).strip()
-        )
+        to_follow = self.next_commit(commitish) or self.git("rev-parse", commitish).strip()
     except GitSavvyError as err:
         # Root commits don't have a parent and so the "^" suffix refers
         # not a valid revision.  Assume "HEAD" is a good position.
@@ -401,7 +393,6 @@ def resolve_commit_to_follow_after_rebase(self: GsTextCommand, commitish: str) -
 
 
 class gs_log_graph_refresh(GsTextCommand):
-
     """
     Refresh the current graph view with the latest commits.
     """
@@ -420,11 +411,7 @@ class gs_log_graph_refresh(GsTextCommand):
         initial_draw = self.view.size() == 0
         prelude_text = prelude(self.view)
         if initial_draw or assume_complete_redraw:
-            prelude_region = (
-                None
-                if initial_draw else
-                self.view.find_by_selector('meta.prelude.git_savvy.graph')[0]
-            )
+            prelude_region = None if initial_draw else self.view.find_by_selector("meta.prelude.git_savvy.graph")[0]
             replace_view_content(self.view, prelude_text, prelude_region)
 
         should_abort = make_aborter(self.view)
@@ -451,9 +438,11 @@ class gs_log_graph_refresh(GsTextCommand):
             # In case of `assume_complete_redraw` we later clear the graph content
             # so we assume `""` for that case.
             # See usage of `clear_graph()`.
-            current_graph = self.view.substr(
-                self.view.find_by_selector('meta.content.git_savvy.graph')[0]
-            ) if not assume_complete_redraw else ""
+            current_graph = (
+                self.view.substr(self.view.find_by_selector("meta.content.git_savvy.graph")[0])
+                if not assume_complete_redraw
+                else ""
+            )
         except IndexError:
             current_graph_splitted = []
         else:
@@ -473,6 +462,7 @@ class gs_log_graph_refresh(GsTextCommand):
                     utils.try_kill_proc(current_proc)
                 else:
                     return fn(*args, **kwargs)
+
             return decorated
 
         def split_up_line(line: str) -> str | GraphLine:
@@ -485,10 +475,7 @@ class gs_log_graph_refresh(GsTextCommand):
             if isinstance(line, str):
                 return False
             if needle == "HEAD":
-                return (
-                    needle == line.decoration
-                    or line.decoration.startswith(f"{needle} ->")
-                )
+                return needle == line.decoration or line.decoration.startswith(f"{needle} ->")
             return (
                 needle in line.hash
                 or needle == line.decoration
@@ -510,12 +497,10 @@ class gs_log_graph_refresh(GsTextCommand):
             """
             FOLLOW_UP = GRAPH_HEIGHT
             current_number_of_commits = (
-                self.view.rowcol(self.view.size())[0]
-                - prelude_text.count("\n")
-                - 1  # trailing newline
+                self.view.rowcol(self.view.size())[0] - prelude_text.count("\n") - 1  # trailing newline
             )
             default_number_of_commits_to_show = max(FOLLOW_UP, current_number_of_commits)
-            follow = settings.get('git_savvy.log_graph_view.follow')
+            follow = settings.get("git_savvy.log_graph_view.follow")
             if not follow:
                 yield from islice(lines, default_number_of_commits_to_show)
                 return
@@ -569,32 +554,25 @@ class gs_log_graph_refresh(GsTextCommand):
             # them manually.
             all_branches = settings.get("git_savvy.log_graph_view.all_branches")
             applying_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-            additional_args = " ".join((
+            additional_args = " ".join(
                 (
-                    settings.get("git_savvy.log_graph_view.filters", "")
-                    if applying_filters
-                    else ""
-                ),
-                " ".join(
-                    []
-                    if all_branches
-                    else settings.get("git_savvy.log_graph_view.branches", [])
+                    (settings.get("git_savvy.log_graph_view.filters", "") if applying_filters else ""),
+                    " ".join([] if all_branches else settings.get("git_savvy.log_graph_view.branches", [])),
                 )
-            ))
+            )
             requested_refs = re.findall(r"\S+@{\d+}", additional_args)
             return {
                 commit_hash: ref
-
-                for branch_name, refs in groupby(
-                    sorted(requested_refs),
-                    key=lambda ref: ref.split("@")[0]
-                )
+                for branch_name, refs in groupby(sorted(requested_refs), key=lambda ref: ref.split("@")[0])
                 if (wanted_refs := list(refs))
-
-                for n, commit_hash in enumerate(reversed([
-                    self.get_short_hash(line.split(maxsplit=2)[1])
-                    for line in self._read_git_file("logs", "refs", "heads", branch_name).splitlines()
-                ]))
+                for n, commit_hash in enumerate(
+                    reversed(
+                        [
+                            self.get_short_hash(line.split(maxsplit=2)[1])
+                            for line in self._read_git_file("logs", "refs", "heads", branch_name).splitlines()
+                        ]
+                    )
+                )
                 if (ref := f"{branch_name}@{{{n}}}") in wanted_refs
             }
 
@@ -610,13 +588,11 @@ class gs_log_graph_refresh(GsTextCommand):
             """
             decoration_parts = decoration.split(", ")
             decoration_parts_ = [
-                d[8:] if d.startswith("HEAD -> ") else
-                d[9:] if d.startswith("HEAD* -> ") else
-                d for d in decoration_parts
+                d[8:] if d.startswith("HEAD -> ") else d[9:] if d.startswith("HEAD* -> ") else d
+                for d in decoration_parts
             ]
             return ", ".join(
-                d for d in decoration_parts
-                if "/" not in d or d[d.index("/") + 1:] not in decoration_parts_
+                d for d in decoration_parts if "/" not in d or d[d.index("/") + 1 :] not in decoration_parts_
             )
 
         def format_line(line: str | GraphLine) -> str:
@@ -631,11 +607,7 @@ class gs_log_graph_refresh(GsTextCommand):
                 hash = hash.replace("*", DEFAULT_NODE_CHAR, 1)
             else:
                 hash = hash.replace("*", ROOT_NODE_CHAR, 1)
-            if (
-                len(hash) > ASCII_ART_LENGHT_LIMIT
-                or in_overview_mode
-                or additional_decorations
-            ):
+            if len(hash) > ASCII_ART_LENGHT_LIMIT or in_overview_mode or additional_decorations:
                 commit_hash = hash.rsplit(" ", 1)[1]
                 if len(hash) > ASCII_ART_LENGHT_LIMIT:
                     hash = f".. {DEFAULT_NODE_CHAR} {commit_hash}"
@@ -648,9 +620,7 @@ class gs_log_graph_refresh(GsTextCommand):
 
             if decoration:
                 if awaiting_head_commit and (
-                    decoration == "HEAD"
-                    or decoration.startswith("HEAD ->")
-                    or decoration.startswith("HEAD, ")
+                    decoration == "HEAD" or decoration.startswith("HEAD ->") or decoration.startswith("HEAD, ")
                 ):
                     awaiting_head_commit = False
                     we_have_seen_the_head_commit(self.view, True)
@@ -699,10 +669,7 @@ class gs_log_graph_refresh(GsTextCommand):
 
         def reader():
             graph = self.read_graph(got_proc=remember_proc)
-            if (
-                initial_draw
-                and settings.get('git_savvy.log_graph_view.decoration') == 'sparse'
-            ):
+            if initial_draw and settings.get("git_savvy.log_graph_view.decoration") == "sparse":
                 # On large repos (e.g. the "git" repo) "--sparse" can be excessive to compute
                 # upfront t.i. before the first byte. For now, just race with a timeout and
                 # maybe fallback.
@@ -710,36 +677,21 @@ class gs_log_graph_refresh(GsTextCommand):
                     lines = run_or_timeout(lambda: wait_for_first_item(graph), timeout=1.0)
                 except TimeoutError:
                     utils.try_kill_proc(current_proc)
-                    settings.set('git_savvy.log_graph_view.decoration', None)
-                    enqueue_on_worker(
-                        self.view.run_command,
-                        "gs_log_graph_refresh",
-                        {"assume_complete_redraw": True}
-                    )
+                    settings.set("git_savvy.log_graph_view.decoration", None)
+                    enqueue_on_worker(self.view.run_command, "gs_log_graph_refresh", {"assume_complete_redraw": True})
                     return
             else:
                 lines = run_and_check_timeout(
                     lambda: wait_for_first_item(graph),
                     timeout=0.1,
                     callback=(
-                        [clear_graph, indicate_slow_progress]
-                        if assume_complete_redraw
-                        else indicate_slow_progress
-                    )
+                        [clear_graph, indicate_slow_progress] if assume_complete_redraw else indicate_slow_progress
+                    ),
                 )
-            next_graph_splitted = filter_consecutive_continuation_lines(chain(
-                map(
-                    format_line,
-                    process_graph(
-                        map(split_up_line, lines)
-                    )
-                ),
-                ['\n']
-            ))
-            tokens = normalize_tokens(simplify(
-                diff(current_graph_splitted, next_graph_splitted),
-                max_size=100
-            ))
+            next_graph_splitted = filter_consecutive_continuation_lines(
+                chain(map(format_line, process_graph(map(split_up_line, lines))), ["\n"])
+            )
+            tokens = normalize_tokens(simplify(diff(current_graph_splitted, next_graph_splitted), max_size=100))
 
             # Do not switch to the UI thread before we have a token ready for
             # render.  Maybe the graph is even up-to-date and there ain't no
@@ -752,7 +704,7 @@ class gs_log_graph_refresh(GsTextCommand):
         def draw():
             set_block_caret(self.view)
             sel = get_simple_selection(self.view)
-            current_prelude_region = self.view.find_by_selector('meta.prelude.git_savvy.graph')[0]
+            current_prelude_region = self.view.find_by_selector("meta.prelude.git_savvy.graph")[0]
 
             # Usually the cursor is set to the symbol at `follow`.  The cursor "follows" this
             # symbol so to speak.
@@ -760,7 +712,6 @@ class gs_log_graph_refresh(GsTextCommand):
                 # If the user has a "complex", e.g. multi-line or multi-cursor, selection, we
                 # temporarily do *not* follow as it would destroy their selection.
                 sel is None
-
                 # Do not move the cursor as well for simple selections
                 or (
                     # *if* they're in the prelude
@@ -772,7 +723,7 @@ class gs_log_graph_refresh(GsTextCommand):
             ):
                 follow, col_range = None, None
             else:
-                follow = settings.get('git_savvy.log_graph_view.follow')
+                follow = settings.get("git_savvy.log_graph_view.follow")
                 col_range = get_column_range(self.view, sel)
 
             visible_selection = is_sel_in_viewport(self.view)
@@ -788,11 +739,13 @@ class gs_log_graph_refresh(GsTextCommand):
         # `on_selection_modified` runs *once* even if we painted multiple times.
         @ensure_not_aborted
         @text_command
-        def drain_and_draw_queue(view: sublime.View,
-                                 painter_state: PaintingStateMachine,
-                                 follow: str | None,
-                                 col_range: tuple[int, int] | None,
-                                 visible_selection: bool) -> None:
+        def drain_and_draw_queue(
+            view: sublime.View,
+            painter_state: PaintingStateMachine,
+            follow: str | None,
+            col_range: tuple[int, int] | None,
+            visible_selection: bool,
+        ) -> None:
             call_again = partial(
                 drain_and_draw_queue,
                 view,
@@ -803,6 +756,7 @@ class gs_log_graph_refresh(GsTextCommand):
             )
 
             if not follow:
+
                 def try_navigate_to_symbol(*, if_before=None) -> bool:
                     return False
             else:
@@ -811,7 +765,7 @@ class gs_log_graph_refresh(GsTextCommand):
                     view,
                     follow,
                     col_range=col_range,
-                    method=set_and_show_cursor if visible_selection else just_set_cursor
+                    method=set_and_show_cursor if visible_selection else just_set_cursor,
                 )
 
             block_time = utils.timer()
@@ -821,8 +775,8 @@ class gs_log_graph_refresh(GsTextCommand):
                 # We would block here 'til TheEnd without a timeout.
                 try:
                     token = token_queue.get(
-                        block=True if painter_state != 'viewport_readied' else False,
-                        timeout=0.05 if painter_state != 'viewport_readied' else None
+                        block=True if painter_state != "viewport_readied" else False,
+                        timeout=0.05 if painter_state != "viewport_readied" else None,
                     )
                 except Empty:
                     enqueue_on_worker(call_again)
@@ -832,26 +786,26 @@ class gs_log_graph_refresh(GsTextCommand):
 
                 region = apply_token(view, token, graph_offset)
 
-                if painter_state == 'initial':
+                if painter_state == "initial":
                     if follow:
                         if try_navigate_to_symbol(if_before=region):
-                            painter_state.set('navigated')
+                            painter_state.set("navigated")
                     elif initial_draw:
                         view.run_command("gs_log_graph_navigate")
-                        painter_state.set('navigated')
+                        painter_state.set("navigated")
                     elif selection_is_before_region(view, region):
-                        painter_state.set('navigated')
+                        painter_state.set("navigated")
 
-                if painter_state == 'navigated':
+                if painter_state == "navigated":
                     if region.end() >= view.visible_region().end():
-                        painter_state.set('viewport_readied')
+                        painter_state.set("viewport_readied")
                     reset_block_caret(view)
 
-                if block_time.passed(13 if painter_state == 'viewport_readied' else 1000):
+                if block_time.passed(13 if painter_state == "viewport_readied" else 1000):
                     enqueue_on_worker(call_again)
                     return
 
-            if painter_state == 'initial':
+            if painter_state == "initial":
                 # If we still did not navigate the symbol is either
                 # gone, or happens to be after the fold of fresh
                 # content.
@@ -867,15 +821,9 @@ class gs_log_graph_refresh(GsTextCommand):
         def apply_token(view: sublime.View, token: Replace, offset: int) -> sublime.Region:
             nonlocal current_graph_splitted
             start, end, text_ = token
-            text = ''.join(text_)
-            computed_start = (
-                sum(len(line) for line in current_graph_splitted[:start])
-                + offset
-            )
-            computed_end = (
-                sum(len(line) for line in current_graph_splitted[start:end])
-                + computed_start
-            )
+            text = "".join(text_)
+            computed_start = sum(len(line) for line in current_graph_splitted[:start]) + offset
+            computed_end = sum(len(line) for line in current_graph_splitted[start:end]) + computed_start
             region = sublime.Region(computed_start, computed_end)
 
             current_graph_splitted = apply_diff(current_graph_splitted, [token])
@@ -898,25 +846,21 @@ class gs_log_graph_refresh(GsTextCommand):
         if overview:
             show_tags = settings.get("git_savvy.log_graph_view.show_tags")
             args = [
-                'log',
-                '--graph',
-                '--decorate',  # set explicitly for "decorate-refs-exclude" to work
+                "log",
+                "--graph",
+                "--decorate",  # set explicitly for "decorate-refs-exclude" to work
                 *[
                     # cosmetics
-                    f'--decorate-refs-exclude=refs/remotes/{remote}/HEAD'
+                    f"--decorate-refs-exclude=refs/remotes/{remote}/HEAD"
                     for remote in remotes
                 ],
-                '--decorate-refs-exclude=refs/tags' if not show_tags else None,
-                '--date=format:%b %e %Y',
-                '--format={}'.format(
-                    "%00".join(
-                        ("%h", "%D", "", "%ad, %an", "%p")
-                    )
-                ),
-                '--date-order',
-                '--exclude=refs/stash',
-                '--all',
-                '--simplify-by-decoration',
+                "--decorate-refs-exclude=refs/tags" if not show_tags else None,
+                "--date=format:%b %e %Y",
+                "--format={}".format("%00".join(("%h", "%D", "", "%ad, %an", "%p"))),
+                "--date-order",
+                "--exclude=refs/stash",
+                "--all",
+                "--simplify-by-decoration",
             ]
             if filters and apply_filters:
                 args += shlex.split(filters)
@@ -927,38 +871,27 @@ class gs_log_graph_refresh(GsTextCommand):
         all_branches = settings.get("git_savvy.log_graph_view.all_branches")
         branches = settings.get("git_savvy.log_graph_view.branches")
         paths: list[str] = settings.get("git_savvy.log_graph_view.paths", [])
-        date_format = (
-            "human"
-            if self.git_version >= GIT_SUPPORTS_HUMAN_DATE_FORMAT
-            else FALLBACK_DATE_FORMAT
-        )
+        date_format = "human" if self.git_version >= GIT_SUPPORTS_HUMAN_DATE_FORMAT else FALLBACK_DATE_FORMAT
         args = [
-            'log',
-            '--graph',
-            '--decorate',  # set explicitly for "decorate-refs-exclude" to work
-            f'--date={date_format}',
-            '--format={}'.format(
-                "%00".join(
-                    ("%h", "%D", "%s", "%ad, %an", "%p")
-                )
-            ),
+            "log",
+            "--graph",
+            "--decorate",  # set explicitly for "decorate-refs-exclude" to work
+            f"--date={date_format}",
+            "--format={}".format("%00".join(("%h", "%D", "%s", "%ad, %an", "%p"))),
             # Git can only follow exactly one path.  Luckily, this can
             # be a file or a directory.
-            '--follow' if len(paths) == 1 and follow and apply_filters else None,
+            "--follow" if len(paths) == 1 and follow and apply_filters else None,
             *[
                 # cosmetics
-                f'--decorate-refs-exclude=refs/remotes/{remote}/HEAD'
+                f"--decorate-refs-exclude=refs/remotes/{remote}/HEAD"
                 for remote in remotes
             ],
-            '--exclude=refs/stash',
-            '--all' if all_branches else None,
+            "--exclude=refs/stash",
+            "--all" if all_branches else None,
         ]
 
-        if (
-            (not paths or not apply_filters)
-            and settings.get('git_savvy.log_graph_view.decoration') == 'sparse'
-        ):
-            args += ['--simplify-by-decoration', '--sparse']
+        if (not paths or not apply_filters) and settings.get("git_savvy.log_graph_view.decoration") == "sparse":
+            args += ["--simplify-by-decoration", "--sparse"]
 
         if branches and not all_branches:
             args += branches
@@ -995,16 +928,12 @@ def prelude(view: sublime.View) -> str:
                 if "\n" in arg:
                     pickaxes.append(
                         "\n  {}'''\n{}\n  '''".format(
-                            arg[:2],
-                            textwrap.indent(textwrap.dedent(arg[2:].rstrip()), "    ")
+                            arg[:2], textwrap.indent(textwrap.dedent(arg[2:].rstrip()), "    ")
                         )
                     )
                 else:
                     normal_ones.append(
-                        "{}'{}'".format(
-                            arg[:2],
-                            arg[3:-1] if (arg[2], arg[-1]) == ("'", "'") else arg[2:]
-                        )
+                        "{}'{}'".format(arg[:2], arg[3:-1] if (arg[2], arg[-1]) == ("'", "'") else arg[2:])
                     )
             else:
                 normal_ones.append(arg)
@@ -1017,17 +946,14 @@ def prelude(view: sublime.View) -> str:
     else:
         formatted_branches = None
 
-    prelude += (
-        "  "
-        + "  ".join(filter_((
+    prelude += "  " + "  ".join(
+        filter_(
             (
-                'OVERVIEW'
-                if overview
-                else '[a]ll: true' if all_branches else '[a]ll: false'
-            ),
-            formatted_branches,
-            formatted_filters
-        )))
+                ("OVERVIEW" if overview else "[a]ll: true" if all_branches else "[a]ll: false"),
+                formatted_branches,
+                formatted_filters,
+            )
+        )
     )
     return prelude + "\n\n"
 
@@ -1053,7 +979,7 @@ def text_width(
     text: str,
     _combining=unicodedata.combining,
     _east_asian_width=unicodedata.east_asian_width,
-    _category=unicodedata.category
+    _category=unicodedata.category,
 ) -> int:
     if text.isascii():
         return len(text)
@@ -1067,12 +993,12 @@ def text_width(
             continue
         elif 0x1F3FB <= codepoint <= 0x1F3FF:
             continue
-        elif _east_asian_width(char) in ('W', 'F'):
+        elif _east_asian_width(char) in ("W", "F"):
             width += 2
         elif (
-            codepoint == 0x200D                 # ZWJ
-            or codepoint == 0x200C              # ZWNJ
-            or 0xFE00 <= codepoint <= 0xFE0F    # variation selectors (VS1..VS16)
+            codepoint == 0x200D  # ZWJ
+            or codepoint == 0x200C  # ZWNJ
+            or 0xFE00 <= codepoint <= 0xFE0F  # variation selectors (VS1..VS16)
             or 0xE0100 <= codepoint <= 0xE01EF  # variation selectors supplement
             or (
                 (
@@ -1082,7 +1008,7 @@ def text_width(
                     or codepoint == 0xFEFF
                     or 0xFFF0 <= codepoint <= 0xFFFF
                 )
-                and _category(char) == 'Cf'
+                and _category(char) == "Cf"
             )
         ):
             continue
@@ -1096,16 +1022,16 @@ def trunc_and_pad(
     width: int,
     _combining=unicodedata.combining,
     _east_asian_width=unicodedata.east_asian_width,
-    _category=unicodedata.category
+    _category=unicodedata.category,
 ) -> str:
     if width <= 0:
-        return ''
+        return ""
 
     if text.isascii():
         if len(text) > width:
             if width <= 2:
-                return '.' * width
-            return f"{text[:width - 2]}.."
+                return "." * width
+            return f"{text[: width - 2]}.."
         return f"{text:{width}}"
 
     target = max(0, width - 2)
@@ -1126,12 +1052,12 @@ def trunc_and_pad(
             char_width_ = 0
         elif 0x1F3FB <= codepoint <= 0x1F3FF:
             char_width_ = 0
-        elif _east_asian_width(char) in ('W', 'F'):
+        elif _east_asian_width(char) in ("W", "F"):
             char_width_ = 2
         elif (
-            codepoint == 0x200D                 # ZWJ
-            or codepoint == 0x200C              # ZWNJ
-            or 0xFE00 <= codepoint <= 0xFE0F    # variation selectors (VS1..VS16)
+            codepoint == 0x200D  # ZWJ
+            or codepoint == 0x200C  # ZWNJ
+            or 0xFE00 <= codepoint <= 0xFE0F  # variation selectors (VS1..VS16)
             or 0xE0100 <= codepoint <= 0xE01EF  # variation selectors supplement
             or (
                 (
@@ -1141,7 +1067,7 @@ def trunc_and_pad(
                     or codepoint == 0xFEFF
                     or 0xFFF0 <= codepoint <= 0xFFFF
                 )
-                and _category(char) == 'Cf'
+                and _category(char) == "Cf"
             )
         ):
             char_width_ = 0
@@ -1160,7 +1086,7 @@ def trunc_and_pad(
             break
 
     if trunc_idx < len(text):
-        return text[:target_idx] + '..' + (' ' * max(0, width - (target_width + 2)))
+        return text[:target_idx] + ".." + (" " * max(0, width - (target_width + 2)))
 
     # Pad using computed display width, not Python string length.
-    return text + (' ' * max(0, width - text_width_))
+    return text + (" " * max(0, width - text_width_))

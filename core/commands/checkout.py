@@ -35,7 +35,6 @@ GitSavvy: Re-created branch '{0}', in case you want to undo, run:
 
 
 class gs_checkout_branch(WindowCommand, GitCommand):
-
     """
     Display a panel of all local branches.  Change to the branch the
     user selected.
@@ -49,25 +48,21 @@ class gs_checkout_branch(WindowCommand, GitCommand):
                 self.on_branch_selection,
                 local_branches_only=True,
                 ignore_current_branch=True,
-                selected_branch=self.current_state()["last_branches"][-2]
+                selected_branch=self.current_state()["last_branches"][-2],
             )
 
     def on_branch_selection(self, branch, merge=False):
         try:
-            self.git_throwing_silently(
-                "checkout",
-                "--merge" if merge else None,
-                branch
-            )
+            self.git_throwing_silently("checkout", "--merge" if merge else None, branch)
         except GitSavvyError as e:
             if DIRTY_WORKTREE_MESSAGE in e.stderr and not merge:
-                show_actions_panel(self.window, [
-                    noop("Abort, local changes would be overwritten by checkout."),
-                    (
-                        "Try a 'checkout --merge'.",
-                        partial(self.on_branch_selection, branch, merge=True)
-                    )
-                ])
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop("Abort, local changes would be overwritten by checkout."),
+                        ("Try a 'checkout --merge'.", partial(self.on_branch_selection, branch, merge=True)),
+                    ],
+                )
                 return
             else:
                 e.show_error_panel()
@@ -81,19 +76,14 @@ class gs_checkout_new_branch(GsWindowCommand):
     """
     Prompt the user for a new branch name, create it, and check it out.
     """
+
     defaults = {
         "branch_name": ask_for_name(
             initial_text=lambda start_point: start_point or "",
         ),
     }
 
-    def run(
-        self,
-        branch_name: str,
-        start_point: str | None = None,
-        force: bool = False,
-        merge: bool = False
-    ) -> None:
+    def run(self, branch_name: str, start_point: str | None = None, force: bool = False, merge: bool = False) -> None:
         try:
             self.git_throwing_silently(
                 "checkout",
@@ -104,39 +94,39 @@ class gs_checkout_new_branch(GsWindowCommand):
             )
         except GitSavvyError as e:
             if force and DIRTY_WORKTREE_MESSAGE in e.stderr and not merge:
-                show_actions_panel(self.window, [
-                    noop("Abort, local changes would be overwritten by checkout."),
-                    (
-                        "Try merging the changes.",
-                        lambda: self.window.run_command("gs_checkout_new_branch", {
-                            "branch_name": branch_name,
-                            "start_point": start_point,
-                            "force": force,
-                            "merge": True
-                        })
-                    )
-                ])
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop("Abort, local changes would be overwritten by checkout."),
+                        (
+                            "Try merging the changes.",
+                            lambda: self.window.run_command(
+                                "gs_checkout_new_branch",
+                                {"branch_name": branch_name, "start_point": start_point, "force": force, "merge": True},
+                            ),
+                        ),
+                    ],
+                )
                 return
 
             elif BRANCH_ALREADY_EXISTS_MESSAGE.format(branch_name) in e.stderr and not force:
+
                 def overwrite_action():
                     old_hash = self.git("rev-parse", branch_name).strip()
                     uprint(RECREATE_BRANCH_UNDO_MESSAGE.format(branch_name, old_hash))
 
-                    self.window.run_command("gs_checkout_new_branch", {
-                        "branch_name": branch_name,
-                        "start_point": start_point,
-                        "force": True,
-                        "merge": merge
-                    })
-
-                show_actions_panel(self.window, [
-                    noop(f"Abort, a branch named '{branch_name}' already exists."),
-                    (
-                        f'Re-create the branch at {start_point or "HEAD"}.',
-                        overwrite_action
+                    self.window.run_command(
+                        "gs_checkout_new_branch",
+                        {"branch_name": branch_name, "start_point": start_point, "force": True, "merge": merge},
                     )
-                ])
+
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop(f"Abort, a branch named '{branch_name}' already exists."),
+                        (f"Re-create the branch at {start_point or 'HEAD'}.", overwrite_action),
+                    ],
+                )
                 return
 
             else:
@@ -153,6 +143,7 @@ class gs_checkout_remote_branch(GsWindowCommand):
     create a corresponding local branch, and set it to the HEAD of the
     selected branch.
     """
+
     defaults = {
         "remote_branch": ask_for_branch(remote_branches_only=True),
         "local_name": ask_for_name(
@@ -162,13 +153,11 @@ class gs_checkout_remote_branch(GsWindowCommand):
 
     def run(self, remote_branch, local_name):
         self.git("checkout", "-b", local_name, "--track", remote_branch)
-        self.window.status_message(
-            f"Checked out `{remote_branch}` as local branch `{local_name}`.")
+        self.window.status_message(f"Checked out `{remote_branch}` as local branch `{local_name}`.")
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 
 
 class gs_checkout_current_file_at_commit(LogMixin, WindowCommand, GitCommand):
-
     """
     Reset the current active file to a given commit.
     """
@@ -181,10 +170,7 @@ class gs_checkout_current_file_at_commit(LogMixin, WindowCommand, GitCommand):
         if not self.savvy_settings.get("log_show_more_commit_info", True):
             return
         if commit:
-            self.window.run_command('gs_show_file_diff', {
-                'commit_hash': commit,
-                'file_path': file_path
-            })
+            self.window.run_command("gs_show_file_diff", {"commit_hash": commit, "file_path": file_path})
 
     @util.actions.destructive(description="discard uncommitted changes to file")
     def do_action(self, commit_hash, **kwargs):
@@ -203,14 +189,7 @@ class gs_show_file_diff(WindowCommand, GitCommand):
         sublime.set_timeout_async(self.run_async)
 
     def run_async(self):
-        text = self.git(
-            "diff",
-            "--no-color",
-            "-R",
-            self._commit_hash,
-            '--',
-            self._file_path
-        )
+        text = self.git("diff", "--no-color", "-R", self._commit_hash, "--", self._file_path)
 
         view = self.window.create_output_panel("show_file_diff")
         view.set_syntax_file("Packages/GitSavvy/syntax/diff.sublime-syntax")

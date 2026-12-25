@@ -18,7 +18,7 @@ class _TestBase(DeferrableTestCase):
         sublime.run_command("new_window")
         cls.window: Final[sublime.Window]
         cls.window = window = sublime.active_window()
-        cls.addClassCleanup(lambda: window.run_command('close_window'))
+        cls.addClassCleanup(lambda: window.run_command("close_window"))
 
     def tearDown(self):
         unstub()
@@ -32,7 +32,7 @@ class _TestBase(DeferrableTestCase):
     def create_new_window(self):
         sublime.run_command("new_window")
         window = sublime.active_window()
-        self.addCleanup(lambda: window.run_command('close_window'))
+        self.addCleanup(lambda: window.run_command("close_window"))
         return window
 
     def create_new_view(self, window=None):
@@ -48,14 +48,16 @@ class _TestBase(DeferrableTestCase):
 
 
 class TestRebaseActions(_TestBase):
-    @p.expand([
-        ("main", "", "main@{1}"),
-        ("main", "main@{1}", "main@{2}"),
-        ("main", "main@{1} main@{3}", "main@{1} main@{4}"),
-        ("main", "main@{3} main@{1}", "main@{3} main@{2}"),
-        ("main", "main@{3} main@{2}", "main@{3} main@{3}"),
-        ("main", "main@{3} main@{3}", "main@{3} main@{4}"),
-    ])
+    @p.expand(
+        [
+            ("main", "", "main@{1}"),
+            ("main", "main@{1}", "main@{2}"),
+            ("main", "main@{1} main@{3}", "main@{1} main@{4}"),
+            ("main", "main@{3} main@{1}", "main@{3} main@{2}"),
+            ("main", "main@{3} main@{2}", "main@{3} main@{3}"),
+            ("main", "main@{3} main@{3}", "main@{3} main@{4}"),
+        ]
+    )
     def test_add_previous_tip(self, branch_name, input, expected):
         when(GitCommand).git("rev-parse", "--short", ...).thenReturn("deadbee")
         when(gs_log_graph_refresh).run(...).thenReturn()
@@ -69,13 +71,15 @@ class TestRebaseActions(_TestBase):
         actual = view.settings().get("git_savvy.log_graph_view.filters")
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        ("main", "main@{2}", "main@{1}"),
-        ("main", "main@{1}", ""),
-        ("main", "main@{1} main@{3}", "main@{1} main@{2}"),
-        ("main", "main@{1} main@{2}", "main@{1} main@{1}"),
-        ("main", "main@{1} main@{1}", "main@{1}"),
-    ])
+    @p.expand(
+        [
+            ("main", "main@{2}", "main@{1}"),
+            ("main", "main@{1}", ""),
+            ("main", "main@{1} main@{3}", "main@{1} main@{2}"),
+            ("main", "main@{1} main@{2}", "main@{1} main@{1}"),
+            ("main", "main@{1} main@{1}", "main@{1}"),
+        ]
+    )
     def test_remove_previous_tip(self, branch_name, input, expected):
         when(GitCommand).git("rev-parse", "--short", ...).thenReturn("deadbee")
         when(gs_log_graph_refresh).run(...).thenReturn()

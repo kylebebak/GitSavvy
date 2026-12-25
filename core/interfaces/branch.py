@@ -83,7 +83,6 @@ BranchWithWorktree = DetachedBranch
 
 
 class gs_show_branch(WindowCommand, GitCommand):
-
     """
     Open a branch dashboard for the active Git repository.
     """
@@ -93,7 +92,6 @@ class gs_show_branch(WindowCommand, GitCommand):
 
 
 class BranchInterface(ui.ReactiveInterface, GitCommand):
-
     """
     Branch dashboard.
     """
@@ -151,8 +149,8 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
     def initial_state(self):
         return {
-            'show_remotes': self.savvy_settings.get("show_remotes_in_branch_dashboard"),
-            'worktree_deletions_in_progress': set(),
+            "show_remotes": self.savvy_settings.get("show_remotes_in_branch_dashboard"),
+            "worktree_deletions_in_progress": set(),
         }
 
     def title(self) -> str:
@@ -170,29 +168,25 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         enqueue_on_worker(self.get_remotes)
         self.view.run_command("gs_update_status")
 
-        self.update_state({
-            'git_root': self.short_repo_path,
-            'sort_by_recent': self.savvy_settings.get("sort_by_recent_in_branch_dashboard"),
-            'group_by_distance_to_head':
-                self.savvy_settings.get("group_by_distance_to_head_in_branch_dashboard"),
-            'show_help': not self.view.settings().get("git_savvy.help_hidden"),
-        })
+        self.update_state(
+            {
+                "git_root": self.short_repo_path,
+                "sort_by_recent": self.savvy_settings.get("sort_by_recent_in_branch_dashboard"),
+                "group_by_distance_to_head": self.savvy_settings.get("group_by_distance_to_head_in_branch_dashboard"),
+                "show_help": not self.view.settings().get("git_savvy.help_hidden"),
+            }
+        )
 
     @contextmanager
     def keep_cursor_on_something(self) -> Generator[None]:
         def cursor_is_on_active_branch():
             sel = self.view.sel()
-            return (
-                len(sel) == 1
-                and self.view.match_selector(
-                    sel[0].begin(),
-                    "meta.git-savvy.branches.branch.active-branch"
-                )
+            return len(sel) == 1 and self.view.match_selector(
+                sel[0].begin(), "meta.git-savvy.branches.branch.active-branch"
             )
+
         on_special_symbol = partial(
-            self.cursor_is_on_something,
-            "meta.git-savvy.branches.branch"
-            ", constant.other.git-savvy.sha1"
+            self.cursor_is_on_something, "meta.git-savvy.branches.branch, constant.other.git-savvy.sha1"
         )
 
         cursor_was_on_active_branch = cursor_is_on_active_branch()
@@ -223,11 +217,9 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         return "{0.hash} {0.message}".format(recent_commits[0])
 
     @ui.section("branch_list")
-    def render_branch_list(self,
-                           branches: list[Branch],
-                           worktrees: list[Worktree],
-                           sort_by_recent: bool,
-                           group_by_distance_to_head: bool) -> str:
+    def render_branch_list(
+        self, branches: list[Branch], worktrees: list[Worktree], sort_by_recent: bool, group_by_distance_to_head: bool
+    ) -> str:
         # Manually get `descriptions` to not delay the first render.
         descriptions = self.state.get("descriptions", {})
         local_branches = [branch for branch in branches if branch.is_local]
@@ -242,11 +234,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             if wt.path not in self.state["worktree_deletions_in_progress"]
         ]
         detached_head = [
-            DetachedBranch(
-                commit_hash=wt.commit_hash,
-                canonical_name="(DETACHED)",
-                worktree_path="."
-            )
+            DetachedBranch(commit_hash=wt.commit_hash, canonical_name="(DETACHED)", worktree_path=".")
             for wt in worktrees
             if wt.is_detached and wt.is_main
         ]
@@ -258,10 +246,8 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             is_fresh = partial(is_younger_than, roughly_nine_months, now)
 
             def sort_key(branch):
-                return (
-                    (0, -branch.committerdate) if is_fresh(branch.committerdate) else
-                    (1, branch.name)
-                )
+                return (0, -branch.committerdate) if is_fresh(branch.committerdate) else (1, branch.name)
+
             if sort_by_recent:
                 local_branches = sorted(local_branches, key=lambda branch: -branch.committerdate)
             else:
@@ -277,17 +263,20 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
                     return worktree_key
                 ahead, behind = branch.distance_to_head
                 return (
-                    (1, 0) if ahead > 0 and behind == 0 else
-                    (2, 0) if branch.active else
-                    (3, 0) if ahead == 0 and behind >= 0 else
-                    (4, 0) if is_fresh(branch.committerdate) else
-                    rest_key
+                    (1, 0)
+                    if ahead > 0 and behind == 0
+                    else (2, 0)
+                    if branch.active
+                    else (3, 0)
+                    if ahead == 0 and behind >= 0
+                    else (4, 0)
+                    if is_fresh(branch.committerdate)
+                    else rest_key
                 )
 
             local_branches = sorted(local_branches, key=sectionizer)
             grouped: dict = {
-                section_key: list(branches)
-                for section_key, branches in groupby(local_branches, sectionizer)
+                section_key: list(branches) for section_key, branches in groupby(local_branches, sectionizer)
             }
             if detached_worktrees:
                 grouped[detached_worktree_key] = detached_worktrees
@@ -296,11 +285,10 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
             return "\n{}\n".format(" " * 60).join(
                 self._render_worktree_branches(branches)
-                if section_key in (worktree_key, detached_worktree_key) else
-                self._render_detached_head(branches[0])
-                if section_key == detached_head_key else
-                self._render_branch_list(
-                    None, branches, descriptions, human_dates=section_key != rest_key)
+                if section_key in (worktree_key, detached_worktree_key)
+                else self._render_detached_head(branches[0])
+                if section_key == detached_head_key
+                else self._render_branch_list(None, branches, descriptions, human_dates=section_key != rest_key)
                 for section_key, branches in sorted(grouped.items())
             )
 
@@ -316,15 +304,12 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         return "\n{}\n".format(" " * 60).join(
             f"   <{self.get_short_hash(branch.commit_hash)}> {branch.canonical_name}\n"
             f"      \\ checked out at: {self.nice_path(branch.worktree_path)}"
-
             for branch in branches
         )
 
-    def _render_branch_list(self,
-                            remote_name: str | None,
-                            branches: list[Branch],
-                            descriptions: dict[str, str],
-                            human_dates: bool = True) -> str:
+    def _render_branch_list(
+        self, remote_name: str | None, branches: list[Branch], descriptions: dict[str, str], human_dates: bool = True
+    ) -> str:
 
         def get_date(branch):
             if human_dates:
@@ -346,37 +331,45 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             return date
 
         remote_name_length = len(remote_name + "/") if remote_name else 0
-        paired_with_previous: Iterable[tuple[Branch | None, Branch]] = \
-            pairwise(chain([None], branches))  # ty: ignore[invalid-assignment]
+        paired_with_previous: Iterable[tuple[Branch | None, Branch]] = pairwise(chain([None], branches))  # ty: ignore[invalid-assignment]
         return "\n".join(
             "  {indicator} {hash} {name_with_extras}{description}".format(
                 indicator="▸" if branch.active else " ",
                 hash=self.get_short_hash(branch.commit_hash),
-                name_with_extras=" ".join(filter_((
-                    branch.canonical_name[remote_name_length:],
-                    ", ".join(filter_((
-                        mangle_date(branch, previous),
+                name_with_extras=" ".join(
+                    filter_(
                         (
-                            "({branch}{status})".format(
-                                branch=branch.upstream.canonical_name,
-                                status=f", {branch.upstream.status}" if branch.upstream.status else ""
-                            ) if branch.upstream else ""
-                        ),
-                    ))),
-                ))),
+                            branch.canonical_name[remote_name_length:],
+                            ", ".join(
+                                filter_(
+                                    (
+                                        mangle_date(branch, previous),
+                                        (
+                                            "({branch}{status})".format(
+                                                branch=branch.upstream.canonical_name,
+                                                status=f", {branch.upstream.status}" if branch.upstream.status else "",
+                                            )
+                                            if branch.upstream
+                                            else ""
+                                        ),
+                                    )
+                                )
+                            ),
+                        )
+                    )
+                ),
                 description=(
                     f" - {descriptions[branch.canonical_name].rstrip()}"
                     if descriptions.get(branch.canonical_name)
                     else ""
                 ),
-            ) for previous, branch in paired_with_previous
+            )
+            for previous, branch in paired_with_previous
         )
 
     @ui.section("remotes")
     def render_remotes(self, show_remotes: bool) -> ui.RenderFnReturnType:
-        return (self.render_remotes_on()
-                if show_remotes else
-                self.render_remotes_off())
+        return self.render_remotes_on() if show_remotes else self.render_remotes_off()
 
     @ui.section("help")
     def render_help(self, show_help: bool) -> str:
@@ -388,10 +381,9 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         return "\n\n  ** Press [e] to toggle display of remote branches. **\n"
 
     @ui.inject_state()
-    def render_remotes_on(self,
-                          branches: list[Branch],
-                          sort_by_recent: bool,
-                          remotes: dict[str, str]) -> ui.RenderFnReturnType:
+    def render_remotes_on(
+        self, branches: list[Branch], sort_by_recent: bool, remotes: dict[str, str]
+    ) -> ui.RenderFnReturnType:
         output_tmpl = "\n"
         render_fns = []
         remote_branches = [b for b in branches if b.is_remote]
@@ -406,8 +398,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             @ui.section(key)
             def render(remote_name=remote_name, branches=branches) -> str:
                 return self.template_remote.format(
-                    remote_name=remote_name,
-                    remote_branch_list=self._render_branch_list(remote_name, branches, {})
+                    remote_name=remote_name, remote_branch_list=self._render_branch_list(remote_name, branches, {})
                 )
 
             render_fns.append(render)
@@ -434,40 +425,25 @@ class BranchInterfaceCommand(ui.InterfaceCommand):
             for branch in self.interface.state["branches"]:
                 if branch.canonical_name == canonical_name:
                     return (
-                        branch._replace(
-                            remote=remote_name,
-                            name=branch.canonical_name[len(remote_name + "/"):]
-                        )
-                        if remote_name else
-                        branch
+                        branch._replace(remote=remote_name, name=branch.canonical_name[len(remote_name + "/") :])
+                        if remote_name
+                        else branch
                     )
-            raise ValueError(
-                "View inconsistent with repository. "
-                f"No branch data found for '{canonical_name}'"
-            )
+            raise ValueError(f"View inconsistent with repository. No branch data found for '{canonical_name}'")
 
-        LOCAL_BRANCH_NAMES_SELECTOR = (
-            "meta.git-savvy.status.section.branch.local "
-            "meta.git-savvy.branches.branch.name"
-        )
+        LOCAL_BRANCH_NAMES_SELECTOR = "meta.git-savvy.status.section.branch.local meta.git-savvy.branches.branch.name"
         EXCLUDE_CURRENT_BRANCH = " - meta.git-savvy.branches.branch.active-branch"
 
         return [
             select_branch("", name)
             for name in ui.extract_by_selector(
-                self.view,
-                (
-                    LOCAL_BRANCH_NAMES_SELECTOR
-                    + (EXCLUDE_CURRENT_BRANCH if ignore_current_branch else "")
-                )
+                self.view, (LOCAL_BRANCH_NAMES_SELECTOR + (EXCLUDE_CURRENT_BRANCH if ignore_current_branch else ""))
             )
         ] + [
             select_branch(remote_name, branch_name)
             for remote_name in self.interface.state["remotes"]
             for branch_name in ui.extract_by_selector(
-                self.view,
-                "meta.git-savvy.branches.branch.name",
-                self.region_name_for("branch_list_" + remote_name)
+                self.view, "meta.git-savvy.branches.branch.name", self.region_name_for("branch_list_" + remote_name)
             )
         ]
 
@@ -589,7 +565,6 @@ class CommandForSingleItem(BranchInterfaceCommand):
 
 
 class gs_branches_checkout(CommandForSingleItem):
-
     """
     Checkout the selected branch.
     """
@@ -605,10 +580,9 @@ class gs_branches_checkout(CommandForSingleItem):
             if self.selected_item.is_detached:
                 flash(self.view, "Already checked out.")
             else:
-                self.window.run_command("gs_checkout_branch", {
-                    "branch": self.selected_item.commit_hash
-                })
+                self.window.run_command("gs_checkout_branch", {"branch": self.selected_item.commit_hash})
         elif self.selected_item.worktree:
+
             def callback(w: sublime.Window):
                 if not w.views():
                     w.run_command("gs_show_branch")
@@ -617,13 +591,12 @@ class gs_branches_checkout(CommandForSingleItem):
             open_folder_in_new_window(worktree_path, then=callback)
 
         else:
-            self.window.run_command("gs_checkout_branch", {
-                "branch": self.selected_item.canonical_name or self.selected_item.commit_hash
-            })
+            self.window.run_command(
+                "gs_checkout_branch", {"branch": self.selected_item.canonical_name or self.selected_item.commit_hash}
+            )
 
 
 class gs_branches_create_new(CommandForSingleItem):
-
     """
     Create a new branch from selected branch and checkout.
     """
@@ -639,9 +612,10 @@ class gs_branches_create_new(CommandForSingleItem):
         if self.selected_item.is_remote:
             self.window.run_command("gs_checkout_remote_branch", {"remote_branch": self.selected_item.canonical_name})
         else:
-            self.window.run_command("gs_checkout_new_branch", {
-                "start_point": self.selected_item.branch_name or self.selected_item.commit_hash
-            })
+            self.window.run_command(
+                "gs_checkout_new_branch",
+                {"start_point": self.selected_item.branch_name or self.selected_item.commit_hash},
+            )
 
 
 class gs_branches_create_new_worktree(CommandForSingleItem):
@@ -663,7 +637,6 @@ class gs_branches_create_new_worktree(CommandForSingleItem):
 
 
 class gs_branches_delete(BranchInterfaceCommand):
-
     """
     Delete selected branch.
     """
@@ -690,8 +663,7 @@ class gs_branches_delete(BranchInterfaceCommand):
 
         selected_lines = ui.unique_selected_lines(self.view)
         if any(
-            self.view.match_selector(line.a, "meta.git-savvy.branches.branch.as-worktree")
-            for line in selected_lines
+            self.view.match_selector(line.a, "meta.git-savvy.branches.branch.as-worktree") for line in selected_lines
         ):
             flash(self.view, "Only one worktree can be selected.")
             return
@@ -720,13 +692,7 @@ class gs_branches_delete(BranchInterfaceCommand):
     def delete_remote_branches(self, remote, branch_names, force):
         es = "es" if len(branch_names) > 1 else ""
         self.window.status_message(f"Deleting remote branch{es}...")
-        self.git(
-            "push",
-            "--force" if force else None,
-            remote,
-            "--delete",
-            *branch_names
-        )
+        self.git("push", "--force" if force else None, remote, "--delete", *branch_names)
         self.window.status_message(f"Deleted remote branch{es}.")
         util.view.refresh_gitsavvy(self.view)
         self.view.run_command("gs_clear_multiselect")
@@ -735,11 +701,7 @@ class gs_branches_delete(BranchInterfaceCommand):
     @on_worker
     def delete_local_branches(self, branch_names, force):
         self.window.status_message("Deleting local branches...")
-        self.git(
-            "branch",
-            "-D" if force else "-d",
-            *branch_names
-        )
+        self.git("branch", "-D" if force else "-d", *branch_names)
         self.window.status_message("Deleted local branches.")
         util.view.refresh_gitsavvy(self.view)
         self.view.run_command("gs_clear_multiselect")
@@ -759,7 +721,6 @@ class gs_branches_delete(BranchInterfaceCommand):
 
 
 class gs_branches_rename(CommandForSingleBranch):
-
     """
     Rename selected branch.
     """
@@ -773,7 +734,6 @@ class gs_branches_rename(CommandForSingleBranch):
 
 
 class gs_branches_configure_tracking(CommandForSingleBranch):
-
     """
     Configure remote branch to track against for selected branch.
     """
@@ -786,7 +746,7 @@ class gs_branches_configure_tracking(CommandForSingleBranch):
         show_branch_panel(
             partial(self.on_branch_selection, self.selected_branch.name),
             ask_remote_first=True,
-            selected_branch=self.selected_branch.name
+            selected_branch=self.selected_branch.name,
         )
 
     def on_branch_selection(self, local_branch, remote_branch):
@@ -795,7 +755,6 @@ class gs_branches_configure_tracking(CommandForSingleBranch):
 
 
 class gs_branches_push_selected(CommandForSingleBranch):
-
     """
     Push selected branch to remote.
     """
@@ -809,7 +768,6 @@ class gs_branches_push_selected(CommandForSingleBranch):
 
 
 class gs_branches_push_all(BranchInterfaceCommand):
-
     """
     Push all branches to remote.
     """
@@ -826,7 +784,6 @@ class gs_branches_push_all(BranchInterfaceCommand):
 
 
 class gs_branches_merge_selected(BranchInterfaceCommand):
-
     """
     Merge selected branch into active branch.
     """
@@ -845,7 +802,6 @@ class gs_branches_merge_selected(BranchInterfaceCommand):
 
 
 class gs_branches_fetch_and_merge(BranchInterfaceCommand):
-
     """
     Fetch from remote and merge fetched branch into active branch.
     """
@@ -882,7 +838,6 @@ def active_branch_name(interface: BranchInterface) -> str | None:
 
 
 class gs_branches_diff_branch(BranchInterfaceCommand):
-
     """
     Show a diff comparing the selected branch to the active branch or another selected branch.
     """
@@ -902,15 +857,17 @@ class gs_branches_diff_branch(BranchInterfaceCommand):
         else:
             target_commit = active_branch_name(self.interface) or ""
 
-        self.window.run_command("gs_diff", {
-            "base_commit": base_commit,
-            "target_commit": target_commit,
-            "disable_stage": True,
-        })
+        self.window.run_command(
+            "gs_diff",
+            {
+                "base_commit": base_commit,
+                "target_commit": target_commit,
+                "disable_stage": True,
+            },
+        )
 
 
 class gs_branches_diff_branch_from_merge_base(CommandForSingleBranch):
-
     """
     Show a diff of the working dir against the merge base of the selected
     branch and HEAD, so that commits merged into the selected branch since
@@ -919,14 +876,16 @@ class gs_branches_diff_branch_from_merge_base(CommandForSingleBranch):
 
     def run(self, edit: object) -> None:
         merge_base = self.git("merge-base", self.selected_branch.canonical_name, "HEAD").strip()
-        self.window.run_command("gs_diff", {
-            "base_commit": merge_base,
-            "disable_stage": True,
-        })
+        self.window.run_command(
+            "gs_diff",
+            {
+                "base_commit": merge_base,
+                "disable_stage": True,
+            },
+        )
 
 
 class gs_branches_diff_commit_history(BranchInterfaceCommand):
-
     """
     Show a view of all commits diff between selected branches.
     """
@@ -946,14 +905,10 @@ class gs_branches_diff_commit_history(BranchInterfaceCommand):
         else:
             target_commit = active_branch_name(self.interface) or ""
 
-        self.window.run_command("gs_compare_commit", {
-            "base_commit": base_commit,
-            "target_commit": target_commit
-        })
+        self.window.run_command("gs_compare_commit", {"base_commit": base_commit, "target_commit": target_commit})
 
 
 class gs_branches_refresh(BranchInterfaceCommand):
-
     """
     Refresh the branch dashboard.
     """
@@ -963,7 +918,6 @@ class gs_branches_refresh(BranchInterfaceCommand):
 
 
 class gs_branches_toggle_remotes(BranchInterfaceCommand):
-
     """
     Toggle display of the remote branches.
     """
@@ -977,7 +931,6 @@ class gs_branches_toggle_remotes(BranchInterfaceCommand):
 
 
 class gs_branches_fetch(BranchInterfaceCommand):
-
     """
     Prompt for remote and fetch branches.
     """
@@ -987,7 +940,6 @@ class gs_branches_fetch(BranchInterfaceCommand):
 
 
 class gs_branches_edit_branch_description(CommandForSingleBranch):
-
     """
     Save a description for the selected branch
     """
@@ -997,15 +949,13 @@ class gs_branches_edit_branch_description(CommandForSingleBranch):
             flash(self.view, "Cannot edit descriptions for remote branches.")
 
         current_description = self.git(
-            "config",
-            f"branch.{self.selected_branch.name}.description",
-            throw_on_error=False
+            "config", f"branch.{self.selected_branch.name}.description", throw_on_error=False
         ).strip(" \n")
 
         show_single_line_input_panel(
             f"Enter new description (for {self.selected_branch.name}):",
             current_description,
-            partial(self.on_entered_description, self.selected_branch.name)
+            partial(self.on_entered_description, self.selected_branch.name),
         )
 
     def on_entered_description(self, branch_name: str, new_description: str):
@@ -1013,39 +963,38 @@ class gs_branches_edit_branch_description(CommandForSingleBranch):
             "config",
             "--unset" if not new_description else None,
             f"branch.{branch_name}.description",
-            new_description.strip("\n")
+            new_description.strip("\n"),
         )
         util.view.refresh_gitsavvy(self.view)
 
 
 class gs_branches_navigate_branch(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable branch in the dashboard.
     """
+
     offset = 0
 
     def get_available_regions(self):
         return self.view.find_by_selector(
-            "constant.other.git-savvy.branches.branch.sha1"
-            ", meta.git-savvy.summary-header constant.other.git-savvy.sha1"
+            "constant.other.git-savvy.branches.branch.sha1, meta.git-savvy.summary-header constant.other.git-savvy.sha1"
         )
 
 
 class gs_branches_navigate_to_active_branch(GsNavigate):
-
     """
     Move cursor to the active branch.
     """
+
     offset = 0
 
     def get_available_regions(self):
         return self.view.find_by_selector(
-            "meta.git-savvy.branches.branch.active-branch constant.other.git-savvy.branches.branch.sha1")
+            "meta.git-savvy.branches.branch.active-branch constant.other.git-savvy.branches.branch.sha1"
+        )
 
 
 class gs_branches_log(LogMixin, CommandForSingleBranch):
-
     """
     Show log for the selected branch.
     """
@@ -1055,19 +1004,15 @@ class gs_branches_log(LogMixin, CommandForSingleBranch):
 
 
 class gs_branches_log_graph(CommandForSingleBranch):
-
     """
     Show log graph for the selected branch.
     """
 
     def run(self, edit):
-        self.window.run_command("gs_log_graph_by_branch", {
-            "branch": self.selected_branch.canonical_name
-        })
+        self.window.run_command("gs_log_graph_by_branch", {"branch": self.selected_branch.canonical_name})
 
 
 class gs_branches_unset_upstream(CommandForSingleBranch):
-
     """
     Unset remote tracking for the selected branch.
     """
@@ -1081,6 +1026,4 @@ class gs_branches_unset_upstream(CommandForSingleBranch):
             flash(self.view, "Cannot unset remote tracking for a branch without an upstream")
             return
 
-        self.window.run_command('gs_unset_tracking_information', {
-            "branch": self.selected_branch.name
-        })
+        self.window.run_command("gs_unset_tracking_information", {"branch": self.selected_branch.name})

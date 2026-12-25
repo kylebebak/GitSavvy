@@ -5,21 +5,16 @@ from ...core.git_command import GitCommand
 from ...core.ui_mixins.quick_panel import show_branch_panel
 from ..git_mixins import GitLabRemotesMixin
 
-__all__ = (
-    "gs_gitlab_configure_remote",
-)
+__all__ = ("gs_gitlab_configure_remote",)
 
 
 class gs_gitlab_configure_remote(WindowCommand, GitLabRemotesMixin, GitCommand):
-
     def run(self):
         sublime.set_timeout_async(self.run_async)
 
     def run_async(self):
         show_branch_panel(
-            self.on_branch_selection,
-            ask_remote_first=True,
-            selected_branch=self.get_integrated_branch_name()
+            self.on_branch_selection, ask_remote_first=True, selected_branch=self.get_integrated_branch_name()
         )
 
     def on_branch_selection(self, branch):

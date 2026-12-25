@@ -16,19 +16,22 @@ MESSAGE = f"Press {util.super_key}-Enter to apply the diff.  Close the window to
 
 
 class GsStageDiffCommand(WindowCommand, GitCommand):
-
     """
     Create a new view to display the project's unstaged changes.
     """
 
     def run(self):
         repo_path = self.repo_path
-        stage_diff_view = util.view.create_scratch_view(self.window, "git_stage_diff", {
-            "syntax": "Packages/GitSavvy/syntax/diff.sublime_syntax",
-            "title": TITLE.format(os.path.basename(repo_path)),
-            "read_only": False,
-            "git_savvy.repo_path": repo_path,
-        })
+        stage_diff_view = util.view.create_scratch_view(
+            self.window,
+            "git_stage_diff",
+            {
+                "syntax": "Packages/GitSavvy/syntax/diff.sublime_syntax",
+                "title": TITLE.format(os.path.basename(repo_path)),
+                "read_only": False,
+                "git_savvy.repo_path": repo_path,
+            },
+        )
 
         stdout = self.git("diff", "--no-color")
         content = MESSAGE + "\n\n" + stdout
@@ -36,7 +39,6 @@ class GsStageDiffCommand(WindowCommand, GitCommand):
 
 
 class GsStageDiffApplyCommand(TextCommand, GitCommand):
-
     """
     Apply the commit as it is presented in the view to the index. Then close the view.
     """

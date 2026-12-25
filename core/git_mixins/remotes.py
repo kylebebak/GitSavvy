@@ -11,13 +11,14 @@ url = str
 
 if TYPE_CHECKING:
     from GitSavvy.core.git_command import BranchesMixin, StatusMixin, _GitCommand
-    class mixin_base(BranchesMixin, StatusMixin, _GitCommand): pass  # noqa: E701
+
+    class mixin_base(BranchesMixin, StatusMixin, _GitCommand):
+        pass
 else:
     mixin_base = object
 
 
 class RemotesMixin(mixin_base):
-
     @cache_in_store_as("remotes")
     def get_remotes(self) -> dict[name, url]:
         """
@@ -28,20 +29,20 @@ class RemotesMixin(mixin_base):
             key[7:-4]: url
             for key, url in (
                 entry.split(maxsplit=1)
-                for entry in self.git(
-                    "config",
-                    "--get-regexp",
-                    r"^remote\..*\.url",
-                    throw_on_error=False).strip().splitlines()
+                for entry in self.git("config", "--get-regexp", r"^remote\..*\.url", throw_on_error=False)
+                .strip()
+                .splitlines()
             )
         }
 
-    def fetch(self,
-              remote: str | None = None,
-              refspec: str | None = None,
-              prune: bool = True,
-              local_branch: str | None = None,
-              remote_branch: str | None = None) -> None:
+    def fetch(
+        self,
+        remote: str | None = None,
+        refspec: str | None = None,
+        prune: bool = True,
+        local_branch: str | None = None,
+        remote_branch: str | None = None,
+    ) -> None:
         """
         If provided, fetch all changes from `remote`.  Otherwise, fetch
         changes from all remotes.
@@ -78,17 +79,12 @@ class RemotesMixin(mixin_base):
             "pull",
             yes_no_switch("--rebase", rebase),
             remote if remote else None,
-            remote_branch if remote and remote_branch else None
+            remote_branch if remote and remote_branch else None,
         )
 
     def push(
-            self,
-            remote=None,
-            branch=None,
-            force=False,
-            force_with_lease=False,
-            remote_branch=None,
-            set_upstream=False):
+        self, remote=None, branch=None, force=False, force_with_lease=False, remote_branch=None, set_upstream=False
+    ):
         """
         Push to the specified remote and branch if provided, otherwise
         perform default `git push`.
@@ -101,7 +97,7 @@ class RemotesMixin(mixin_base):
             "--force-with-lease" if force_with_lease else None,
             "--set-upstream" if set_upstream else None,
             remote,
-            branch if not remote_branch else f"{branch}:{remote_branch}"
+            branch if not remote_branch else f"{branch}:{remote_branch}",
         )
 
     def username_from_url(self, input_url):
@@ -109,17 +105,16 @@ class RemotesMixin(mixin_base):
         # https://github.com/timbrel/GitSavvy.git
         #     git@github.com:divmain/GitSavvy.git
         # Kind of funky, but does the job
-        _split_url = re.split('/|:', input_url)
-        return _split_url[-2] if len(_split_url) >= 2 else ''
+        _split_url = re.split("/|:", input_url)
+        return _split_url[-2] if len(_split_url) >= 2 else ""
 
     def remotes_containing_commit(self, commit_hash):
         """
         Return a list of remotes which contain a particular commit.
         """
-        return list(set([
-            branch.split("/")[0]
-            for branch in self.branches_containing_commit(commit_hash, remote_only=True)
-        ]))
+        return list(
+            set([branch.split("/")[0] for branch in self.branches_containing_commit(commit_hash, remote_only=True)])
+        )
 
     def guess_default_branch(self, remote_name) -> str | None:
         if contents := self._read_git_file("refs", "remotes", remote_name, "HEAD"):
@@ -131,7 +126,10 @@ class RemotesMixin(mixin_base):
 
         try:
             output = self.git(
-                "ls-remote", "--symref", remote_name, "HEAD",
+                "ls-remote",
+                "--symref",
+                remote_name,
+                "HEAD",
                 timeout=2.0,
                 throw_on_error=False,
                 show_panel_on_error=False,

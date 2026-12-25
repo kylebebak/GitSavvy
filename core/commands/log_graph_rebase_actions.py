@@ -49,7 +49,7 @@ __all__ = (
     "gs_rebase_squash_commits",
     "gs_rebase_insert_commits",
     "gs_rebase_extract_commits",
-    "AwaitTodoListView"
+    "AwaitTodoListView",
 )
 
 
@@ -80,7 +80,7 @@ def commitish_from_info(info: LineInfo) -> str:
             reversed(info.get("branches", [])),
             info.get("tags", []),
         ),
-        commit_hash
+        commit_hash,
     )
 
 
@@ -127,9 +127,7 @@ def extract_commit_hash_from_graph(self: GsCommand, args: Args, done: Kont) -> N
 
 
 ask_for_branch_ = ask_for_branch(
-    ask_remote_first=False,
-    ignore_current_branch=True,
-    memorize_key="last_branch_used_to_rebase_from"
+    ask_remote_first=False, ignore_current_branch=True, memorize_key="last_branch_used_to_rebase_from"
 )
 
 
@@ -145,23 +143,26 @@ def ask_for_ref(self: GsTextCommand, args: Args, done: Kont, initial_text: str =
             for branch in self.get_local_branches():
                 if branch.name == branch_name:
                     if branch.active:
-                        show_actions_panel(self.window, [
-                            (
-                                f"Abort, {branch_name} is your current branch which can't be overwritten.",
-                                lambda: ask_for_ref(self, args, done, initial_text=branch_name)
-                            )
-                        ])
+                        show_actions_panel(
+                            self.window,
+                            [
+                                (
+                                    f"Abort, {branch_name} is your current branch which can't be overwritten.",
+                                    lambda: ask_for_ref(self, args, done, initial_text=branch_name),
+                                )
+                            ],
+                        )
                     else:
-                        show_actions_panel(self.window, [
-                            (
-                                f"Abort, {branch_name} would be overwritten.",
-                                lambda: ask_for_ref(self, args, done, initial_text=branch_name)
-                            ),
-                            (
-                                "Go ahead!",
-                                lambda: done(ref)
-                            )
-                        ])
+                        show_actions_panel(
+                            self.window,
+                            [
+                                (
+                                    f"Abort, {branch_name} would be overwritten.",
+                                    lambda: ask_for_ref(self, args, done, initial_text=branch_name),
+                                ),
+                                ("Go ahead!", lambda: done(ref)),
+                            ],
+                        )
                     return
         done(ref)
 
@@ -213,14 +214,14 @@ class gs_rebase_action(GsWindowCommand):
         if not view:
             return
 
-        infos = list(filter_(
-            describe_graph_line(line, known_branches={})
-            for line in unique(
-                view.substr(line)
-                for s in multi_selector.get_selection(view)
-                for line in view.lines(s)
+        infos = list(
+            filter_(
+                describe_graph_line(line, known_branches={})
+                for line in unique(
+                    view.substr(line) for s in multi_selector.get_selection(view) for line in view.lines(s)
+                )
             )
-        ))
+        )
         if not infos:
             flash(view, "Not on a line with a commit.")
             return
@@ -228,31 +229,22 @@ class gs_rebase_action(GsWindowCommand):
         def multi_commits_actions():
             actions: list[tuple[str, Callable[[], None]]] = []
 
-            commit_hashes = list(reversed([
-                info["commit"]
-                for info in infos
-            ]))
+            commit_hashes = list(reversed([info["commit"] for info in infos]))
             formatted_commit_hashes = format_revision_list(commit_hashes)
 
             actions += [
-                (
-                    f"Squash {formatted_commit_hashes}",
-                    partial(self.squash_commits, view, commit_hashes)
-                ),
-                (
-                    f"Drop {formatted_commit_hashes}",
-                    partial(self.drop_commits, view, commit_hashes)
-                ),
+                (f"Squash {formatted_commit_hashes}", partial(self.squash_commits, view, commit_hashes)),
+                (f"Drop {formatted_commit_hashes}", partial(self.drop_commits, view, commit_hashes)),
             ]
             if self.git_version >= VERSION_WITH_UPDATE_REFS:
                 actions += [
                     (
                         f"Copy {formatted_commit_hashes} to a <new branch> onto <branch>",
-                        partial(self.copy_commits, view, commit_hashes)
+                        partial(self.copy_commits, view, commit_hashes),
                     ),
                     (
                         f"Extract {formatted_commit_hashes} to a <new branch> onto <branch>",
-                        partial(self.extract_commits, view, commit_hashes)
+                        partial(self.extract_commits, view, commit_hashes),
                     ),
                 ]
             return actions
@@ -277,7 +269,7 @@ class gs_rebase_action(GsWindowCommand):
                                 f"Apply fix to '{base_commit}'"
                                 if is_fixup(fixup_commit)
                                 else f"Squash with '{base_commit}'",
-                                partial(self.apply_fixup, view, base_commit, [fixup_commit])
+                                partial(self.apply_fixup, view, base_commit, [fixup_commit]),
                             )
                         ]
                 else:
@@ -290,54 +282,29 @@ class gs_rebase_action(GsWindowCommand):
                             for dot, message in dots
                         ]
                         if fixups:
-                            formatted_commit_hashes = format_revision_list(
-                                [fixup.commit_hash for fixup in fixups]
-                            )
+                            formatted_commit_hashes = format_revision_list([fixup.commit_hash for fixup in fixups])
                             if len(fixups) == 1:
                                 formatted_commit_hashes = f"'{formatted_commit_hashes}'"
 
                             actions += [
                                 (
                                     "Apply fixup{} {} to {}".format(
-                                        "" if len(fixups) == 1 else "s",
-                                        formatted_commit_hashes,
-                                        base_commit
+                                        "" if len(fixups) == 1 else "s", formatted_commit_hashes, base_commit
                                     )
                                     if any(is_fixup(fixup) for fixup in fixups)
                                     else f"Squash with {formatted_commit_hashes}",
-                                    partial(self.apply_fixup, view, base_commit, fixups)
+                                    partial(self.apply_fixup, view, base_commit, fixups),
                                 )
                             ]
 
             actions += [
-                (
-                    "Re[W]ord commit message",
-                    partial(self.reword, view, commit_hash)
-                ),
-                (
-                    "[E]dit commit",
-                    partial(self.edit, view, commit_hash)
-                ),
-                (
-                    "Fixup commit",
-                    partial(self.create_fixup_commit_and_apply, commit_hash)
-                ),
-                (
-                    "Drop commit",
-                    partial(self.drop_commits, view, [commit_hash])
-                ),
-                (
-                    "Copy commit to a <new branch> onto <branch>",
-                    partial(self.copy_commits, view, [commit_hash])
-                ),
-                (
-                    "Extract commit to a <new branch> onto <branch>",
-                    partial(self.extract_commits, view, [commit_hash])
-                ),
-                (
-                    f"Make fixup commit for {commit_hash}",
-                    partial(self.create_fixup_commit, commit_hash)
-                ),
+                ("Re[W]ord commit message", partial(self.reword, view, commit_hash)),
+                ("[E]dit commit", partial(self.edit, view, commit_hash)),
+                ("Fixup commit", partial(self.create_fixup_commit_and_apply, commit_hash)),
+                ("Drop commit", partial(self.drop_commits, view, [commit_hash])),
+                ("Copy commit to a <new branch> onto <branch>", partial(self.copy_commits, view, [commit_hash])),
+                ("Extract commit to a <new branch> onto <branch>", partial(self.extract_commits, view, [commit_hash])),
+                (f"Make fixup commit for {commit_hash}", partial(self.create_fixup_commit, commit_hash)),
             ]
 
             on_off = lambda setting: "x" if setting else " "
@@ -347,7 +314,7 @@ class gs_rebase_action(GsWindowCommand):
                 (
                     f"———————————————————————————       [{on_off(rebase_merges)}] --rebase-merges,"
                     f"   [{on_off(update_refs)}] --update-refs",
-                    partial(self.switch_through_options, view, rebase_merges, update_refs)
+                    partial(self.switch_through_options, view, rebase_merges, update_refs),
                 ),
             ]
 
@@ -356,9 +323,7 @@ class gs_rebase_action(GsWindowCommand):
             # for autosquashing.
             if not on_head:
                 good_head_name = (
-                    "HEAD"
-                    if not head_info or head_info["HEAD"] == head_info["commit"]
-                    else head_info["HEAD"]
+                    "HEAD" if not head_info or head_info["HEAD"] == head_info["commit"] else head_info["HEAD"]
                 )
                 actions += [
                     (
@@ -370,23 +335,13 @@ class gs_rebase_action(GsWindowCommand):
             actions += [
                 (
                     f"[R]ebase interactive from {parent_commitish} on",
-                    partial(self.rebase_interactive, view, parent_commitish)
+                    partial(self.rebase_interactive, view, parent_commitish),
                 ),
-                (
-                    f"Rebase {parent_commitish} --onto <branch>",
-                    partial(self.rebase_onto, view, parent_commitish)
-                ),
-                (
-                    "Rebase on <branch>",
-                    partial(self.rebase_on, view)
-                ),
+                (f"Rebase {parent_commitish} --onto <branch>", partial(self.rebase_onto, view, parent_commitish)),
+                ("Rebase on <branch>", partial(self.rebase_on, view)),
             ]
 
-            current_branch = (
-                head_info["HEAD"]
-                if head_info and head_info["HEAD"] != head_info["commit"]
-                else None
-            )
+            current_branch = head_info["HEAD"] if head_info and head_info["HEAD"] != head_info["commit"] else None
             if current_branch:
                 actions += [
                     SEPARATOR,
@@ -394,51 +349,37 @@ class gs_rebase_action(GsWindowCommand):
 
                 settings = view.settings()
                 applying_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-                filters = (
-                    settings.get("git_savvy.log_graph_view.filters", "")
-                    if applying_filters
-                    else ""
-                )
+                filters = settings.get("git_savvy.log_graph_view.filters", "") if applying_filters else ""
                 # General matcher:
                 # (?P<branch_name>\S+)@{(?P<revision>\d+)}
-                reflog_matcher = re.compile(
-                    rf"{re.escape(current_branch)}@{{(?P<revision>\d+)}}"
-                )
+                reflog_matcher = re.compile(rf"{re.escape(current_branch)}@{{(?P<revision>\d+)}}")
                 if previous_revisions := reflog_matcher.findall(filters):
                     if len(previous_revisions) > 1:
                         actions += [
                             (
                                 f"Hide previous tips of {current_branch} in the graph",
-                                partial(self.filter_filters, view, reflog_matcher)
+                                partial(self.filter_filters, view, reflog_matcher),
                             )
                         ]
                     else:
                         actions += [
                             (
-                                f"Hide {current_branch}@{{{previous_revisions[0]}}} in the graph"
-                                ,
-                                partial(self.filter_filters, view, reflog_matcher)
+                                f"Hide {current_branch}@{{{previous_revisions[0]}}} in the graph",
+                                partial(self.filter_filters, view, reflog_matcher),
                             )
                         ]
                 else:
                     actions += [
                         (
                             f"Show previous tip of {current_branch} in the graph",
-                            partial(self.add_previous_tip, view, current_branch)
+                            partial(self.add_previous_tip, view, current_branch),
                         )
                     ]
 
                 previous_tip = f"{current_branch}@{{1}}"
                 actions += [
-                    (
-                        "Diff against previous tip",
-                        partial(self.diff_commit, previous_tip, current_branch)
-                    ),
-                    (
-                        "Compare with previous tip",
-                        partial(self.compare_commits, current_branch, previous_tip)
-                    ),
-
+                    ("Diff against previous tip", partial(self.diff_commit, previous_tip, current_branch)),
+                    ("Compare with previous tip", partial(self.compare_commits, current_branch, previous_tip)),
                 ]
 
             return actions
@@ -487,45 +428,49 @@ class gs_rebase_action(GsWindowCommand):
 
     def create_fixup_commit(self, commit_hash):
         commit_message = self.git("log", "-1", "--pretty=format:%s", commit_hash).strip()
-        self.window.run_command("gs_commit", {
-            "initial_text": f"fixup! {commit_message}"
-        })
+        self.window.run_command("gs_commit", {"initial_text": f"fixup! {commit_message}"})
 
     def create_fixup_commit_and_apply(self, commit_hash):
         commit_message = self.git("log", "-1", "--pretty=format:%s", commit_hash).strip()
-        self.window.run_command("gs_commit", {
-            "initial_text": f"fixup! {commit_message}",
-            "after_commit": f"apply_fixup:{commit_hash}",
-        })
+        self.window.run_command(
+            "gs_commit",
+            {
+                "initial_text": f"fixup! {commit_message}",
+                "after_commit": f"apply_fixup:{commit_hash}",
+            },
+        )
 
     def apply_fixup(self, view, base_commit, fixup_commits):
-        view.run_command("gs_rebase_apply_fixup", {
-            "base_commit": base_commit,
-            "fixes": fixup_commits
-        })
+        view.run_command("gs_rebase_apply_fixup", {"base_commit": base_commit, "fixes": fixup_commits})
 
     def squash_commits(self, view, commits):
-        view.run_command("gs_rebase_squash_commits", {
-            "base_commit": commits[0],
-            "commits": commits[1:]
-        })
+        view.run_command("gs_rebase_squash_commits", {"base_commit": commits[0], "commits": commits[1:]})
 
     def drop_commits(self, view, commits):
-        view.run_command("gs_rebase_drop_commits", {
-            "base_commit": commits[0],
-            "commits": commits,
-        })
+        view.run_command(
+            "gs_rebase_drop_commits",
+            {
+                "base_commit": commits[0],
+                "commits": commits,
+            },
+        )
 
     def extract_commits(self, view, commits):
-        view.run_command("gs_rebase_extract_commits", {
-            "commits": commits,
-        })
+        view.run_command(
+            "gs_rebase_extract_commits",
+            {
+                "commits": commits,
+            },
+        )
 
     def copy_commits(self, view, commits):
-        view.run_command("gs_rebase_extract_commits", {
-            "commits": commits,
-            "copy": True,
-        })
+        view.run_command(
+            "gs_rebase_extract_commits",
+            {
+                "commits": commits,
+                "copy": True,
+            },
+        )
 
     def reword(self, view, commit_hash):
         view.run_command("gs_rebase_reword_commit", {"commit_hash": commit_hash})
@@ -551,26 +496,29 @@ class gs_rebase_action(GsWindowCommand):
     def filter_filters(self, view, matcher: re.Pattern):
         settings = view.settings()
         filters = settings.get("git_savvy.log_graph_view.filters", "")
-        new_filters = ' '.join(
-            s for s in shlex.split(filters)
-            if not matcher.search(s)
-        )
+        new_filters = " ".join(s for s in shlex.split(filters) if not matcher.search(s))
         settings.set("git_savvy.log_graph_view.filters", new_filters)
         view.run_command("gs_log_graph_refresh")
 
     def compare_commits(self, base_commit, target_commit):
-        self.window.run_command("gs_compare_commit", {
-            "base_commit": base_commit,
-            "target_commit": target_commit,
-        })
+        self.window.run_command(
+            "gs_compare_commit",
+            {
+                "base_commit": base_commit,
+                "target_commit": target_commit,
+            },
+        )
 
     def diff_commit(self, base_commit, target_commit):
-        self.window.run_command("gs_diff", {
-            "in_cached_mode": False,
-            "base_commit": base_commit,
-            "target_commit": target_commit,
-            "disable_stage": True
-        })
+        self.window.run_command(
+            "gs_diff",
+            {
+                "in_cached_mode": False,
+                "base_commit": base_commit,
+                "target_commit": target_commit,
+                "disable_stage": True,
+            },
+        )
 
 
 def get_filters(view: sublime.View) -> str:
@@ -601,9 +549,7 @@ class gs_log_graph_add_previous_tip(GsTextCommand):
 
         def probe_tip(ref: str) -> bool:
             try:
-                commit_hash = self.git_throwing_silently(
-                    "rev-parse", "--short", ref
-                ).strip()
+                commit_hash = self.git_throwing_silently("rev-parse", "--short", ref).strip()
             except GitSavvyError as e:
                 if f"log for '{branch_name}'" in e.stderr:
                     flash(view, f"The branch '{branch_name}' has no older tip.")
@@ -616,31 +562,23 @@ class gs_log_graph_add_previous_tip(GsTextCommand):
                 return True
 
         filters = get_filters(view)
-        reflog_matcher = re.compile(
-            rf"{re.escape(branch_name)}@{{(?P<revision>\d+)}}"
-        )
+        reflog_matcher = re.compile(rf"{re.escape(branch_name)}@{{(?P<revision>\d+)}}")
         filters_splitted = shlex.split(filters)
-        matches = [
-            (idx, match) for idx, part in enumerate(filters_splitted)
-            if (match := reflog_matcher.search(part))
-        ]
+        matches = [(idx, match) for idx, part in enumerate(filters_splitted) if (match := reflog_matcher.search(part))]
         if matches:
             idx, last_ref = matches[-1]
             previous_tip = f"{branch_name}@{{{int(last_ref.group(1)) + 1}}}"
             if not probe_tip(previous_tip):
                 return
 
-            new_filters = " ".join(
-                previous_tip if idx == idx_ else part
-                for idx_, part in enumerate(filters_splitted)
-            )
+            new_filters = " ".join(previous_tip if idx == idx_ else part for idx_, part in enumerate(filters_splitted))
 
         else:
             previous_tip = f"{branch_name}@{{1}}"
             if not probe_tip(previous_tip):
                 return
 
-            new_filters = ' '.join(filter_((filters, previous_tip)))
+            new_filters = " ".join(filter_((filters, previous_tip)))
 
         set_filters(view, new_filters)
         view.run_command("gs_log_graph_refresh")
@@ -656,14 +594,9 @@ class gs_log_graph_remove_previous_tip(GsTextCommand):
         settings = view.settings()
         filters = get_filters(view)
 
-        reflog_matcher = re.compile(
-            rf"{re.escape(branch_name)}@{{(?P<revision>\d+)}}"
-        )
+        reflog_matcher = re.compile(rf"{re.escape(branch_name)}@{{(?P<revision>\d+)}}")
         filters_splitted = shlex.split(filters)
-        matches = [
-            (idx, match) for idx, part in enumerate(filters_splitted)
-            if (match := reflog_matcher.search(part))
-        ]
+        matches = [(idx, match) for idx, part in enumerate(filters_splitted) if (match := reflog_matcher.search(part))]
         if matches:
             idx, last_ref = matches[-1]
             next_nr = int(last_ref.group(1)) - 1
@@ -674,10 +607,9 @@ class gs_log_graph_remove_previous_tip(GsTextCommand):
             else:
                 previous_tip = ""
 
-            new_filters = " ".join(filter_(
-                previous_tip if idx == idx_ else part
-                for idx_, part in enumerate(filters_splitted)
-            ))
+            new_filters = " ".join(
+                filter_(previous_tip if idx == idx_ else part for idx_, part in enumerate(filters_splitted))
+            )
 
         else:
             flash(self.view, f"There is no newer tip for `{branch_name}`.")
@@ -691,7 +623,7 @@ def commit_message_from_line(view: sublime.View, line: TextRange) -> str | None:
     line_span = line.region()
     for r in log_graph.extract_message_regions(view):
         if line_span.contains(r):
-            return line.text[(r.a - line_span.a):(r.b - line_span.a)]
+            return line.text[(r.a - line_span.a) : (r.b - line_span.a)]
     else:
         return None
 
@@ -729,50 +661,41 @@ class RebaseCommand(GitCommand):
         ok_message="rebase finished",
         offer_autostash=False,
         after_rebase=None,
-        **kwargs
+        **kwargs,
     ):
         window = self.window  # ty: ignore[missing-attribute]
         editor = sublime_git_editor()
-        environ = {
-            "GIT_EDITOR": editor,
-            "GIT_SEQUENCE_EDITOR": editor
-        }
+        environ = {"GIT_EDITOR": editor, "GIT_SEQUENCE_EDITOR": editor}
         if custom_environ:
             environ.update(custom_environ)
 
         # Python nut, if you return from the `try` clause the `else`
         # clause never runs!  So we capture `rv` here.
         try:
-            rv = self.git(
-                "rebase",
-                *args,
-                show_panel=show_panel,
-                custom_environ=environ,
-                **kwargs
-            )
+            rv = self.git("rebase", *args, show_panel=show_panel, custom_environ=environ, **kwargs)
         except GitSavvyError as e:
-            if (
-                offer_autostash and
-                "error: cannot rebase: You have unstaged changes." in e.stderr
-            ):
-                show_actions_panel(window, [
-                    noop("Abort. You have unstaged changes."),
-                    (
-                        "Try again with '--autostash'.",
-                        partial(
-                            run_on_new_thread,
-                            self.rebase,
-                            "--autostash",
-                            *args,
-                            show_panel=show_panel,
-                            custom_environ=custom_environ,
-                            ok_message=ok_message,
-                            offer_autostash=False,
-                            after_rebase=after_rebase,
-                            **kwargs
-                        )
-                    )
-                ])
+            if offer_autostash and "error: cannot rebase: You have unstaged changes." in e.stderr:
+                show_actions_panel(
+                    window,
+                    [
+                        noop("Abort. You have unstaged changes."),
+                        (
+                            "Try again with '--autostash'.",
+                            partial(
+                                run_on_new_thread,
+                                self.rebase,
+                                "--autostash",
+                                *args,
+                                show_panel=show_panel,
+                                custom_environ=custom_environ,
+                                ok_message=ok_message,
+                                offer_autostash=False,
+                                after_rebase=after_rebase,
+                                **kwargs,
+                            ),
+                        ),
+                    ],
+                )
                 return
 
             match = re.search(r"fatal: invalid upstream '(.+\^)'", e.stderr)
@@ -793,7 +716,7 @@ class RebaseCommand(GitCommand):
                             ok_message=ok_message,
                             offer_autostash=offer_autostash,
                             after_rebase=after_rebase,
-                            **kwargs
+                            **kwargs,
                         )
 
         else:
@@ -825,9 +748,8 @@ class RebaseCommand(GitCommand):
             # Just try again without the "^" as the root commit can't be a
             # merge commit anyway.
             if (
-                commit_hash.endswith("^") and
-                f"fatal: ambiguous argument '{commit_hash}..': "
-                f"unknown revision or path not in the working tree."
+                commit_hash.endswith("^")
+                and f"fatal: ambiguous argument '{commit_hash}..': unknown revision or path not in the working tree."
                 in err.stderr
             ):
                 return self._merge_commits_within_reach(commit_hash[:-1])
@@ -907,26 +829,21 @@ class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
             with await_todo_list(partial(action, commit_hash)):  # ty: ignore[invalid-argument-type]
                 start_commit = f"{commit_hash}^"
                 self.rebase(
-                    '--interactive',
+                    "--interactive",
                     (
                         yes_no_switch("--rebase-merges", self.rebase_merges)
-                        if (
-                            self.rebase_merges
-                            and self._merge_commits_within_reach(start_commit)
-                        ) else
-                        None
+                        if (self.rebase_merges and self._merge_commits_within_reach(start_commit))
+                        else None
                     ),
                     "--autostash",
                     yes_no_switch("--autosquash", self.autosquash),
                     (
                         yes_no_switch("--update-refs", self.update_refs)
-                        if self.git_version >= VERSION_WITH_UPDATE_REFS else
-                        None
+                        if self.git_version >= VERSION_WITH_UPDATE_REFS
+                        else None
                     ),
                     start_commit,
-                    custom_environ=make_git_config_env({
-                        "rebase.abbreviateCommands": "false"
-                    }),
+                    custom_environ=make_git_config_env({"rebase.abbreviateCommands": "false"}),
                     after_rebase=follow_new_commit(self, start_commit),
                 )
 
@@ -934,9 +851,7 @@ class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
 
 
 def make_git_config_env(config: dict[str, str]) -> dict[str, str]:
-    rv = {
-        "GIT_CONFIG_COUNT": str(len(config))
-    }
+    rv = {"GIT_CONFIG_COUNT": str(len(config))}
     for n, (key, value) in enumerate(config.items()):
         rv[f"GIT_CONFIG_KEY_{n}"] = key
         rv[f"GIT_CONFIG_VALUE_{n}"] = value
@@ -969,10 +884,8 @@ def fixup_commits(fixup_commits: list[Commit], base_commit: str, buffer_content:
             yield line
             if line.startswith(needle):
                 for commit in fixup_commits:
-                    yield "{} {} {}\n".format(
-                        "fixup" if is_fixup(commit) else "squash",
-                        *commit
-                    )
+                    yield "{} {} {}\n".format("fixup" if is_fixup(commit) else "squash", *commit)
+
     return "".join(inner())
 
 
@@ -1119,18 +1032,12 @@ class gs_rebase_extract_commits(GsTextCommand, RebaseCommand):
         def program():
             with await_todo_list(partial(copy_commits if copy else extract_commits, ref, commits)):
                 self.rebase(
-                    '--interactive',
-                    (
-                        "--rebase-merges"
-                        if self._merge_commits_within_reach(onto)
-                        else None
-                    ),
+                    "--interactive",
+                    ("--rebase-merges" if self._merge_commits_within_reach(onto) else None),
                     "--autostash",
                     "--update-refs",
                     onto,
-                    custom_environ=make_git_config_env({
-                        "rebase.abbreviateCommands": "false"
-                    }),
+                    custom_environ=make_git_config_env({"rebase.abbreviateCommands": "false"}),
                     after_rebase=follow_new_commit(self, commits[0]),
                 )
 
@@ -1149,15 +1056,11 @@ class gs_rebase_just_autosquash(GsTextCommand, RebaseCommand):
 
         def program():
             self.rebase(
-                '--interactive',
+                "--interactive",
                 "--autostash",
                 "--autosquash",
                 "--rebase-merges" if self._merge_commits_within_reach(commitish) else None,
-                (
-                    "--update-refs"
-                    if self.git_version >= VERSION_WITH_UPDATE_REFS else
-                    None
-                ),
+                ("--update-refs" if self.git_version >= VERSION_WITH_UPDATE_REFS else None),
                 commitish,
                 custom_environ={"GIT_SEQUENCE_EDITOR": ":"},
                 after_rebase=follow_new_commit(self, commitish),
@@ -1169,19 +1072,19 @@ class gs_rebase_just_autosquash(GsTextCommand, RebaseCommand):
 class gs_rebase_abort(sublime_plugin.WindowCommand, RebaseCommand):
     @on_new_thread
     def run(self):
-        self.rebase('--abort', ok_message="rebase aborted")
+        self.rebase("--abort", ok_message="rebase aborted")
 
 
 class gs_rebase_continue(sublime_plugin.WindowCommand, RebaseCommand):
     @on_new_thread
     def run(self):
-        self.rebase('--continue')
+        self.rebase("--continue")
 
 
 class gs_rebase_skip(sublime_plugin.WindowCommand, RebaseCommand):
     @on_new_thread
     def run(self):
-        self.rebase('--skip')
+        self.rebase("--skip")
 
 
 def _get_setting[T](self: GsCommand, setting: str, default_value: T) -> T:
@@ -1203,8 +1106,8 @@ def provide_rebase_merges(self: GsCommand, args: Args, done: Kont) -> None:
 def provide_update_refs(self: GsCommand, args: Args, done: Kont) -> None:
     done(
         _get_setting(self, "git_savvy.log_graph_view.update_refs", DEFAULT_VALUE)
-        if self.git_version >= VERSION_WITH_UPDATE_REFS else
-        None
+        if self.git_version >= VERSION_WITH_UPDATE_REFS
+        else None
     )
 
 
@@ -1228,6 +1131,7 @@ def follow_new_commit(self: GsTextCommand, commitish: str) -> Callable[[], None]
 
         else:
             resolve_commit_to_follow_after_rebase(self, commitish)
+
     return sideeffect
 
 
@@ -1238,6 +1142,7 @@ def follow_head(self: GsTextCommand) -> Callable[[], None]:
 
     def sideeffect() -> None:
         settings.set("git_savvy.log_graph_view.follow", "HEAD")
+
     return sideeffect
 
 
@@ -1249,20 +1154,13 @@ class gs_rebase_interactive(GsTextCommand, RebaseCommand):
     }
 
     @on_new_thread
-    def run(self,
-            edit: sublime.Edit,
-            commitish: str,
-            rebase_merges: bool | None,
-            update_refs: bool | None) -> None:
+    def run(self, edit: sublime.Edit, commitish: str, rebase_merges: bool | None, update_refs: bool | None) -> None:
         self.rebase(
-            '--interactive',
+            "--interactive",
             (
                 yes_no_switch("--rebase-merges", rebase_merges)
-                if (
-                    rebase_merges
-                    and self._merge_commits_within_reach(commitish)
-                ) else
-                None
+                if (rebase_merges and self._merge_commits_within_reach(commitish))
+                else None
             ),
             yes_no_switch("--update-refs", update_refs),
             commitish,
@@ -1280,28 +1178,22 @@ class gs_rebase_interactive_onto_branch(GsTextCommand, RebaseCommand):
     }
 
     @on_new_thread
-    def run(self,
-            edit: sublime.Edit,
-            commitish: str,
-            onto: str,
-            rebase_merges: bool | None,
-            update_refs: bool | None) -> None:
+    def run(
+        self, edit: sublime.Edit, commitish: str, onto: str, rebase_merges: bool | None, update_refs: bool | None
+    ) -> None:
         self.rebase(
-            '--interactive',
+            "--interactive",
             (
                 yes_no_switch("--rebase-merges", rebase_merges)
-                if (
-                    rebase_merges
-                    and self._merge_commits_within_reach(commitish)
-                ) else
-                None
+                if (rebase_merges and self._merge_commits_within_reach(commitish))
+                else None
             ),
             yes_no_switch("--update-refs", update_refs),
             commitish,
             "--onto",
             onto,
             offer_autostash=True,
-            after_rebase=follow_head(self)
+            after_rebase=follow_head(self),
         )
 
 
@@ -1317,11 +1209,8 @@ class gs_rebase_on_branch(GsTextCommand, RebaseCommand):
         self.rebase(
             (
                 yes_no_switch("--rebase-merges", rebase_merges)
-                if (
-                    rebase_merges
-                    and self._merge_commits_within_reach(on)
-                ) else
-                None
+                if (rebase_merges and self._merge_commits_within_reach(on))
+                else None
             ),
             yes_no_switch("--update-refs", update_refs),
             on,

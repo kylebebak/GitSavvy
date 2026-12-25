@@ -72,18 +72,16 @@ class GsNavigate(TextCommand, GitCommand):
     def get_available_regions(self) -> Sequence[sublime.Region]:
         raise NotImplementedError()
 
-    def next_region(self,
-                    current_position: sublime.Point,
-                    regions: Sequence[sublime.Region]) -> sublime.Region | None:
+    def next_region(self, current_position: sublime.Point, regions: Sequence[sublime.Region]) -> sublime.Region | None:
         for region in regions:
             if region.a > current_position:
                 return region
 
         return regions[0] if self._wrap_around_now() else None
 
-    def previous_region(self,
-                        current_position: sublime.Point,
-                        regions: Sequence[sublime.Region]) -> sublime.Region | None:
+    def previous_region(
+        self, current_position: sublime.Point, regions: Sequence[sublime.Region]
+    ) -> sublime.Region | None:
         for region in reversed(regions):
             if min(region.a + self.offset, region.b) < current_position:
                 return region

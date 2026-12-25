@@ -59,7 +59,7 @@ class RenderFn(Protocol[T_R]):
 
 
 class SectionFn(RenderFn[T_R]):
-    key: str = ''
+    key: str = ""
 
 
 interfaces: dict[sublime.ViewId, Interface] = {}
@@ -76,9 +76,7 @@ class _PrepareInterface(type):
                 setattr(cls, attr_name, dedent(value))
 
         cls.sections = [  # ty: ignore[missing-attribute]
-            attr_name
-            for attr_name, attr in attrs.items()
-            if callable(attr) and hasattr(attr, "key")
+            attr_name for attr_name, attr in attrs.items() if callable(attr) and hasattr(attr, "key")
         ]
 
         if cls_name == "Interface":
@@ -94,10 +92,7 @@ class _PrepareInterface(type):
 def show_interface(window: sublime.Window, repo_path: str, typ: str) -> None:
     for view in window.views():
         vset = view.settings()
-        if (
-            vset.get("git_savvy.interface") == typ
-            and vset.get("git_savvy.repo_path") == repo_path
-        ):
+        if vset.get("git_savvy.interface") == typ and vset.get("git_savvy.repo_path") == repo_path:
             focus_view(view)
             ensure_interface_object(view)
             break
@@ -116,10 +111,7 @@ def ensure_interface_object(view: sublime.View) -> Interface:
     except KeyError:
         typ = view.settings().get("git_savvy.interface")
         if not typ:
-            raise RuntimeError(
-                "Assertion failed! "
-                f"The view {view} has no interface information set"
-            )
+            raise RuntimeError(f"Assertion failed! The view {view} has no interface information set")
         interface = interfaces[vid] = klass_for_typ(typ)(view=view)
         return interface
 
@@ -128,10 +120,7 @@ def klass_for_typ(typ: str) -> type[Interface]:
     try:
         return known_interface_types[typ]
     except KeyError:
-        raise RuntimeError(
-            "Assertion failed! "
-            f"no class found for interface type '{typ}'"
-        )
+        raise RuntimeError(f"Assertion failed! no class found for interface type '{typ}'")
 
 
 class Interface(metaclass=_PrepareInterface):
@@ -164,7 +153,7 @@ class Interface(metaclass=_PrepareInterface):
         interface = cls(view=view)
         interface.after_view_creation(view)  # before first render
         interface.render()
-        interface.on_new_dashboard()         # after first render
+        interface.on_new_dashboard()  # after first render
 
         focus_view(view)
         return interface
@@ -215,17 +204,14 @@ class Interface(metaclass=_PrepareInterface):
 
     def cursor_is_on_something(self, what: str) -> bool:
         view = self.view
-        return any(
-            view.match_selector(s.begin(), what)
-            for s in view.sel()
-        )
+        return any(view.match_selector(s.begin(), what) for s in view.sel())
 
     def draw(self, title: str, content: str, regions: SectionRegions) -> None:
         self.view.set_name(title)
-        self.view.run_command("gs_new_content_and_regions", {
-            "content": content,
-            "regions": {key: region_as_tuple(region) for key, region in regions.items()}
-        })
+        self.view.run_command(
+            "gs_new_content_and_regions",
+            {"content": content, "regions": {key: region_as_tuple(region) for key, region in regions.items()}},
+        )
 
     def _render_template(self) -> tuple[str, SectionRegions]:
         """
@@ -281,15 +267,12 @@ class Interface(metaclass=_PrepareInterface):
             yield fn.key, result
 
     def update_view_section(self, key, content):
-        self.view.run_command("gs_update_region", {
-            "key": "git_savvy_interface." + key,
-            "content": content
-        })
+        self.view.run_command("gs_update_region", {"key": "git_savvy_interface." + key, "content": content})
 
 
 def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
-    colors = settings.get('colors').get('dashboard')
+    colors = settings.get("colors").get("dashboard")
     if not colors:
         return
 
@@ -297,8 +280,8 @@ def augment_color_scheme(view: sublime.View) -> None:
     themeGenerator.add_scoped_style(
         "GitSavvy Multiselect Marker",
         multi_selector.MULTISELECT_SCOPE,
-        background=colors['multiselect_foreground'],
-        foreground=colors['multiselect_background'],
+        background=colors["multiselect_foreground"],
+        foreground=colors["multiselect_background"],
     )
     themeGenerator.apply_new_theme("dashboard_view", view)
 
@@ -357,7 +340,7 @@ class ReactiveInterface[T_state: (dict, MutableMapping)](Interface, GitCommand):
 
     # We check twice if a re-render is actually necessary because the state has grown
     # and invalidates when formatted relative dates change, t.i., too often.
-    @distinct_until_state_changed                                             # <== 1st check data/state
+    @distinct_until_state_changed  # <== 1st check data/state
     def just_render(self, keep_cursor_on_something: bool = True) -> None:
         content, regions = self._render_template()
         if content == self.view.substr(sublime.Region(0, self.view.size())):  # <== 2nd check actual view content
@@ -373,11 +356,7 @@ class ReactiveInterface[T_state: (dict, MutableMapping)](Interface, GitCommand):
 
     def on_create(self) -> None:
         self.state = self.initial_state()
-        self._unsubscribe = store.subscribe(
-            self.repo_path,
-            self.subscribe_to,
-            self.on_status_update
-        )
+        self._unsubscribe = store.subscribe(self.repo_path, self.subscribe_to, self.on_status_update)
         state = self.current_state()
         new_state = self._pick_subscribed_topics_from_store(state)
         self.update_state(new_state)
@@ -403,6 +382,7 @@ def section(key: str) -> Callable[[RenderFn[T_R]], SectionFn[T_R]]:
     def decorator(fn: RenderFn) -> SectionFn:
         fn.key = key  # ty: ignore[missing-attribute]
         return cast(SectionFn, inject_state()(fn))
+
     return decorator
 
 
@@ -425,16 +405,14 @@ def inject_state() -> Callable[[FunctionReturning[T]], FunctionReturning[T | str
                 kwargs.update(b.arguments)
                 kwargs.update(values)
                 return fn(**kwargs)
+
         return decorated
+
     return decorator
 
 
 def ordered_positional_args(sig: inspect.Signature) -> list[str]:
-    return [
-        name
-        for name, parameter in sig.parameters.items()
-        if parameter.default is inspect.Parameter.empty
-    ]
+    return [name for name, parameter in sig.parameters.items() if parameter.default is inspect.Parameter.empty]
 
 
 def indent_by_2(text):
@@ -484,11 +462,7 @@ class gs_new_content_and_regions(TextCommand):
                     replace_view_content(self.view, txt, region)
 
         for key, region_range in regions.items():
-            self.view.add_regions(
-                region_key(key),
-                [region_from_tuple(region_range)],
-                flags=sublime.RegionFlags.NO_UNDO
-            )
+            self.view.add_regions(region_key(key), [region_from_tuple(region_range)], flags=sublime.RegionFlags.NO_UNDO)
 
         for key in self.current_region_names - regions.keys():
             self.view.erase_regions(region_key(key))
@@ -507,10 +481,9 @@ class gs_update_region(TextCommand):
 
 
 class collect_pre_run_handlers(type):
-    def __init__(cls: type[InterfaceCommand],
-                 cls_name: str,
-                 bases: tuple[object, ...],
-                 attrs: dict[str, object]) -> None:
+    def __init__(
+        cls: type[InterfaceCommand], cls_name: str, bases: tuple[object, ...], attrs: dict[str, object]
+    ) -> None:
         pre_run_handler = attrs.pop("pre_run", None)
         if pre_run_handler:
             cls._pre_run_handlers = [*cls._pre_run_handlers, pre_run_handler]
@@ -565,21 +538,18 @@ def unique_selected_lines(view: sublime.View) -> list[sublime.Region]:
 def extract_by_selector(view: sublime.View, item_selector: str, within_section: str | None = None) -> list[str]:
     selected_lines = unique_selected_lines(view)
     items = view.find_by_selector(item_selector)
-    acceptable_sections = (
-        view.get_regions(within_section)
-        if within_section else
-        [sublime.Region(0, view.size())]
-    )
+    acceptable_sections = view.get_regions(within_section) if within_section else [sublime.Region(0, view.size())]
     return [
         view.substr(item)
         for section in acceptable_sections
-        for line in selected_lines if section.contains(line)
-        for item in items if line.contains(item)
+        for line in selected_lines
+        if section.contains(line)
+        for item in items
+        if line.contains(item)
     ]
 
 
 class gs_interface_close(TextCommand):
-
     """
     Clean up references to interfaces for closed views.
     """
@@ -593,7 +563,6 @@ class gs_interface_close(TextCommand):
 
 
 class gs_interface_refresh(TextCommand):
-
     """
     Re-render GitSavvy interface view.
     """
@@ -611,7 +580,6 @@ class gs_interface_refresh(TextCommand):
 
 
 class gs_interface_toggle_help(TextCommand):
-
     """
     Toggle GitSavvy help.
     """
@@ -637,7 +605,6 @@ class gs_interface_show_commit(TextCommand):
 
 
 class EditView:
-
     def __init__(self, content, on_done, repo_path, help_text=None, window=None):
         self.window = window or sublime.active_window()
         self.view = self.window.new_file()
@@ -663,14 +630,10 @@ class EditView:
         content = starting_content + (help_text or EDIT_DEFAULT_HELP_TEXT).format(super_key=util.super_key)
         regions["help"] = (len(starting_content), len(content))
 
-        self.view.run_command("gs_new_content_and_regions", {
-            "content": content,
-            "regions": regions
-        })
+        self.view.run_command("gs_new_content_and_regions", {"content": content, "regions": regions})
 
 
 class gs_edit_view_complete(TextCommand):
-
     """
     Invoke callback with edit view content.
     """
@@ -694,7 +657,6 @@ class gs_edit_view_complete(TextCommand):
 
 
 class gs_edit_view_close(TextCommand):
-
     """
     Clean up references to closed edit views.
     """

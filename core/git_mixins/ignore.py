@@ -34,8 +34,7 @@ class IgnoreMixin(mixin_base):
         if not linesep:
             # Use native line ending on Windows only when `autocrlf` is set to `true`.
             if os.name == "nt":
-                autocrlf = self.git("config", "--global", "core.autocrlf",
-                                    throw_on_error=False).strip() == "true"
+                autocrlf = self.git("config", "--global", "core.autocrlf", throw_on_error=False).strip() == "true"
                 linesep = os.linesep if autocrlf else "\n"
             else:
                 linesep = os.linesep

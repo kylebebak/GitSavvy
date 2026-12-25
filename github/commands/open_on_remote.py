@@ -20,12 +20,10 @@ __all__ = (
 )
 
 
-EARLIER_COMMIT_PROMPT = ("The remote chosen may not contain the commit. "
-                         "Open the file {} before?")
+EARLIER_COMMIT_PROMPT = "The remote chosen may not contain the commit. Open the file {} before?"
 
 
 class GsGithubFileUrlMixin(GsTextCommand, git_mixins.GithubRemotesMixin):
-
     """
     Open a new browser window to the web-version of the currently opened
     (or specified) file. If `preselect` is `True`, include the selected
@@ -63,14 +61,10 @@ class GsGithubFileUrlMixin(GsTextCommand, git_mixins.GithubRemotesMixin):
         elif len(fpath) > 1:
             commit_hash = self.get_commit_hash_for_head()
         else:
-            commit_hash = self.git(
-                "rev-list",
-                "-1",
-                "HEAD",
-                "--",
-                fpath[0],
-                throw_on_error=False
-            ).strip() or self.get_commit_hash_for_head()
+            commit_hash = (
+                self.git("rev-list", "-1", "HEAD", "--", fpath[0], throw_on_error=False).strip()
+                or self.get_commit_hash_for_head()
+            )
 
         base_hash = commit_hash
 
@@ -80,10 +74,10 @@ class GsGithubFileUrlMixin(GsTextCommand, git_mixins.GithubRemotesMixin):
             if upstream:
                 merge_base = self.git("merge-base", commit_hash, upstream.canonical_name).strip()
                 if merge_base and remote in self.remotes_containing_commit(merge_base):
-                    count = self.git(
-                        "rev-list", "--count", f"{merge_base}..{commit_hash}").strip()
-                    if not sublime.ok_cancel_dialog(EARLIER_COMMIT_PROMPT.format(
-                            count + (" commit" if count == "1" else " commits"))):
+                    count = self.git("rev-list", "--count", f"{merge_base}..{commit_hash}").strip()
+                    if not sublime.ok_cancel_dialog(
+                        EARLIER_COMMIT_PROMPT.format(count + (" commit" if count == "1" else " commits"))
+                    ):
                         return
 
                     commit_hash = merge_base
@@ -110,13 +104,7 @@ class GsGithubFileUrlMixin(GsTextCommand, git_mixins.GithubRemotesMixin):
                     end_line = self.adjust_line_according_to_diff(diff, end_line)
 
         urls = [
-            construct_github_file_url(
-                p,
-                remote_url,
-                commit_hash,
-                start_line=start_line,
-                end_line=end_line
-            )
+            construct_github_file_url(p, remote_url, commit_hash, start_line=start_line, end_line=end_line)
             for p in fpath
         ]
         self.computed_urls(urls)
@@ -143,7 +131,6 @@ class gs_github_copy_file_url(GsGithubFileUrlMixin):
 
 
 class gs_github_open_repo(GsTextCommand, git_mixins.GithubRemotesMixin):
-
     """
     Open a new browser window to the GitHub remote repository.
     """
@@ -165,7 +152,6 @@ class gs_github_open_repo(GsTextCommand, git_mixins.GithubRemotesMixin):
 
 
 class gs_github_open_issues(GsTextCommand, git_mixins.GithubRemotesMixin):
-
     """
     Open a new browser window to the GitHub remote repository's issues page.
     """

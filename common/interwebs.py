@@ -44,9 +44,7 @@ def request(verb, host, port, path, payload=None, https=False, headers=None, aut
         payload = json.dumps(payload)
 
     with measure_runtime() as ms:
-        connection = (http.client.HTTPSConnection(host, port)
-                      if https
-                      else http.client.HTTPConnection(host, port))
+        connection = http.client.HTTPSConnection(host, port) if https else http.client.HTTPConnection(host, port)
         connection.request(verb, path, body=payload, headers=headers)
 
         response = connection.getresponse()
@@ -68,12 +66,7 @@ def request(verb, host, port, path, payload=None, https=False, headers=None, aut
     connection.close()
 
     if redirect and verb == "GET" and status == 301 or status == 302:
-        return request_url(
-            verb,
-            response_headers["location"],
-            headers=headers,
-            auth=auth
-        )
+        return request_url(verb, response_headers["location"], headers=headers, auth=auth)
 
     return Response(response_payload, response_headers, status, is_json)
 
@@ -89,9 +82,7 @@ def request_url(verb, url, payload=None, headers=None, auth=None):
         payload=payload,
         https=https,
         headers=headers,
-        auth=([parsed.username, parsed.password]
-              if parsed.username and parsed.password
-              else None)
+        auth=([parsed.username, parsed.password] if parsed.username and parsed.password else None),
     )
 
 

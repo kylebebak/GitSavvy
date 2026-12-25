@@ -22,9 +22,7 @@ class GsPullBase(GsWindowCommand):
         """
         self.window.status_message("Starting pull...")
         output = self.pull(remote, remote_branch, rebase).strip()
-        self.window.status_message(
-            output if output == "Already up to date." else "Pull complete."
-        )
+        self.window.status_message(output if output == "Already up to date." else "Pull complete.")
         util.view.refresh_gitsavvy(self.window.active_view())
 
 
@@ -43,9 +41,7 @@ class gs_pull(GsPullBase):
 
 
 ask_for_branch_ = ask_for_branch(
-    ask_remote_first=False,
-    ignore_current_branch=True,
-    memorize_key="last_branch_used_to_pull_from"
+    ask_remote_first=False, ignore_current_branch=True, memorize_key="last_branch_used_to_pull_from"
 )
 
 
@@ -53,9 +49,8 @@ class gs_pull_from_branch(GsPullBase):
     """
     Through a series of panels, allow the user to pull from a branch.
     """
-    defaults = {
-        "branch": ask_for_branch_
-    }
+
+    defaults = {"branch": ask_for_branch_}
 
     @on_worker
     def run(self, branch: str, rebase: bool | None = None) -> None:
@@ -72,5 +67,4 @@ class gs_pull_from_branch(GsPullBase):
                 self.do_pull(branch_.remote or ".", branch_.name, rebase)
                 break
         else:
-            self.window.status_message(
-                f"fatal: the name '{branch}' is not in the list of the current branches")
+            self.window.status_message(f"fatal: the name '{branch}' is not in the list of the current branches")

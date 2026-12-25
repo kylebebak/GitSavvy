@@ -47,37 +47,27 @@ class RewriteTemplate(SimpleNamespace):
 
 
 class RewriteMixin(mixin_base):
-
     def log_rebase(self, start, end="HEAD", preserve=False):
         return self.log(
-            start_end=(start, end),
-            reverse=True,
-            first_parent=preserve,
-            no_merges=not preserve,
-            topo_order=True)
+            start_end=(start, end), reverse=True, first_parent=preserve, no_merges=not preserve, topo_order=True
+        )
 
     def perpare_rewrites(self, entries):
         commit_chain = [
-            RewriteTemplate(orig_hash=entry.long_hash,
-                            do_commit=True,
-                            msg=entry.raw_body,
-                            datetime=entry.datetime,
-                            author=f"{entry.author} <{entry.email}>")
+            RewriteTemplate(
+                orig_hash=entry.long_hash,
+                do_commit=True,
+                msg=entry.raw_body,
+                datetime=entry.datetime,
+                author=f"{entry.author} <{entry.email}>",
+            )
             for entry in entries
         ]
 
         return commit_chain
 
     def _write_commit(self, commit):
-        self.git(
-            "commit",
-            "--author",
-            commit.author,
-            "--date",
-            commit.datetime,
-            "-F",
-            "-",
-            stdin=commit.msg)
+        self.git("commit", "--author", commit.author, "--date", commit.datetime, "-F", "-", stdin=commit.msg)
         # the original hash is rewritten, the information is stored under the directory
         # self._rebase_replay_dir
         self.rewrite_meta_data(commit.orig_hash, self.get_commit_hash_for_head())
@@ -102,19 +92,9 @@ class RewriteMixin(mixin_base):
 
         if commit.do_commit and self._can_fast_forward(commit):
             # fast forward cherry pick
-            self.git(
-                "cherry-pick",
-                "--allow-empty",
-                "--allow-empty-message",
-                "--ff",
-                commit.orig_hash)
+            self.git("cherry-pick", "--allow-empty", "--allow-empty-message", "--ff", commit.orig_hash)
         else:
-            self.git(
-                "cherry-pick",
-                "--allow-empty",
-                "--allow-empty-message",
-                "--no-commit",
-                commit.orig_hash)
+            self.git("cherry-pick", "--allow-empty", "--allow-empty-message", "--no-commit", commit.orig_hash)
             if commit.do_commit:
                 self._write_commit(commit)
 
@@ -227,10 +207,7 @@ class RewriteMixin(mixin_base):
             if not os.path.exists(path):
                 return dict()
             with open(path) as f:
-                return dict(
-                    entry.split(" ")
-                    for entry in f.read().strip().split("\n")
-                )
+                return dict(entry.split(" ") for entry in f.read().strip().split("\n"))
         else:
             path = os.path.join(self._rebase_replay_dir, "rewritten")
             if not os.path.exists(path):

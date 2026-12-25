@@ -16,6 +16,7 @@ __all__ = (
 # is valid for this exact "runtime-task".  This is to speed-up
 # the preconditions in `is_enabled` and `is_visible`.
 
+
 def cached_property[T](fn: Callable[..., T]) -> T:
     return property(lru_cache(1)(fn))  # ty: ignore[invalid-explicit-return]
 
@@ -61,10 +62,7 @@ def reset_context():
 class gs_ctx_line_history(GsTextCommand):
     def is_enabled(self) -> bool:
         ctx = get_context(self)
-        return bool(
-            ctx.sel
-            and ctx.repo_path
-        )
+        return bool(ctx.sel and ctx.repo_path)
 
     def is_visible(self) -> bool:
         ctx = get_context(self)
@@ -77,12 +75,7 @@ class gs_ctx_line_history(GsTextCommand):
 class gs_ctx_stage_hunk(GsTextCommand):
     def is_enabled(self) -> bool:
         ctx = get_context(self)
-        return bool(
-            ctx.sel
-            and ctx.repo_path
-            and self.view.file_name()
-            and not self.view.is_dirty()
-        )
+        return bool(ctx.sel and ctx.repo_path and self.view.file_name() and not self.view.is_dirty())
 
     def is_visible(self) -> bool:
         ctx = get_context(self)
@@ -95,11 +88,7 @@ class gs_ctx_stage_hunk(GsTextCommand):
 class gs_ctx_pick_axe(GsTextCommand):
     def is_enabled(self) -> bool:
         ctx = get_context(self)
-        return bool(
-            ctx.sel
-            and ctx.repo_path
-            and all(self.view.substr(r).strip() for r in ctx.sel)
-        )
+        return bool(ctx.sel and ctx.repo_path and all(self.view.substr(r).strip() for r in ctx.sel))
 
     def is_visible(self) -> bool:
         ctx = get_context(self)

@@ -5,34 +5,30 @@ import re
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.git_command import mixin_base
 
-EXTRACT_BRANCH_NAME = re.compile(r'^[^[]+\[(.*?)(?:[\^\~]+[\d]*)*\]')
+EXTRACT_BRANCH_NAME = re.compile(r"^[^[]+\[(.*?)(?:[\^\~]+[\d]*)*\]")
 
 
 class NearestBranchMixin(mixin_base):
-    """ Provide reusable methods for detecting the nearest of a branch relatives """
+    """Provide reusable methods for detecting the nearest of a branch relatives"""
 
     def branch_relatives(self, branch: str) -> list[str]:
-        """ Get list of all relatives from ``git show-branch`` results """
+        """Get list of all relatives from ``git show-branch`` results"""
         output: str = self.git("show-branch", "--no-color")
 
         try:
-            prelude, body = re.split(r'^-+$', output, flags=re.M)
+            prelude, body = re.split(r"^-+$", output, flags=re.M)
         except ValueError:
             # If there is only one branch, git changes the output format
             # and omits the prelude and column indicator.
             lines = filter_(output.splitlines())
         else:
-            match = re.search(r'^(\s+)\*', prelude, re.M)
+            match = re.search(r"^(\s+)\*", prelude, re.M)
             if not match:
                 print(f"branch {branch} not found in header information")
                 return []
 
             branch_column = len(match.group(1))
-            lines = (
-                line
-                for line in filter_(body.splitlines())
-                if line[branch_column] != ' '
-            )
+            lines = (line for line in filter_(body.splitlines()) if line[branch_column] != " ")
 
         relatives: list[str] = []
         for line in lines:

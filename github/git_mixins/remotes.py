@@ -9,6 +9,7 @@ url = str
 
 if TYPE_CHECKING:
     from GitSavvy.core.git_command import GitCommand
+
     base = GitCommand
 else:
     base = object
@@ -22,12 +23,7 @@ class GithubRemotesMixin(base):
     def read_gitsavvy_config(self) -> dict[str, str]:
         return dict(
             line[9:].split()
-            for line in self.git(
-                "config",
-                "--get-regex",
-                r"^gitsavvy\..*",
-                throw_on_error=False
-            ).splitlines()
+            for line in self.git("config", "--get-regex", r"^gitsavvy\..*", throw_on_error=False).splitlines()
         )
 
     def get_integrated_branch_name(self) -> str | None:
@@ -37,7 +33,7 @@ class GithubRemotesMixin(base):
         self,
         remotes: dict[name, url],
         current_upstream: Upstream | None = UPSTREAM_NOT_SET,
-        configured_remote_name: str | None = NOTSET
+        configured_remote_name: str | None = NOTSET,
     ) -> name:
         if len(remotes) == 0:
             raise ValueError("GitHub integration will not function when no remotes defined.")

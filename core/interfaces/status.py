@@ -92,7 +92,6 @@ ITEMS_IN_THE_RECENT_LIST = 5
 
 
 class gs_show_status(WindowCommand, GitCommand):
-
     """
     Open a status view for the active git repository.
     """
@@ -122,7 +121,6 @@ class StatusViewContextSensitiveHelpEventListener(EventListener):
 
 
 class StatusInterface(ui.ReactiveInterface, GitCommand):
-
     """
     Status dashboard.
     """
@@ -181,7 +179,8 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
     -
     """
 
-    template_help = """
+    template_help = (
+        """
       ###################                   ###############
       ## SELECTED FILE ##                   ## ALL FILES ##
       ###################                   ###############
@@ -198,14 +197,14 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
 
       [space] to select multiple items
       [ctrl-space] to clear selection
-    """ + _template_help
-
-    template_help_on_added = template_help.replace(
-        "[u] unstage file ",
-        "[u] unadd file   "
+    """
+        + _template_help
     )
 
-    template_help_on_commit = """
+    template_help_on_added = template_help.replace("[u] unstage file ", "[u] unadd file   ")
+
+    template_help_on_commit = (
+        """
       #####################                 ###############
       ## SELECTED COMMIT ##                 ## ALL FILES ##
       #####################                 ###############
@@ -222,7 +221,9 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
 
       [space] to select multiple items
       [ctrl-space] to clear selection
-    """ + _template_help
+    """
+        + _template_help
+    )
 
     conflicts_keybindings = ui.indent_by_2("""
     ###############
@@ -268,14 +269,12 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
     {}
     """
 
-    subscribe_to = {
-        "branches", "head", "long_status", "recent_commits", "skipped_files", "stashes", "status"
-    }
+    subscribe_to = {"branches", "head", "long_status", "recent_commits", "skipped_files", "stashes", "status"}
     state: StatusViewState
 
     def initial_state(self):
         return {
-            'help_context': None,
+            "help_context": None,
         }
 
     def title(self) -> str:
@@ -295,18 +294,18 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
         enqueue_on_worker(self.get_skipped_files)
         self.view.run_command("gs_update_status")
 
-        self.update_state({
-            'git_root': self.short_repo_path,
-            'show_help': not self.view.settings().get("git_savvy.help_hidden"),
-        })
+        self.update_state(
+            {
+                "git_root": self.short_repo_path,
+                "show_help": not self.view.settings().get("git_savvy.help_hidden"),
+            }
+        )
 
     @contextmanager
     def keep_cursor_on_something(self) -> Generator[None]:
-        on_a_file = partial(self.cursor_is_on_something, 'meta.git-savvy.entity.filename')
+        on_a_file = partial(self.cursor_is_on_something, "meta.git-savvy.entity.filename")
         on_special_symbol = partial(
-            self.cursor_is_on_something,
-            'meta.git-savvy.section.body.row'
-            ', constant.other.git-savvy.sha1'
+            self.cursor_is_on_something, "meta.git-savvy.section.body.row, constant.other.git-savvy.sha1"
         )
 
         was_on_a_file = on_a_file()
@@ -353,15 +352,14 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
             return ""
 
         def get_path(file_status):
-            """ Display full file_status path, including path_alt if exists """
+            """Display full file_status path, including path_alt if exists"""
             if file_status.path_alt:
-                return f'{file_status.path_alt} -> {file_status.path}'
+                return f"{file_status.path_alt} -> {file_status.path}"
             return file_status.path
 
-        return self.template_staged.format("\n".join(
-            "  {} {}".format("-" if f.index_status == "D" else " ", get_path(f))
-            for f in staged_files
-        ))
+        return self.template_staged.format(
+            "\n".join("  {} {}".format("-" if f.index_status == "D" else " ", get_path(f)) for f in staged_files)
+        )
 
     @ui.section("unstaged_files")
     def render_unstaged_files(self, status: WorkingDirState) -> str:
@@ -370,15 +368,14 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
             return ""
 
         def get_path(file_status):
-            """ Display full file_status path, including path_alt if exists """
+            """Display full file_status path, including path_alt if exists"""
             if file_status.path_alt:
-                return f'{file_status.path_alt} -> {file_status.path}'
+                return f"{file_status.path_alt} -> {file_status.path}"
             return file_status.path
 
-        return self.template_unstaged.format("\n".join(
-            "  {} {}".format("-" if f.working_status == "D" else " ", get_path(f))
-            for f in unstaged_files
-        ))
+        return self.template_unstaged.format(
+            "\n".join("  {} {}".format("-" if f.working_status == "D" else " ", get_path(f)) for f in unstaged_files)
+        )
 
     @ui.section("added_files")
     def render_added_files(self, status: WorkingDirState) -> str:
@@ -386,8 +383,7 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
         if not added_files:
             return ""
 
-        return self.template_added.format(
-            "\n".join("    " + f.path for f in added_files))
+        return self.template_added.format("\n".join("    " + f.path for f in added_files))
 
     @ui.section("untracked_files")
     def render_untracked_files(self, status: WorkingDirState) -> str:
@@ -395,23 +391,20 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
         if not untracked_files:
             return ""
 
-        return self.template_untracked.format(
-            "\n".join("    " + f.path for f in untracked_files))
+        return self.template_untracked.format("\n".join("    " + f.path for f in untracked_files))
 
     @ui.section("merge_conflicts")
     def render_merge_conflicts(self, status: WorkingDirState) -> str:
         merge_conflicts = status.merge_conflicts
         if not merge_conflicts:
             return ""
-        return self.template_merge_conflicts.format(
-            "\n".join("    " + f.path for f in merge_conflicts))
+        return self.template_merge_conflicts.format("\n".join("    " + f.path for f in merge_conflicts))
 
     @ui.section("skipped_files")
     def render_skipped_files(self, skipped_files: list[str]) -> str:
         if not skipped_files:
             return ""
-        return self.template_skipped.format(
-            "\n".join("    " + f for f in skipped_files))
+        return self.template_skipped.format("\n".join("    " + f for f in skipped_files))
 
     @ui.section("conflicts_bindings")
     def render_conflicts_bindings(self, status: WorkingDirState) -> str:
@@ -419,19 +412,14 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
 
     @ui.section("no_status_message")
     def render_no_status_message(self, status: WorkingDirState) -> str:
-        return (
-            "\n    Your working directory is clean.\n"
-            if status.is_clean
-            else ""
-        )
+        return "\n    Your working directory is clean.\n" if status.is_clean else ""
 
     @ui.section("stashes")
     def render_stashes(self, stashes: list[Stash]) -> str:
         if not stashes:
             return ""
 
-        return self.template_stashes.format("\n".join(
-            f"    ({stash.id}) {stash.description}" for stash in stashes))
+        return self.template_stashes.format("\n".join(f"    ({stash.id}) {stash.description}" for stash in stashes))
 
     @ui.section("help")
     def render_help(self, show_help: bool, help_context: str | None) -> str:
@@ -450,8 +438,7 @@ class StatusInterfaceCommand(ui.InterfaceCommand):
 
     def _get_subjects_selector(self, sections: Iterable[str]) -> str:
         return ", ".join(
-            f'meta.git-savvy.status.section.{section} meta.git-savvy.status.subject'
-            for section in sections
+            f"meta.git-savvy.status.section.{section} meta.git-savvy.status.subject" for section in sections
         )
 
     def get_selected_subjects(self, *sections: str) -> list[str]:
@@ -459,17 +446,13 @@ class StatusInterfaceCommand(ui.InterfaceCommand):
 
     def get_selected_files(self, base_path: str, *sections: str) -> list[str]:
         if not sections:
-            sections = ('staged', 'unstaged', 'untracked', 'added', 'merge-conflicts', 'skipped')
+            sections = ("staged", "unstaged", "untracked", "added", "merge-conflicts", "skipped")
 
         make_abs_path = partial(os.path.join, base_path)
-        return [
-            os.path.normpath(make_abs_path(filename))
-            for filename in self.get_selected_subjects(*sections)
-        ]
+        return [os.path.normpath(make_abs_path(filename)) for filename in self.get_selected_subjects(*sections)]
 
 
 class gs_status_open_file(StatusInterfaceCommand):
-
     """
     For every file that is selected or under a cursor, open a that
     file in a new view.
@@ -492,20 +475,18 @@ class gs_status_open_file(StatusInterfaceCommand):
 
 
 class gs_status_open_file_on_remote(StatusInterfaceCommand):
-
     """
     For every file that is selected or under a cursor, open a new browser
     window to that file on GitHub.
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        file_paths = self.get_selected_subjects('staged', 'unstaged', 'merge-conflicts')
+        file_paths = self.get_selected_subjects("staged", "unstaged", "merge-conflicts")
         if file_paths:
             self.view.run_command("gs_github_open_file_in_browser", {"fpath": file_paths})
 
 
 class gs_status_diff_inline(StatusInterfaceCommand):
-
     """
     For every file selected or under a cursor, open a new inline-diff view for
     that file.  If the file is staged, open the inline-diff in cached mode.
@@ -513,38 +494,40 @@ class gs_status_diff_inline(StatusInterfaceCommand):
 
     def run(self, edit: sublime.Edit) -> None:
         repo_path = self.repo_path
-        non_cached_files = self.get_selected_files(repo_path, 'unstaged', 'merge-conflicts')
-        cached_files = self.get_selected_files(repo_path, 'staged')
+        non_cached_files = self.get_selected_files(repo_path, "unstaged", "merge-conflicts")
+        cached_files = self.get_selected_files(repo_path, "staged")
 
-        enqueue_on_worker(
-            self.load_inline_diff_views, self.window, non_cached_files, cached_files
-        )
+        enqueue_on_worker(self.load_inline_diff_views, self.window, non_cached_files, cached_files)
 
-    def load_inline_diff_views(self,
-                               window: sublime.Window,
-                               non_cached_files: list[str],
-                               cached_files: list[str]) -> None:
+    def load_inline_diff_views(
+        self, window: sublime.Window, non_cached_files: list[str], cached_files: list[str]
+    ) -> None:
         for fpath in non_cached_files:
             syntax = util.file.guess_syntax_for_file(window, fpath)
-            window.run_command("gs_inline_diff_open", {
-                "repo_path": self.repo_path,
-                "file_path": fpath,
-                "syntax": syntax,
-                "cached": False,
-            })
+            window.run_command(
+                "gs_inline_diff_open",
+                {
+                    "repo_path": self.repo_path,
+                    "file_path": fpath,
+                    "syntax": syntax,
+                    "cached": False,
+                },
+            )
 
         for fpath in cached_files:
             syntax = util.file.guess_syntax_for_file(window, fpath)
-            window.run_command("gs_inline_diff_open", {
-                "repo_path": self.repo_path,
-                "file_path": fpath,
-                "syntax": syntax,
-                "cached": True,
-            })
+            window.run_command(
+                "gs_inline_diff_open",
+                {
+                    "repo_path": self.repo_path,
+                    "file_path": fpath,
+                    "syntax": syntax,
+                    "cached": True,
+                },
+            )
 
 
 class gs_status_diff(StatusInterfaceCommand):
-
     """
     For every file selected or under a cursor, open a new diff view for
     that file.  If the file is staged, open the diff in cached mode.
@@ -552,44 +535,42 @@ class gs_status_diff(StatusInterfaceCommand):
 
     def run(self, edit: sublime.Edit) -> None:
         repo_path = self.repo_path
-        untracked_files = self.get_selected_files(repo_path, 'untracked')
-        non_cached_files = self.get_selected_files(
-            repo_path, 'unstaged', 'added', 'merge-conflicts')
-        cached_files = self.get_selected_files(repo_path, 'staged')
+        untracked_files = self.get_selected_files(repo_path, "untracked")
+        non_cached_files = self.get_selected_files(repo_path, "unstaged", "added", "merge-conflicts")
+        cached_files = self.get_selected_files(repo_path, "staged")
 
-        enqueue_on_worker(
-            self.load_diff_windows, self.window, non_cached_files, cached_files, untracked_files
-        )
+        enqueue_on_worker(self.load_diff_windows, self.window, non_cached_files, cached_files, untracked_files)
 
-    def load_diff_windows(self,
-                          window: sublime.Window,
-                          non_cached_files: list[str],
-                          cached_files: list[str],
-                          untracked_files: list[str]) -> None:
+    def load_diff_windows(
+        self, window: sublime.Window, non_cached_files: list[str], cached_files: list[str], untracked_files: list[str]
+    ) -> None:
         for fpath in non_cached_files + untracked_files:
-            window.run_command("gs_diff", {
-                "file_path": fpath,
-                "in_cached_mode": False,
-            })
+            window.run_command(
+                "gs_diff",
+                {
+                    "file_path": fpath,
+                    "in_cached_mode": False,
+                },
+            )
 
         for fpath in cached_files:
-            window.run_command("gs_diff", {
-                "file_path": fpath,
-                "in_cached_mode": True,
-            })
+            window.run_command(
+                "gs_diff",
+                {
+                    "file_path": fpath,
+                    "in_cached_mode": True,
+                },
+            )
 
 
 class gs_status_diff_all_files(StatusInterfaceCommand):
-
     """
     Open a diff view for all files. If there are only staged changes,
     open directly in cached mode.
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        self.window.run_command("gs_diff", {
-            "in_cached_mode": self.should_open_in_cached_mode()
-        })
+        self.window.run_command("gs_diff", {"in_cached_mode": self.should_open_in_cached_mode()})
 
     def should_open_in_cached_mode(self) -> bool:
         status = self.interface.state.get("status")
@@ -603,36 +584,30 @@ class gs_status_diff_all_files(StatusInterfaceCommand):
 
 
 class gs_status_stage_file(StatusInterfaceCommand):
-
     """
     For every file that is selected or under a cursor, if that file is
     unstaged, stage it.
     """
 
     def run(self, edit: sublime.Edit, check: bool = True) -> None:
-        files_with_merge_conflicts = self.get_selected_subjects('merge-conflicts')
+        files_with_merge_conflicts = self.get_selected_subjects("merge-conflicts")
         if check and files_with_merge_conflicts:
             failed_files = self.check_for_conflict_markers(files_with_merge_conflicts)
             if failed_files:
-                show_actions_panel(self.window, [
-                    noop(
-                        f"Abort, '{next(iter(failed_files))}' has unresolved conflicts."
-                        if len(failed_files) == 1 else
-                        "Abort, some files have unresolved conflicts."
-                    ),
-                    (
-                        "Stage anyway.",
-                        lambda: self.view.run_command("gs_status_stage_file", {
-                            "check": False
-                        })
-                    )
-                ])
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop(
+                            f"Abort, '{next(iter(failed_files))}' has unresolved conflicts."
+                            if len(failed_files) == 1
+                            else "Abort, some files have unresolved conflicts."
+                        ),
+                        ("Stage anyway.", lambda: self.view.run_command("gs_status_stage_file", {"check": False})),
+                    ],
+                )
                 return
 
-        file_paths = (
-            self.get_selected_subjects('unstaged', 'untracked', 'added')
-            + files_with_merge_conflicts
-        )
+        file_paths = self.get_selected_subjects("unstaged", "untracked", "added") + files_with_merge_conflicts
         if file_paths:
             self.stage_file(*file_paths, force=False)
             self.window.status_message("Staged files successfully.")
@@ -641,18 +616,17 @@ class gs_status_stage_file(StatusInterfaceCommand):
 
 
 class gs_status_unstage_file(StatusInterfaceCommand):
-
     """
     For every file that is selected or under a cursor, if that file is
     staged, unstage it.
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        files_to_unstage = self.get_selected_subjects('staged', 'merge-conflicts')
+        files_to_unstage = self.get_selected_subjects("staged", "merge-conflicts")
         if files_to_unstage:
             self.unstage_file(*files_to_unstage)
 
-        files_to_unadd = self.get_selected_subjects('added')
+        files_to_unadd = self.get_selected_subjects("added")
         if files_to_unadd:
             self.undo_intent_to_add(*files_to_unadd)
 
@@ -666,7 +640,6 @@ class gs_status_unstage_file(StatusInterfaceCommand):
 
 
 class gs_status_discard_changes_to_file(StatusInterfaceCommand):
-
     """
     For every file that is selected or under a cursor, if that file is
     unstaged, reset the file to HEAD.  If it is untracked, delete it.
@@ -680,11 +653,11 @@ class gs_status_discard_changes_to_file(StatusInterfaceCommand):
             self.interface.refresh_repo_status_and_render()
             self.view.run_command("gs_clear_multiselect")
 
-        if self.get_selected_subjects('staged'):
+        if self.get_selected_subjects("staged"):
             self.window.status_message("Staged files cannot be discarded.  Unstage them first.")
 
     def discard_untracked(self) -> list[str] | None:
-        file_paths = self.get_selected_subjects('untracked')
+        file_paths = self.get_selected_subjects("untracked")
 
         @util.actions.destructive(description="discard one or more untracked files")
         def do_discard():
@@ -708,12 +681,9 @@ class gs_status_discard_changes_to_file(StatusInterfaceCommand):
                 else:
                     raise
 
-        file_paths = self.get_selected_subjects('unstaged', 'merge-conflicts')
+        file_paths = self.get_selected_subjects("unstaged", "merge-conflicts")
         if file_paths:
-            selected_unstaged_files = [
-                f for f in self.interface.state["status"].unstaged_files
-                if f.path in file_paths
-            ]
+            selected_unstaged_files = [f for f in self.interface.state["status"].unstaged_files if f.path in file_paths]
             # "R"-enamed files in the unstaged section are not your standard rename!
             # See: https://stackoverflow.com/questions/77950918/how-to-produce-the-file-status-r-in-git
             # We "un-intent" basically to split the " R" up.  After that we should have
@@ -736,10 +706,7 @@ class gs_status_discard_changes_to_file(StatusInterfaceCommand):
             #       adds an empty file in the index!) So cleaning the index is the best we can do.
             #       The user can also just stage, as in: acknowledge, such an entry and it will just
             #       disappear (because there is no further content to track).
-            files_to_unintent = [
-                f.path for f in selected_unstaged_files
-                if f.working_status == "R"
-            ]
+            files_to_unintent = [f.path for f in selected_unstaged_files if f.working_status == "R"]
             if files_to_unintent:
                 self.undo_intent_to_add(*files_to_unintent)
             files_to_discard = [f for f in file_paths if f not in files_to_unintent]
@@ -750,7 +717,6 @@ class gs_status_discard_changes_to_file(StatusInterfaceCommand):
 
 
 class gs_status_stage_all_files(StatusInterfaceCommand):
-
     """
     Stage all unstaged files.
     """
@@ -761,7 +727,6 @@ class gs_status_stage_all_files(StatusInterfaceCommand):
 
 
 class gs_status_stage_all_files_with_untracked(StatusInterfaceCommand):
-
     """
     Stage all unstaged files, including new files.
     """
@@ -772,7 +737,6 @@ class gs_status_stage_all_files_with_untracked(StatusInterfaceCommand):
 
 
 class gs_status_unstage_all_files(StatusInterfaceCommand):
-
     """
     Unstage all staged changes.
     """
@@ -783,29 +747,25 @@ class gs_status_unstage_all_files(StatusInterfaceCommand):
 
 
 class gs_status_discard_all_changes(StatusInterfaceCommand):
-
     """
     Reset all unstaged files to HEAD.
     """
 
-    @util.actions.destructive(description="discard all unstaged changes, "
-                                          "and delete all untracked files")
+    @util.actions.destructive(description="discard all unstaged changes, and delete all untracked files")
     def run(self, edit: sublime.Edit) -> None:
         self.discard_all_unstaged()
         self.interface.refresh_repo_status_and_render()
 
 
 class gs_status_ignore_file(StatusInterfaceCommand):
-
     """
     For each file that is selected or under a cursor, set `--skip-worktree`.
     For each file already skipped, unset `--skip-worktree`.
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        file_paths_to_skip = self.get_selected_subjects(
-            'staged', 'unstaged', 'untracked', 'added', 'merge-conflicts')
-        file_paths_to_restore = self.get_selected_subjects('skipped')
+        file_paths_to_skip = self.get_selected_subjects("staged", "unstaged", "untracked", "added", "merge-conflicts")
+        file_paths_to_restore = self.get_selected_subjects("skipped")
         if file_paths_to_skip:
             self.set_skip_worktree(*file_paths_to_skip)
         if file_paths_to_restore:
@@ -814,10 +774,9 @@ class gs_status_ignore_file(StatusInterfaceCommand):
         if file_paths_to_skip or file_paths_to_restore:
             self.window.status_message(
                 "Successfully {} `--skip-worktree`.".format(
-                    " and ".join(filter_((
-                        "set" if file_paths_to_skip else None,
-                        "unset" if file_paths_to_restore else None
-                    )))
+                    " and ".join(
+                        filter_(("set" if file_paths_to_skip else None, "unset" if file_paths_to_restore else None))
+                    )
                 )
             )
             enqueue_on_worker(self.get_skipped_files)
@@ -825,7 +784,6 @@ class gs_status_ignore_file(StatusInterfaceCommand):
 
 
 class gs_status_ignore_pattern(StatusInterfaceCommand):
-
     """
     For the first file that is selected or under a cursor (other
     selections/cursors will be ignored), prompt the user for
@@ -833,14 +791,12 @@ class gs_status_ignore_pattern(StatusInterfaceCommand):
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        file_paths = self.get_selected_subjects(
-            'staged', 'unstaged', 'untracked', 'added', 'merge-conflicts')
+        file_paths = self.get_selected_subjects("staged", "unstaged", "untracked", "added", "merge-conflicts")
         if file_paths:
             self.window.run_command("gs_ignore_pattern", {"pre_filled": file_paths[0]})
 
 
 class gs_status_stash(StatusInterfaceCommand):
-
     """
     Run action from status dashboard to stash commands. Need to have this command to
     read the interface and call the stash commands
@@ -853,7 +809,7 @@ class gs_status_stash(StatusInterfaceCommand):
     """
 
     def run(self, edit: sublime.Edit, action: str | None = None) -> None:
-        ids = self.get_selected_subjects('stashes')
+        ids = self.get_selected_subjects("stashes")
         if not ids:
             return
 
@@ -874,14 +830,12 @@ class gs_status_stash(StatusInterfaceCommand):
 
 
 class gs_status_launch_merge_tool(StatusInterfaceCommand):
-
     """
     Launch external merge tool for selected file.
     """
 
     def run(self, edit: sublime.Edit) -> None:
-        file_paths = self.get_selected_subjects(
-            'staged', 'unstaged', 'untracked', 'added', 'merge-conflicts')
+        file_paths = self.get_selected_subjects("staged", "unstaged", "untracked", "added", "merge-conflicts")
         if len(file_paths) > 1:
             sublime.error_message("You can only launch merge tool for a single file at a time.")
             return
@@ -893,8 +847,8 @@ class gs_status_use_commit_version(StatusInterfaceCommand):
     # TODO: refactor this alongside interfaces.rebase.GsRebaseUseCommitVersionCommand
 
     def run(self, edit: sublime.Edit) -> None:
-        conflicts = self.interface.state['status'].merge_conflicts
-        file_paths = self.get_selected_subjects('merge-conflicts')
+        conflicts = self.interface.state["status"].merge_conflicts
+        file_paths = self.get_selected_subjects("merge-conflicts")
 
         for fpath in file_paths:
             if self.is_commit_version_deleted(fpath, conflicts):
@@ -913,10 +867,9 @@ class gs_status_use_commit_version(StatusInterfaceCommand):
 
 
 class gs_status_use_base_version(StatusInterfaceCommand):
-
     def run(self, edit: sublime.Edit) -> None:
-        conflicts = self.interface.state['status'].merge_conflicts
-        file_paths = self.get_selected_subjects('merge-conflicts')
+        conflicts = self.interface.state["status"].merge_conflicts
+        file_paths = self.get_selected_subjects("merge-conflicts")
 
         for fpath in file_paths:
             if self.is_base_version_deleted(fpath, conflicts):
@@ -935,10 +888,10 @@ class gs_status_use_base_version(StatusInterfaceCommand):
 
 
 class gs_status_navigate_file(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable item in the dashboard.
     """
+
     offset = 0
 
     def get_available_regions(self):
@@ -949,14 +902,13 @@ class gs_status_navigate_file(GsNavigate):
 
 
 class gs_status_navigate_goto(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable file in the dashboard.
     """
+
     offset = 0
 
     def get_available_regions(self):
-        return (
-            self.view.find_by_selector("gitsavvy.gotosymbol - meta.git-savvy.status.section.skipped")
-            + self.view.find_all("Your working directory is clean", sublime.LITERAL)
-        )
+        return self.view.find_by_selector(
+            "gitsavvy.gotosymbol - meta.git-savvy.status.section.skipped"
+        ) + self.view.find_all("Your working directory is clean", sublime.LITERAL)

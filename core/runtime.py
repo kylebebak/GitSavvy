@@ -94,6 +94,7 @@ def ensure_on_worker[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwar
     else:
         enqueue_on_worker(fn, *args, **kwargs)
 
+
 # `enqueue_on_*` functions emphasize that we run two queues and
 # just put tasks on it.  In contrast to `set_timeout_*` which
 # emphasizes that we delay or defer something. (In particular
@@ -154,6 +155,7 @@ def _set_timout(fn):
     def wrapped(*args, **kwargs):
         auto_timeout.value = None
         return fn(*args, **kwargs)
+
     return wrapped
 
 
@@ -161,6 +163,7 @@ def on_worker[**P, T](fn: Callable[P, T]) -> Callable[P, None]:
     @wraps(fn)
     def wrapped(*a: P.args, **kw: P.kwargs) -> None:
         enqueue_on_worker(fn, *a, **kw)
+
     return wrapped
 
 
@@ -168,6 +171,7 @@ def on_new_thread[**P, T](fn: Callable[P, T]) -> Callable[P, None]:
     @wraps(fn)
     def wrapped(*a: P.args, **kw: P.kwargs) -> None:
         run_on_new_thread(fn, *a, **kw)
+
     return wrapped
 
 
@@ -182,6 +186,7 @@ def run_as_future[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs)
             fut.set_exception(e)
         else:
             fut.set_result(rv)
+
     run_on_new_thread(task)
     return fut
 
@@ -212,9 +217,9 @@ def run_or_timeout[T](fn: Callable[[], T], timeout: float) -> T:
         return result
 
 
-def run_and_check_timeout[T](fn: Callable[[], T],
-                          timeout: float,
-                          callback: Callable[[], None] | Sequence[Callable[[], None]]) -> T:
+def run_and_check_timeout[T](
+    fn: Callable[[], T], timeout: float, callback: Callable[[], None] | Sequence[Callable[[], None]]
+) -> T:
     cond = threading.Condition()
     callbacks = callback if isinstance(callback, list) else [callback]
 
@@ -240,26 +245,22 @@ RESULTS: dict[str, ReturnValue] = {}
 @overload
 def run_as_text_command[**P, T](
     fn: Callable[Con[View, P], T], view: View, *args: P.args, **kwargs: P.kwargs
-) -> T | None:
-    ...
+) -> T | None: ...
 
 
 @overload
-def run_as_text_command[**P, T](fn: Callable[Con[View, Edit, P], T],
-                        view: View,
-                        *args: P.args,
-                        **kwargs: P.kwargs) -> T | None:
-    ...
+def run_as_text_command[**P, T](
+    fn: Callable[Con[View, Edit, P], T], view: View, *args: P.args, **kwargs: P.kwargs
+) -> T | None: ...
 
 
-def run_as_text_command[**P, T](fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T],
-                        view: View,
-                        *args: P.args,
-                        **kwargs: P.kwargs) -> T | None:
+def run_as_text_command[**P, T](
+    fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T], view: View, *args: P.args, **kwargs: P.kwargs
+) -> T | None:
     token = uuid.uuid4().hex
     with lock:
-        COMMANDS[token] = (fn, (view, ) + args, kwargs)
-    view.run_command('gs_generic_text_cmd', {'token': token})
+        COMMANDS[token] = (fn, (view,) + args, kwargs)
+    view.run_command("gs_generic_text_cmd", {"token": token})
     with lock:
         # If the view has been closed, Sublime will not run
         # text commands on it anymore (but also not throw).
@@ -270,34 +271,33 @@ def run_as_text_command[**P, T](fn: Callable[Con[View, P], T] | Callable[Con[Vie
 
 
 @overload
-def text_command[**P, T](fn: Callable[Con[View, Edit, P], T]) -> Callable[Con[View, P], T | None]:
-    ...
+def text_command[**P, T](fn: Callable[Con[View, Edit, P], T]) -> Callable[Con[View, P], T | None]: ...
 
 
 @overload
-def text_command[**P, T](fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], T | None]:
-    ...
+def text_command[**P, T](fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], T | None]: ...
 
 
 def text_command[**P, T](
-    fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T]
+    fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T],
 ) -> Callable[Con[View, P], T | None]:
     @wraps(fn)  # ty: ignore[invalid-argument-type]
     def decorated(view: sublime.View, *args: P.args, **kwargs: P.kwargs) -> T | None:
         return run_as_text_command(fn, view, *args, **kwargs)  # ty: ignore[no-matching-overload]
+
     return decorated
 
 
 @lru_cache
 def wants_edit_object(fn: Callable) -> bool:
     sig = inspect.signature(fn)
-    return 'edit' in sig.parameters
+    return "edit" in sig.parameters
 
 
 class gs_generic_text_cmd(sublime_plugin.TextCommand):
     def run_(self, edit_token, cmd_args):
         cmd_args = self.filter_args(cmd_args)
-        token = cmd_args['token']  # ty: ignore[not-subscriptable]
+        token = cmd_args["token"]  # ty: ignore[not-subscriptable]
         with lock:
             # Any user can "redo" text commands, but we don't want that.
             try:
@@ -340,10 +340,10 @@ def throttled[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> 
     return task
 
 
-AWAIT_UI_THREAD:  Literal["AWAIT_UI_THREAD"]  = 'AWAIT_UI_THREAD'
-AWAIT_WORKER:     Literal["AWAIT_WORKER"]     = 'AWAIT_WORKER'
-ENSURE_UI_THREAD: Literal["ENSURE_UI_THREAD"] = 'ENSURE_UI_THREAD'
-ENSURE_WORKER:    Literal["ENSURE_WORKER"]    = 'ENSURE_WORKER'
+AWAIT_UI_THREAD: Literal["AWAIT_UI_THREAD"] = "AWAIT_UI_THREAD"
+AWAIT_WORKER: Literal["AWAIT_WORKER"] = "AWAIT_WORKER"
+ENSURE_UI_THREAD: Literal["ENSURE_UI_THREAD"] = "ENSURE_UI_THREAD"
+ENSURE_WORKER: Literal["ENSURE_WORKER"] = "ENSURE_WORKER"
 type HopperR = Generator[Literal["AWAIT_UI_THREAD", "AWAIT_WORKER", "ENSURE_UI_THREAD", "ENSURE_WORKER"], "timer"]
 
 
@@ -379,6 +379,7 @@ def cooperative_thread_hopper[**P](fn: Callable[P, HopperR]) -> Callable[P, None
     _not_ the same, you can get concurrent execution afterwards!
     This is a side-effect of running two threads.
     """
+
     def tick(gen: HopperR, initial_call=False) -> None:
         try:
             # workaround mypy marking `send(None)` as error

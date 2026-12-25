@@ -60,10 +60,7 @@ class SelectStashIdMixin(TextCommand):
                 # on the worker as well.
                 enqueue_on_worker(self.view.run_command, self.name())
             elif view_status == "invalid":
-                flash(
-                    self.view,
-                    "Nothing done, the stash you're looking at is outdated. "
-                )
+                flash(self.view, "Nothing done, the stash you're looking at is outdated. ")
                 hprint(
                     "GitSavvy: The stash you're looking at is outdated. "
                     f"Maybe its number ({_stash_id}) changed because you modified the "
@@ -86,7 +83,6 @@ class SelectStashIdMixin(TextCommand):
 
 
 class GsStashApplyCommand(SelectStashIdMixin, GitCommand):
-
     """
     Apply the selected stash.
     """
@@ -100,7 +96,6 @@ class GsStashApplyCommand(SelectStashIdMixin, GitCommand):
 
 
 class GsStashPopCommand(SelectStashIdMixin, GitCommand):
-
     """
     Pop the selected stash.
     """
@@ -123,7 +118,6 @@ EXTRACT_COMMIT = re.compile(r"\((.*)\)$")
 
 
 class GsStashDropCommand(SelectStashIdMixin, GitCommand):
-
     """
     Drop the selected stash.
     """
@@ -135,11 +129,7 @@ class GsStashDropCommand(SelectStashIdMixin, GitCommand):
         if match:
             commit = match.group(1)
             uprint(DROP_UNDO_MESSAGE.format(stash_id, commit))
-        flash(
-            self.view,
-            f"Successfully dropped stash ({stash_id}). "
-            "Open Sublime console for undo instructions."
-        )
+        flash(self.view, f"Successfully dropped stash ({stash_id}). Open Sublime console for undo instructions.")
 
         if self.view.settings().get("git_savvy.stash_view.stash_id", None) == stash_id:
             self.view.close()
@@ -156,7 +146,6 @@ class GsStashCommand(PanelCommandMixin, WindowCommand, GitCommand):
 
 
 class GsStashShowCommand(WindowCommand, GitCommand):
-
     """
     For each selected stash, open a new window to display the diff
     for that stash.
@@ -182,13 +171,17 @@ class GsStashShowCommand(WindowCommand, GitCommand):
         description = self.description_of_stash(str(stash_id))
         if description:
             title += " - " + description
-        stash_view = util.view.create_scratch_view(self.window, "stash", {
-            "title": title,
-            "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
-            "git_savvy.repo_path": self.repo_path,
-            "git_savvy.stash_view.stash_id": stash_id,
-            "git_savvy.stash_view.status": "valid",
-        })
+        stash_view = util.view.create_scratch_view(
+            self.window,
+            "stash",
+            {
+                "title": title,
+                "syntax": "Packages/GitSavvy/syntax/diff.sublime-syntax",
+                "git_savvy.repo_path": self.repo_path,
+                "git_savvy.stash_view.stash_id": stash_id,
+                "git_savvy.stash_view.status": "valid",
+            },
+        )
         return stash_view
 
     def description_of_stash(self, stash_id: str) -> str:
@@ -199,7 +192,6 @@ class GsStashShowCommand(WindowCommand, GitCommand):
 
 
 class GsStashSaveCommand(WindowCommand, GitCommand):
-
     """
     Create a new stash from the user's unstaged changes.
     """

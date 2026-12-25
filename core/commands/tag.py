@@ -21,21 +21,14 @@ __all__ = (
 
 from typing import Literal
 
-ReleaseTypes = Literal[
-    "patch",
-    "minor",
-    "major",
-    "prerelease",
-    "prepatch",
-    "preminor",
-    "premajor"]
+ReleaseTypes = Literal["patch", "minor", "major", "prerelease", "prepatch", "preminor", "premajor"]
 
 
 RELEASE_REGEXP = re.compile(r"^([0-9A-Za-z-]*[A-Za-z-])?([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9A-Za-z-\.]*?)?([0-9]+))?$")
 MAYBE_SEMVER = re.compile(r"\d+\.\d+(\.\d+)?")
 
 TAG_CREATE_PROMPT = "Enter tag:"
-TAG_CREATE_MESSAGE = "Tag \"{}\" created."
+TAG_CREATE_MESSAGE = 'Tag "{}" created.'
 TAG_CREATE_MESSAGE_PROMPT = "Enter message:"
 TAG_ALREADY_EXISTS_MESSAGE = "tag '{0}' already exists"
 RECREATE_TAG_UNDO_MESSAGE = """\
@@ -56,21 +49,27 @@ def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> str | None:
         prefix = "" if not prefix else prefix
         prefix2 = "" if not prefix2 else prefix2
 
-        if release_type == "premajor" \
-                or (not prerelease and release_type == "major") \
-                or (prerelease and release_type == "major" and (minor != "0" or patch != "0")):
+        if (
+            release_type == "premajor"
+            or (not prerelease and release_type == "major")
+            or (prerelease and release_type == "major" and (minor != "0" or patch != "0"))
+        ):
             major = str(int(major) + 1)
             minor = patch = "0"
             prerelease = None
-        elif release_type == "preminor" \
-                or (not prerelease and release_type == "minor") \
-                or (prerelease and release_type == "minor" and patch != "0"):
+        elif (
+            release_type == "preminor"
+            or (not prerelease and release_type == "minor")
+            or (prerelease and release_type == "minor" and patch != "0")
+        ):
             minor = str(int(minor) + 1)
             patch = "0"
             prerelease = None
-        elif release_type == "prepatch" \
-                or (not prerelease and release_type == "prerelease") \
-                or (not prerelease and release_type == "patch"):
+        elif (
+            release_type == "prepatch"
+            or (not prerelease and release_type == "prerelease")
+            or (not prerelease and release_type == "patch")
+        ):
             patch = str(int(patch) + 1)
             prerelease = None
 
@@ -84,7 +83,6 @@ def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> str | None:
 
 
 class gs_tag_create(GsTextCommand):
-
     """
     Through a series of panels, allow the user to add a tag and message.
     """
@@ -105,18 +103,10 @@ class gs_tag_create(GsTextCommand):
         if not tag_name:
             return
 
-        stdout = self.git(
-            "check-ref-format",
-            "--normalize",
-            "refs/tags/" + tag_name,
-            throw_on_error=False
-        )
+        stdout = self.git("check-ref-format", "--normalize", "refs/tags/" + tag_name, throw_on_error=False)
 
         if not stdout:
-            util.log.display_panel(
-                self.window,
-                f"'{tag_name}' is not a valid tag name."
-            )
+            util.log.display_panel(self.window, f"'{tag_name}' is not a valid tag name.")
             return None
 
         self.tag_name = stdout.strip()[10:]
@@ -125,7 +115,7 @@ class gs_tag_create(GsTextCommand):
             show_single_line_input_panel(
                 TAG_CREATE_MESSAGE_PROMPT,
                 self.savvy_settings.get("default_tag_message").format(tag_name=tag_name),
-                self.on_entered_message
+                self.on_entered_message,
             )
         else:
             self.on_entered_message()
@@ -139,22 +129,23 @@ class gs_tag_create(GsTextCommand):
                 self.git_throwing_silently("tag", yes_no_switch("--force", force), self.tag_name, self.target_commit)
             else:
                 self.git_throwing_silently(
-                    "tag", yes_no_switch("--force", force), self.tag_name, self.target_commit,
-                    "-F", "-", stdin=message)
+                    "tag", yes_no_switch("--force", force), self.tag_name, self.target_commit, "-F", "-", stdin=message
+                )
         except GitSavvyError as e:
             if TAG_ALREADY_EXISTS_MESSAGE.format(self.tag_name) in e.stderr and not force:
+
                 def overwrite_action():
                     old_hash = self.git("rev-parse", self.tag_name).strip()
                     uprint(RECREATE_TAG_UNDO_MESSAGE.format(self.tag_name, old_hash))
                     self.on_entered_message(message, force=True)
 
-                show_actions_panel(self.window, [
-                    noop(f"Abort, a tag named '{self.tag_name}' already exists."),
-                    (
-                        f'Re-create the tag at {self.target_commit}.',
-                        overwrite_action
-                    )
-                ])
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop(f"Abort, a tag named '{self.tag_name}' already exists."),
+                        (f"Re-create the tag at {self.target_commit}.", overwrite_action),
+                    ],
+                )
                 return
 
             else:
@@ -173,13 +164,13 @@ class gs_smart_tag(PanelActionMixin, TextCommand):
 
     async_action = True
     default_actions = [
-        ["smart_tag", "patch", ("patch", )],
-        ["smart_tag", "minor", ("minor", )],
-        ["smart_tag", "major", ("major", )],
-        ["smart_tag", "prerelease", ("prerelease", )],
-        ["smart_tag", "prepatch", ("prepatch", )],
-        ["smart_tag", "preminor", ("preminor", )],
-        ["smart_tag", "premajor", ("premajor", )],
+        ["smart_tag", "patch", ("patch",)],
+        ["smart_tag", "minor", ("minor",)],
+        ["smart_tag", "major", ("major",)],
+        ["smart_tag", "prerelease", ("prerelease",)],
+        ["smart_tag", "prepatch", ("prepatch",)],
+        ["smart_tag", "preminor", ("preminor",)],
+        ["smart_tag", "premajor", ("premajor",)],
     ]
 
     def smart_tag(self, release_type: ReleaseTypes) -> None:

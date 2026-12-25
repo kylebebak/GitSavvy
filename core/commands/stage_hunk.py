@@ -10,9 +10,7 @@ from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..utils import flash
 
-__all__ = (
-    "gs_stage_hunk",
-)
+__all__ = ("gs_stage_hunk",)
 
 
 from collections.abc import Iterator
@@ -73,11 +71,7 @@ class gs_stage_hunk(TextCommand, GitCommand):
 
 
 def hunks_touching_selection(diff: SplittedDiff, view: sublime.View) -> list[Hunk]:
-    lines = unique(
-        view.rowcol(line.begin())[0] + 1
-        for region in view.sel()
-        for line in view.lines(region)
-    )
+    lines = unique(view.rowcol(line.begin())[0] + 1 for region in view.sel() for line in view.lines(region))
     hunks = list(map(parse_hunk, diff.hunks))
     return list(unique(filter_(hunk_containing_line(hunks, line) for line in lines)))
 
@@ -118,10 +112,7 @@ def hunk_with_no_newline_marker(hunk: Hunk) -> bool:
 
 def format_patch(header: str, hunks: list[Hunk], reverse: bool = False) -> str:
     rewrite = rewrite_hunks_for_reverse_apply if reverse else rewrite_hunks
-    return ''.join(chain(
-        [header],
-        map(format_hunk, rewrite(hunks))
-    ))
+    return "".join(chain([header], map(format_hunk, rewrite(hunks))))
 
 
 def format_hunk(hunk: Hunk) -> str:

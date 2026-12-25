@@ -2,7 +2,6 @@ from GitSavvy.core.git_command import mixin_base
 
 
 class CheckoutDiscardMixin(mixin_base):
-
     def discard_all_unstaged(self):
         """
         Any changes that are not staged or committed will be reverted

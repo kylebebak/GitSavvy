@@ -10,6 +10,7 @@ Sublime merges color schemes of the same name across packages, so we only write
 a file with our additional rules, and don't have to switch the color scheme of
 the view.
 """
+
 from __future__ import annotations
 
 import os
@@ -27,14 +28,11 @@ SCOPE_RE = re.compile(r"fg-([0-9a-f]{6})\.bg-([0-9a-f]{6})$")
 
 
 def blend(background: str, color: str, opacity: float) -> str:
-    return "#" + "".join(
-        f"{round(b * (1 - opacity) + c * opacity):02x}"
-        for b, c in zip(_rgb(background), _rgb(color))
-    )
+    return "#" + "".join(f"{round(b * (1 - opacity) + c * opacity):02x}" for b, c in zip(_rgb(background), _rgb(color)))
 
 
 def _rgb(color: str) -> list[int]:
-    return [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+    return [int(color[i : i + 2], 16) for i in (1, 3, 5)]
 
 
 def scope_for(pair: ColorPair) -> str:
@@ -42,9 +40,7 @@ def scope_for(pair: ColorPair) -> str:
     return SCOPE_TEMPLATE.format(foreground[1:].lower(), background[1:].lower())
 
 
-def group_by_text_color(
-    view: sublime.View, regions: Iterable[sublime.Region]
-) -> dict[str, list[sublime.Region]]:
+def group_by_text_color(view: sublime.View, regions: Iterable[sublime.Region]) -> dict[str, list[sublime.Region]]:
     groups: dict[str, list[sublime.Region]] = {}
     colors: dict[str, str] = {}
     for region in regions:
@@ -64,10 +60,7 @@ def group_by_text_color(
 
 def ensure_rules(view: sublime.View, pairs: Iterable[ColorPair]) -> None:
     """Add rules for `pairs` to the color scheme of the view, if missing."""
-    missing = {
-        pair for pair in pairs
-        if view.style_for_scope(scope_for(pair)).get("background") != pair[1]
-    }
+    missing = {pair for pair in pairs if view.style_for_scope(scope_for(pair)).get("background") != pair[1]}
     if not missing:
         return
 
@@ -90,21 +83,17 @@ def _color_scheme_names(view: sublime.View) -> set[str]:
     color_scheme = settings.get("color_scheme")
     color_schemes = (
         [settings.get("light_color_scheme"), settings.get("dark_color_scheme")]
-        if color_scheme == "auto" else
-        [color_scheme]
+        if color_scheme == "auto"
+        else [color_scheme]
     )
-    return {
-        os.path.splitext(os.path.basename(name))[0] + ".sublime-color-scheme"
-        for name in color_schemes
-        if name
-    }
+    return {os.path.splitext(os.path.basename(name))[0] + ".sublime-color-scheme" for name in color_schemes if name}
 
 
 def _read_pairs(path: str) -> set[ColorPair]:
     try:
         with open(path, encoding="utf-8") as f:
             rules = sublime.decode_value(f.read())["rules"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return set()
     return {
         ("#" + match.group(1), "#" + match.group(2))

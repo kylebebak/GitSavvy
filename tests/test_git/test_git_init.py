@@ -6,14 +6,12 @@ from .common import GitRepoTestCase
 
 
 class TestInitialization(GitRepoTestCase, git_command.GitCommand):
-
     def test_is_master(self):
         branch = self.get_current_branch_name()
         self.assertEqual(branch, "master")
 
 
 class TestStageFile(GitRepoTestCase, git_command.GitCommand):
-
     def test_stage_file(self):
         foo = os.path.join(self.repo_path, "foo")
         with open(foo, "w") as f:

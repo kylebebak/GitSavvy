@@ -2,6 +2,7 @@
 Implements a special view to visualize and stage pieces of a project's
 current diff.
 """
+
 from __future__ import annotations
 
 import difflib
@@ -111,7 +112,6 @@ FILE_RE = (
     #                                            ^^^^^^^^^^^ (D)
     r"(\S[^|]*?)"
     #         ^ ! lazy to not match the trailing spaces, see below
-
     r"(?:\s+\||$)"
     #          ^ (B), (C), (D)
     #    ^^^^^ (A) We must match the spaces here bc Sublime will not rstrip() the
@@ -128,15 +128,19 @@ active_on_activated = True
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
-        settings.get('git_savvy.repo_path'),
-        settings.get('git_savvy.file_path'),
-        settings.get('git_savvy.diff_view.base_commit'),
-        settings.get('git_savvy.diff_view.target_commit')
-    ) if settings.get('git_savvy.diff_view') else None
+        (
+            settings.get("git_savvy.repo_path"),
+            settings.get("git_savvy.file_path"),
+            settings.get("git_savvy.diff_view.base_commit"),
+            settings.get("git_savvy.diff_view.target_commit"),
+        )
+        if settings.get("git_savvy.diff_view")
+        else None
+    )
 
 
 def is_diff_view(view: sublime.View) -> bool:
-    return view.settings().get('git_savvy.diff_view')
+    return view.settings().get("git_savvy.diff_view")
 
 
 @contextmanager
@@ -150,7 +154,6 @@ def disabled_on_activated():
 
 
 class gs_diff(WindowCommand, GitCommand):
-
     """
     Create a new view to display the difference of `target_commit`
     against `base_commit`. If `target_commit` is None, compare
@@ -170,7 +173,7 @@ class gs_diff(WindowCommand, GitCommand):
         disable_stage=False,
         title=None,
         ignore_whitespace=False,
-        context_lines=3
+        context_lines=3,
     ) -> None:
         if repo_path is None:
             repo_path = self.repo_path
@@ -181,20 +184,14 @@ class gs_diff(WindowCommand, GitCommand):
         active_view = self.window.active_view()
         assert active_view
 
-        this_id = (
-            repo_path,
-            file_path,
-            base_commit,
-            target_commit
-        )
+        this_id = (repo_path, file_path, base_commit, target_commit)
         active_views_id = compute_identifier_for_view(active_view) or ()
         if (
             active_views_id[:2] == this_id[:2]
             if base_commit is None and target_commit is None
             else active_views_id == this_id
         ) and (
-            in_cached_mode is None
-            or active_view.settings().get('git_savvy.diff_view.in_cached_mode') == in_cached_mode
+            in_cached_mode is None or active_view.settings().get("git_savvy.diff_view.in_cached_mode") == in_cached_mode
         ):
             active_view.close()
             return
@@ -249,39 +246,40 @@ class gs_diff(WindowCommand, GitCommand):
                     os.path.basename(file_path) if file_path else os.path.basename(repo_path)
                 )
             show_diffstat = self.savvy_settings.get("show_diffstat", True)
-            diff_view = util.view.create_scratch_view(self.window, "diff", {
-                "title": title,
-                "syntax": "Packages/GitSavvy/syntax/diff_view.sublime-syntax",
-                "git_savvy.repo_path": repo_path,
-                "git_savvy.file_path": file_path,
-                "git_savvy.diff_view.in_cached_mode": bool(in_cached_mode),
-                "git_savvy.diff_view.ignore_whitespace": ignore_whitespace,
-                "git_savvy.diff_view.context_lines": context_lines,
-                "git_savvy.diff_view.base_commit": base_commit,
-                "git_savvy.diff_view.target_commit": target_commit,
-                "git_savvy.diff_view.show_diffstat": show_diffstat,
-                "git_savvy.diff_view.disable_stage": disable_stage,
-                "git_savvy.diff_view.history": [],
-                "git_savvy.diff_view.just_hunked": "",
-                "git_savvy.diff_view.toggled_mode_automatically": False,
-                "result_file_regex": FILE_RE,
-                "result_line_regex": LINE_RE,
-                "result_base_dir": repo_path,
-            })
+            diff_view = util.view.create_scratch_view(
+                self.window,
+                "diff",
+                {
+                    "title": title,
+                    "syntax": "Packages/GitSavvy/syntax/diff_view.sublime-syntax",
+                    "git_savvy.repo_path": repo_path,
+                    "git_savvy.file_path": file_path,
+                    "git_savvy.diff_view.in_cached_mode": bool(in_cached_mode),
+                    "git_savvy.diff_view.ignore_whitespace": ignore_whitespace,
+                    "git_savvy.diff_view.context_lines": context_lines,
+                    "git_savvy.diff_view.base_commit": base_commit,
+                    "git_savvy.diff_view.target_commit": target_commit,
+                    "git_savvy.diff_view.show_diffstat": show_diffstat,
+                    "git_savvy.diff_view.disable_stage": disable_stage,
+                    "git_savvy.diff_view.history": [],
+                    "git_savvy.diff_view.just_hunked": "",
+                    "git_savvy.diff_view.toggled_mode_automatically": False,
+                    "result_file_regex": FILE_RE,
+                    "result_line_regex": LINE_RE,
+                    "result_base_dir": repo_path,
+                },
+            )
             run_on_new_thread(augment_color_scheme, diff_view)
             diff_view.run_command("gs_handle_vintageous")
 
         # Assume diffing a single file is very fast and do it
         # sync because it looks better.
-        diff_view.run_command("gs_diff_refresh", {
-            "sync": bool(file_path),
-            "match_position": cur_pos
-        })
+        diff_view.run_command("gs_diff_refresh", {"sync": bool(file_path), "match_position": cur_pos})
 
 
 def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
-    colors = settings.get('colors').get('diff')
+    colors = settings.get("colors").get("diff")
     if not colors:
         return
 
@@ -289,8 +287,8 @@ def augment_color_scheme(view: sublime.View) -> None:
     themeGenerator.add_scoped_style(
         "GitSavvy Multiselect Marker",
         multi_selector.MULTISELECT_SCOPE,
-        background=colors['multiselect_foreground'],
-        foreground=colors['multiselect_background'],
+        background=colors["multiselect_foreground"],
+        foreground=colors["multiselect_background"],
     )
     themeGenerator.apply_new_theme("diff_view", view)
 
@@ -303,19 +301,14 @@ class gs_diff_refresh(TextCommand, GitCommand):
         edit: sublime.Edit,
         sync: bool = True,
         match_position: MatchPosition | None = None,
-        preserve_history: bool = False
+        preserve_history: bool = False,
     ) -> None:
         if sync:
             self.run_impl(sync, match_position, preserve_history)
         else:
             enqueue_on_worker(self.run_impl, sync, match_position, preserve_history)
 
-    def run_impl(
-        self,
-        runs_on_ui_thread: bool,
-        match_position: MatchPosition | None,
-        preserve_history: bool
-    ) -> None:
+    def run_impl(self, runs_on_ui_thread: bool, match_position: MatchPosition | None, preserve_history: bool) -> None:
         view = self.view
         if not runs_on_ui_thread and not view.is_valid():
             return
@@ -329,7 +322,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
         target_commit = settings.get("git_savvy.diff_view.target_commit")
         show_diffstat = settings.get("git_savvy.diff_view.show_diffstat")
         disable_stage = settings.get("git_savvy.diff_view.disable_stage")
-        context_lines = settings.get('git_savvy.diff_view.context_lines')
+        context_lines = settings.get("git_savvy.diff_view.context_lines")
 
         def run_diff() -> bytes:
             return self.git(
@@ -344,7 +337,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
                 target_commit,
                 "--",
                 file_path,
-                decode=False
+                decode=False,
             )
 
         raw_diff = run_diff()
@@ -435,7 +428,7 @@ def _draw(
     prelude: str,
     diff_text: str,
     match_position: MatchPosition | None,
-    preserve_history: bool
+    preserve_history: bool,
 ) -> None:
     vid = view.id()
     diff_regions = view.find_by_selector("git-savvy.diff_view git-savvy.diff")
@@ -571,8 +564,7 @@ def place_position_in_view(view: sublime.View, pt: int, row_offset: float | None
     _, cy = view.text_to_layout(pt)
     _, vh = view.viewport_extent()
     should_scroll = cy >= vh
-    place_cursor_and_show(
-        view, pt, row_offset if should_scroll else None, no_overscroll=True)
+    place_cursor_and_show(view, pt, row_offset if should_scroll else None, no_overscroll=True)
 
 
 def compute_reference_document(a: str, b: str) -> str:
@@ -601,10 +593,7 @@ def compute_reference_document(a: str, b: str) -> str:
         return _compute_reference_document_monolithic(a, b)
 
     _, a_sections = split_diff_into_file_sections(a)
-    a_sections_by_key: dict[str, str] = {
-        file_section_key(section): section
-        for section in a_sections
-    }
+    a_sections_by_key: dict[str, str] = {file_section_key(section): section for section in a_sections}
 
     sections = []
     for b_section in b_sections:
@@ -623,11 +612,8 @@ def split_diff_into_file_sections(text: str) -> tuple[str, list[str]]:
     if not starts:
         return text, []
 
-    prelude = text[:starts[0]]
-    sections = [
-        text[start:end]
-        for start, end in pairwise(starts + [len(text)])
-    ]
+    prelude = text[: starts[0]]
+    sections = [text[start:end] for start, end in pairwise(starts + [len(text)])]
     return prelude, sections
 
 
@@ -667,7 +653,6 @@ def find_hunk_for_line(hunks: Iterable[Hunk], row: int) -> Hunk | None:
 
 
 class gs_diff_toggle_setting(TextCommand):
-
     """
     Toggle view settings: `ignore_whitespace`.
     """
@@ -685,7 +670,6 @@ class gs_diff_toggle_setting(TextCommand):
 
 
 class gs_diff_toggle_cached_mode(TextCommand):
-
     """
     Toggle `in_cached_mode` or flip `base` with `target`.
     """
@@ -708,8 +692,8 @@ class gs_diff_toggle_cached_mode(TextCommand):
             self.view.run_command("gs_diff_refresh")
             return
 
-        last_cursors = settings.get('git_savvy.diff_view.last_cursors') or []
-        settings.set('git_savvy.diff_view.last_cursors', pickle_sel(self.view.sel()))
+        last_cursors = settings.get("git_savvy.diff_view.last_cursors") or []
+        settings.set("git_savvy.diff_view.last_cursors", pickle_sel(self.view.sel()))
 
         current_mode = settings.get("git_savvy.diff_view.in_cached_mode")
         next_mode = not current_mode
@@ -746,7 +730,6 @@ class gs_diff_toggle_cached_mode(TextCommand):
 
 
 class gs_diff_toggle_all(TextCommand, GitCommand):
-
     """Toggle between all-files and single-file diff mode."""
 
     def run(self, edit: sublime.Edit) -> None:
@@ -766,16 +749,16 @@ class gs_diff_toggle_all(TextCommand, GitCommand):
             if not file_to_show:
                 flash(self.view, "No files in diff.")
                 return
-            settings.set(
-                "git_savvy.file_path",
-                os.path.normpath(os.path.join(self.repo_path, file_to_show))
-            )
+            settings.set("git_savvy.file_path", os.path.normpath(os.path.join(self.repo_path, file_to_show)))
 
         settings.set("git_savvy.diff_view.toggled_mode_automatically", False)
-        self.view.run_command("gs_diff_refresh", {
-            "sync": True,
-            "match_position": match_position,
-        })
+        self.view.run_command(
+            "gs_diff_refresh",
+            {
+                "sync": True,
+                "match_position": match_position,
+            },
+        )
 
     def capture_match_position(self, diff: SplittedDiff) -> PositionFromDiff | None:
         view = self.view
@@ -795,11 +778,13 @@ class gs_diff_toggle_all(TextCommand, GitCommand):
 
 
 class gs_diff_switch_files(TextCommand, GitCommand):
-    def run(self,
-            edit: sublime.Edit,
-            recursed: bool = False,
-            auto_close: bool | Literal["slow"] = False,
-            forward: bool | None = None) -> None:
+    def run(
+        self,
+        edit: sublime.Edit,
+        recursed: bool = False,
+        auto_close: bool | Literal["slow"] = False,
+        forward: bool | None = None,
+    ) -> None:
         view = self.view
         window = view.window()
         assert window
@@ -808,9 +793,7 @@ class gs_diff_switch_files(TextCommand, GitCommand):
             if av := window.active_view():
                 av.settings().set("gs_diff.intentional_hide", True)
                 window.run_command("hide_overlay")
-                av.run_command("gs_diff_switch_files", {
-                    "recursed": True, "auto_close": auto_close, "forward": forward
-                })
+                av.run_command("gs_diff_switch_files", {"recursed": True, "auto_close": auto_close, "forward": forward})
             return
 
         AUTO_CLOSE_AFTER = 3000 if auto_close == "slow" else 600  # [ms]
@@ -824,26 +807,19 @@ class gs_diff_switch_files(TextCommand, GitCommand):
         items: list[Item]
         display_items: list[sublime.QuickPanelItem]
         status = self.current_state().get("status")
-        prefer_unstaged_files = (
-            settings.get("git_savvy.diff_view.toggled_mode_automatically")
-            and (status and (status.unstaged_files or status.merge_conflicts))
+        prefer_unstaged_files = settings.get("git_savvy.diff_view.toggled_mode_automatically") and (
+            status and (status.unstaged_files or status.merge_conflicts)
         )
 
         def _make_tuple(items: Iterable[str], mode: bool) -> list[Item]:
             return [(i, mode) for i in items]
 
-        def _create_display_items(
-            items: list[Item], topic: str | None = None
-        ) -> list[sublime.QuickPanelItem]:
+        def _create_display_items(items: list[Item], topic: str | None = None) -> list[sublime.QuickPanelItem]:
             if not topic:
                 return [sublime.QuickPanelItem(f) for f, m in items]
 
-            return [
-                sublime.QuickPanelItem(f, annotation=f"({topic})")
-                for f, _ in items[:1]
-            ] + [
-                sublime.QuickPanelItem(f, annotation="⋮    ")
-                for f, _ in items[1:]
+            return [sublime.QuickPanelItem(f, annotation=f"({topic})") for f, _ in items[:1]] + [
+                sublime.QuickPanelItem(f, annotation="⋮    ") for f, _ in items[1:]
             ]
 
         if base_commit := settings.get("git_savvy.diff_view.base_commit"):
@@ -854,10 +830,11 @@ class gs_diff_switch_files(TextCommand, GitCommand):
             items = _make_tuple(["--all"] + files, in_cached_mode)
             display_items = _create_display_items(items)
         elif status:
+
             def extract_path(files: Iterable[FileStatus]) -> list[str]:
                 return [f.path for f in files]
 
-            if (in_cached_mode and not prefer_unstaged_files):
+            if in_cached_mode and not prefer_unstaged_files:
                 items = _make_tuple(["--all"] + extract_path(status.staged_files), True)
                 display_items = _create_display_items(items)
 
@@ -894,10 +871,13 @@ class gs_diff_switch_files(TextCommand, GitCommand):
                     section_to_select_from = items[1:]
                     needle = current_diff_mode
                 else:
-                    section_to_select_from = items[1:count(takewhile(
-                        lambda item: not item.annotation.startswith(("(untracked", "(staged")),
-                        display_items
-                    ))]
+                    section_to_select_from = items[
+                        1 : count(
+                            takewhile(
+                                lambda item: not item.annotation.startswith(("(untracked", "(staged")), display_items
+                            )
+                        )
+                    ]
                     needle = (normalized_relative_path, False)
                 try:
                     idx = section_to_select_from.index(needle)
@@ -914,11 +894,7 @@ class gs_diff_switch_files(TextCommand, GitCommand):
                 selected_index += 1  # add the "--all" item
 
         else:
-            selected_index = (
-                min(1, len(items)) if forward is True
-                else len(items) if forward is False
-                else 0
-            )
+            selected_index = min(1, len(items)) if forward is True else len(items) if forward is False else 0
 
         if not recursed:
             original_view_state = (
@@ -964,7 +940,7 @@ class gs_diff_switch_files(TextCommand, GitCommand):
 
             current_diff_mode = (
                 settings.get("git_savvy.file_path"),
-                settings.get("git_savvy.diff_view.in_cached_mode")
+                settings.get("git_savvy.diff_view.in_cached_mode"),
             )
             if (file_path, in_cached_mode) == current_diff_mode:
                 return
@@ -991,7 +967,7 @@ class gs_diff_switch_files(TextCommand, GitCommand):
             if original_view_state:
                 current_diff_mode = (
                     settings.get("git_savvy.file_path"),
-                    settings.get("git_savvy.diff_view.in_cached_mode")
+                    settings.get("git_savvy.diff_view.in_cached_mode"),
                 )
                 file_path, in_cached_mode, viewport_position, sel = original_view_state
                 if (file_path, in_cached_mode) == current_diff_mode:
@@ -1017,7 +993,7 @@ class gs_diff_switch_files(TextCommand, GitCommand):
             on_cancel=on_cancel,
             on_highlight=on_highlight,
             selected_index=selected_index,
-            flags=sublime.MONOSPACE_FONT
+            flags=sublime.MONOSPACE_FONT,
         )
         window.run_command("gs_diff_grab_quick_panel_view")
 
@@ -1026,10 +1002,7 @@ class gs_diff_grab_quick_panel_view(TextCommand):
     def run(self, edit):
         view = self.view
         if view.element() != "quick_panel:input":
-            hprint(
-                "Can't mark quick_panel for switching files. "
-                "[N]/[P] bindings are disabled."
-            )
+            hprint("Can't mark quick_panel for switching files. [N]/[P] bindings are disabled.")
             return
         view.settings().set("gs_diff_files_selector", True)
 
@@ -1039,9 +1012,10 @@ class gs_diff_zoom(TextCommand):
     Update the number of context lines the diff shows by given `amount`
     and refresh the view.
     """
+
     def run(self, edit: sublime.Edit, amount: int) -> None:
         settings = self.view.settings()
-        current = settings.get('git_savvy.diff_view.context_lines')
+        current = settings.get("git_savvy.diff_view.context_lines")
 
         MINIMUM, DEFAULT, MIN_STEP_SIZE = 1, 3, 5
         step_size = max(abs(amount), MIN_STEP_SIZE)
@@ -1054,7 +1028,7 @@ class gs_diff_zoom(TextCommand):
             except IndexError:
                 next_value = MINIMUM
 
-        settings.set('git_savvy.diff_view.context_lines', next_value)
+        settings.set("git_savvy.diff_view.context_lines", next_value)
 
         # Getting a meaningful cursor after 'zooming' is the tricky part
         # here. We first extract all hunks under the cursors *verbatim*.
@@ -1076,11 +1050,7 @@ class gs_diff_zoom(TextCommand):
                 else:
                     # If the user is on the very last line of the view, create
                     # a fake line after that.
-                    cur_hunks.append((
-                        head_line,
-                        LineId(line_id.a + 1, line_id.b + 1),
-                        y_offset(self.view, s.a)
-                    ))
+                    cur_hunks.append((head_line, LineId(line_id.a + 1, line_id.b + 1), y_offset(self.view, s.a)))
 
         self.view.run_command("gs_diff_refresh")
 
@@ -1134,7 +1104,6 @@ def find_line_in_diff(diff: SplittedDiff, head_line: str, wanted_line_id: LineId
 
 
 class GsDiffFocusEventListener(EventListener):
-
     """
     If the current view is a diff view, refresh the view with latest tree status
     when the view regains focus.
@@ -1172,7 +1141,6 @@ class GsDiffFocusEventListener(EventListener):
 
 
 class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
-
     """
     Depending on whether the user is in cached mode and what action
     the user took, either 1) stage, 2) unstage, or 3) reset the
@@ -1200,9 +1168,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
         if not diff.headers:
             flash(
                 self.view,
-                "The {} is clean.".format(
-                    "file" if self.view.settings().get("git_savvy.file_path") else "repo"
-                )
+                "The {} is clean.".format("file" if self.view.settings().get("git_savvy.file_path") else "repo"),
             )
 
             if not in_cached_mode:
@@ -1223,11 +1189,8 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
             else:
                 self.stage_file(*files)
                 history = self.view.settings().get("git_savvy.diff_view.history")
-                patches: Iterable[TextRange] = flatten(
-                    chain([head], diff.hunks_for_head(head))
-                    for head in headers
-                )
-                patch = ''.join(part.text for part in patches)
+                patches: Iterable[TextRange] = flatten(chain([head], diff.hunks_for_head(head)) for head in headers)
+                patch = "".join(part.text for part in patches)
                 history.append((["add", files], patch, cursor_pts, in_cached_mode))
                 self.view.settings().set("git_savvy.diff_view.history", history)
                 self.view.settings().set("git_savvy.diff_view.just_hunked", patch)
@@ -1240,45 +1203,35 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
                 not in_cached_mode
                 and not reset
                 and (headers := list(unique(filter_(map(diff.head_for_pt, cursor_pts)))))
-                and (new_files := [
-                    filename
-                    for header in (headers or [diff.headers[0]])
-                    if "\nnew file mode" in header.text
-                    if (filename := header.to_filename())
-                ])
+                and (
+                    new_files := [
+                        filename
+                        for header in (headers or [diff.headers[0]])
+                        if "\nnew file mode" in header.text
+                        if (filename := header.to_filename())
+                    ]
+                )
             ):
                 self.stage_file(*new_files)
                 self._mark_untracked_files_as_staged(new_files)
                 history = self.view.settings().get("git_savvy.diff_view.history")
-                patches = flatten(
-                    chain([head], diff.hunks_for_head(head))
-                    for head in headers
-                )
-                patch = ''.join(part.text for part in patches)
-                history.append((
-                    ["add", "--add-untracked-files", new_files],
-                    patch, cursor_pts, in_cached_mode
-                ))
+                patches = flatten(chain([head], diff.hunks_for_head(head)) for head in headers)
+                patch = "".join(part.text for part in patches)
+                history.append((["add", "--add-untracked-files", new_files], patch, cursor_pts, in_cached_mode))
                 self.view.settings().set("git_savvy.diff_view.history", history)
                 self.view.settings().set("git_savvy.diff_view.just_hunked", patch)
                 self.view.run_command("gs_diff_refresh")
                 return
 
             if whole_file:
-                headers = (
-                    list(unique(filter_(map(diff.head_for_pt, cursor_pts))))
-                    or [diff.headers[0]]
-                )
-                patches = list(flatten(
-                    chain([head], diff.hunks_for_head(head))
-                    for head in headers
-                ))
+                headers = list(unique(filter_(map(diff.head_for_pt, cursor_pts)))) or [diff.headers[0]]
+                patches = list(flatten(chain([head], diff.hunks_for_head(head)) for head in headers))
 
             else:
-                patches = (
-                    list(unique(flatten(filter_(diff.head_and_hunk_for_pt(pt) for pt in cursor_pts))))
-                    or [diff.headers[0], diff.hunks[0]]
-                )
+                patches = list(unique(flatten(filter_(diff.head_and_hunk_for_pt(pt) for pt in cursor_pts)))) or [
+                    diff.headers[0],
+                    diff.hunks[0],
+                ]
 
             last_selected_hunk = patches[-1]
             try:
@@ -1289,8 +1242,8 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
                 hunk_idx = [hunk for hunk in diff.hunks if hunk not in patches].index(hunk_to_focus)
                 move_fn = partial(move_to_hunk, self.view, hunk_idx)
 
-            patch = ''.join(part.text for part in patches)
-            zero_diff = self.view.settings().get('git_savvy.diff_view.context_lines') == 0
+            patch = "".join(part.text for part in patches)
+            zero_diff = self.view.settings().get("git_savvy.diff_view.context_lines") == 0
 
         else:
             line_starts = selected_line_starts(self.view, frozen_sel)
@@ -1319,7 +1272,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
         # ATT: Undo expects always the same args length and order!
         args: list[str | None] = ["apply"]
         if reset:
-            args += ["-R", None]        # discard
+            args += ["-R", None]  # discard
         elif in_cached_mode:
             args += ["-R", "--cached"]  # unstage
         else:
@@ -1347,10 +1300,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
     def discard_target_has_unsaved_view(self, patch: str) -> bool:
         diff = SplittedDiff.from_string(patch)
         rel_file_paths = unique(filter_(header.to_filename() for header in diff.headers))
-        file_paths = (
-            os.path.normpath(os.path.join(self.repo_path, p))
-            for p in rel_file_paths
-        )
+        file_paths = (os.path.normpath(os.path.join(self.repo_path, p)) for p in rel_file_paths)
 
         current_window = self.view.window()
         windows = [
@@ -1362,11 +1312,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
             for window in windows:
                 view = window.find_open_file(file_path)
                 if view and view.is_dirty():
-                    flash(
-                        self.view,
-                        f"Cannot discard changes for '{file_path}'; "
-                        "it has unsaved changes."
-                    )
+                    flash(self.view, f"Cannot discard changes for '{file_path}'; it has unsaved changes.")
                     return True
 
         return False
@@ -1408,8 +1354,7 @@ def compute_patch_for_sel(diff: SplittedDiff, line_starts: set[int], reverse: bo
                 patches[header].append(form_patch(selected_lines))
 
     whole_patch = "".join(
-        stage_hunk.format_patch(header.text, hunks, reverse=reverse)
-        for header, hunks in patches.items()
+        stage_hunk.format_patch(header.text, hunks, reverse=reverse) for header, hunks in patches.items()
     )
     return whole_patch
 
@@ -1433,21 +1378,19 @@ class gs_initiate_fixup_commit(TextCommand, LogHelperMixin):
 
         def action(entry: LogEntry) -> None:
             commit_message = entry.summary
-            window.run_command("gs_commit", {
-                "initial_text": f"fixup! {commit_message}"
-            })
+            window.run_command("gs_commit", {"initial_text": f"fixup! {commit_message}"})
 
         def preselected_commit(items: list[LogEntry]) -> int:
-            return next(chain(
-                head(
-                    idx for idx, item in enumerate(items)
-                    if (
-                        not item.summary.startswith("fixup! ")
-                        and not item.summary.startswith("squash! ")
-                    )
-                ),
-                [-1]
-            ))
+            return next(
+                chain(
+                    head(
+                        idx
+                        for idx, item in enumerate(items)
+                        if (not item.summary.startswith("fixup! ") and not item.summary.startswith("squash! "))
+                    ),
+                    [-1],
+                )
+            )
 
         self.show_log_panel(action, preselected_commit=preselected_commit)
 
@@ -1460,7 +1403,6 @@ class JumpTo(NamedTuple):
 
 
 class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
-
     """
     For each cursor in the view, identify the hunk in which the cursor lies,
     and open the file at that hunk in a separate view.
@@ -1487,14 +1429,12 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
 
         frozen_sel = list(self.view.sel())
         try:
-            jump_positions = next(filter_(
-                list(first_per_file(filter_(
-                    fn(self.view, diff, s.begin())
-                    for diff in diffs
-                    for s in frozen_sel
-                )))
-                for fn in (jump_position_to_file, first_jump_position_in_view)
-            ))
+            jump_positions = next(
+                filter_(
+                    list(first_per_file(filter_(fn(self.view, diff, s.begin()) for diff in diffs for s in frozen_sel)))
+                    for fn in (jump_position_to_file, first_jump_position_in_view)
+                )
+            )
         except StopIteration:
             flash(self.view, "Not within a hunk")
         else:
@@ -1513,18 +1453,18 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
 
         target_commit = effective_target_commit(self.view)
         if commit_hash or target_commit:
-            window.run_command("gs_show_file_at_commit", {
-                "commit_hash": commit_hash or self.resolve_commitish(target_commit),  # ty: ignore[invalid-argument-type]
-                "filepath": full_path,
-                "position": Position(line - 1, col - 1, None),
-            })
+            window.run_command(
+                "gs_show_file_at_commit",
+                {
+                    "commit_hash": commit_hash or self.resolve_commitish(target_commit),  # ty: ignore[invalid-argument-type]
+                    "filepath": full_path,
+                    "position": Position(line - 1, col - 1, None),
+                },
+            )
         else:
             if self.view.settings().get("git_savvy.diff_view.in_cached_mode"):
                 line = self.reverse_find_matching_lineno(None, None, line=line, file_path=full_path)
-            window.open_file(
-                f"{full_path}:{line}:{col}",
-                sublime.ENCODED_POSITION
-            )
+            window.open_file(f"{full_path}:{line}:{col}", sublime.ENCODED_POSITION)
 
 
 def effective_target_commit(view: sublime.View) -> str | None:
@@ -1594,7 +1534,7 @@ def real_linecol_in_hunk(hunk: Hunk, row_offset: int, col: ColNo) -> LineCol:
                 for index, (line, _) in enumerate(hunk_lines, 1)
                 if not line.is_from_line() and line.content.strip()
             ),
-            1
+            1,
         )
         col = 1
 
@@ -1674,7 +1614,6 @@ def __recount_lines(hunk_lines: Iterable[HunkLine], a_start: int, b_start: int) 
 
 
 class gs_diff_navigate(GsNavigate):
-
     """
     Travel between hunks/chunks. It is also used by show_commit_view.
     """
@@ -1705,10 +1644,7 @@ class gs_diff_navigate(GsNavigate):
                 for hunk in diff.hunks:
                     yield hunk.region()
 
-        return sorted(
-            list(_gen())
-            + self.view.find_by_selector("meta.commit-info.header")
-        )
+        return sorted(list(_gen()) + self.view.find_by_selector("meta.commit-info.header"))
 
 
 class gs_commit_view_navigate(gs_diff_navigate):
@@ -1725,7 +1661,6 @@ class gs_commit_view_navigate(gs_diff_navigate):
 
 
 class gs_diff_undo(TextCommand, GitCommand):
-
     """
     Undo the last action taken in the diff view, if possible.
     """
@@ -1765,9 +1700,8 @@ class gs_diff_undo(TextCommand, GitCommand):
             self.view.run_command("gs_diff_refresh")
 
         # The cursor is only applicable if we're still in the same cache/stage mode
-        if (
-            settings.get("git_savvy.diff_view.in_cached_mode") == in_cached_mode
-            or settings.get("git_savvy.commit_view")
+        if settings.get("git_savvy.diff_view.in_cached_mode") == in_cached_mode or settings.get(
+            "git_savvy.commit_view"
         ):
             set_and_show_cursor(self.view, cursors)
 
@@ -1784,9 +1718,8 @@ def find_hunk_in_view(view: sublime.View, patch: str) -> sublime.Region | None:
     except IndexError:
         return None
 
-    return (
-        view.find(hunk.header().text, 0, sublime.LITERAL)
-        or fuzzy_search_hunk_content_in_view(view, hunk.content().text.splitlines())
+    return view.find(hunk.header().text, 0, sublime.LITERAL) or fuzzy_search_hunk_content_in_view(
+        view, hunk.content().text.splitlines()
     )
 
 
@@ -1802,7 +1735,7 @@ def fuzzy_search_hunk_content_in_view(view: sublime.View, lines: list[str]) -> s
     Returns the region of the starting line of the found hunk, if any.
     """
     for hunk_content in shrink_list_sym(lines):
-        region = view.find('\n'.join(hunk_content), 0, sublime.LITERAL)
+        region = view.find("\n".join(hunk_content), 0, sublime.LITERAL)
         if region:
             diff = SplittedDiff.from_view(view)
             head_and_hunk = diff.head_and_hunk_for_pt(region.a)

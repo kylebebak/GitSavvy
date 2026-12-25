@@ -19,7 +19,6 @@ GROUP_TEMPLATE = """
 
 
 class GsGenerateChangeLogCommand(GsWindowCommand):
-
     """
     Prompt the user for a ref or commit hash.  Once provided,
     compile all commit summaries between provided ref and HEAD
@@ -30,11 +29,7 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
         show_single_line_input_panel(REF_PROMPT, self.get_last_local_semver_tag() or "", self.on_done)
 
     def on_done(self, ref):
-        merge_entries = self.log(
-            start_end=(ref, "HEAD"),
-            first_parent=True,
-            merges=True
-        )
+        merge_entries = self.log(start_end=(ref, "HEAD"), first_parent=True, merges=True)
 
         ancestor = {}
         for merge in merge_entries:
@@ -43,12 +38,7 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
                 for entry in merge_commits:
                     ancestor[entry] = merge.short_hash
 
-        entries = self.log(
-            start_end=(ref, "HEAD"),
-            no_merges=True,
-            topo_order=True,
-            reverse=True
-        )
+        entries = self.log(start_end=(ref, "HEAD"), no_merges=True, topo_order=True, reverse=True)
 
         contributors = set()
         messages = []
@@ -56,10 +46,10 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
             contributors.add(entry.author)
             if entry.long_hash in ancestor:
                 messages.append(f"{entry.summary} (Merge {ancestor[entry.long_hash]})")
-            elif entry.raw_body.find('BREAKING:') >= 0:
-                pos_start = entry.raw_body.find('BREAKING:')
-                key_length = len('BREAKING:')
-                indented_sub_msg = ('\n\t\t' + ' ' * key_length + ' ').join(entry.raw_body[pos_start:].split('\n'))
+            elif entry.raw_body.find("BREAKING:") >= 0:
+                pos_start = entry.raw_body.find("BREAKING:")
+                key_length = len("BREAKING:")
+                indented_sub_msg = ("\n\t\t" + " " * key_length + " ").join(entry.raw_body[pos_start:].split("\n"))
                 messages.append(f"{entry.summary}\n\t\t{indented_sub_msg})")
             else:
                 messages.append(entry.summary)
@@ -68,17 +58,11 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
         msg_groups["Contributors"] = contributors
 
         group_strings = (
-            GROUP_TEMPLATE.format(
-                group=group_name,
-                messages="\n".join("   - " + message for message in messages)
-            )
+            GROUP_TEMPLATE.format(group=group_name, messages="\n".join("   - " + message for message in messages))
             for group_name, messages in msg_groups.items()
         )
 
-        changelog = CHANGELOG_TEMPLATE.format(
-            ref=ref,
-            changes="".join(group_strings)
-        )
+        changelog = CHANGELOG_TEMPLATE.format(ref=ref, changes="".join(group_strings))
 
         view = self.window.new_file()
         view.set_scratch(True)
@@ -96,7 +80,7 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
             #  NO " some summary info"
             if first_space > 0 and first_space == first_colon + 1:
                 group = message[:first_colon]
-                message = message[first_space + 1:]
+                message = message[first_space + 1 :]
             else:
                 group = "Other"
 

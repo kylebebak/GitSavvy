@@ -73,16 +73,14 @@ def ensure_panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> N
 class HelpPanelListener(sublime_plugin.EventListener):
     def on_window_command(self, window: sublime.Window, command_name: str, args: dict | None):
         if (
-            command_name == 'hide_panel'
+            command_name == "hide_panel"
             and panel_is_visible(window)
             and (panel := get_panel(window))
             and (previous_panel := panel.settings().get("git_savvy.previous_panel"))
         ):
             ensure_panel_is_visible(window, previous_panel)
             if next_panel := get_panel(window, previous_panel):
-                sublime.set_timeout(
-                    lambda: window.focus_view(next_panel)
-                )
+                sublime.set_timeout(lambda: window.focus_view(next_panel))
 
 
 class GsAbstractOpenHelpPanel(GsTextCommand):

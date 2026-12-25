@@ -9,7 +9,6 @@ COMMIT_MSG_PROMPT = "Commit message:"
 
 
 class GsQuickCommitCommand(WindowCommand, GitCommand):
-
     """
     Present the user with a input panel where they can enter a commit message.
     Once provided, perform a commit with that message.
@@ -17,9 +16,7 @@ class GsQuickCommitCommand(WindowCommand, GitCommand):
 
     def run(self):
         show_single_line_input_panel(
-            COMMIT_MSG_PROMPT,
-            "",
-            lambda msg: sublime.set_timeout_async(lambda: self.on_done(msg), 0)
+            COMMIT_MSG_PROMPT, "", lambda msg: sublime.set_timeout_async(lambda: self.on_done(msg), 0)
         )
 
     def on_done(self, commit_message):
@@ -30,7 +27,6 @@ class GsQuickCommitCommand(WindowCommand, GitCommand):
 
 
 class GsQuickStageCurrentFileCommitCommand(WindowCommand, GitCommand):
-
     """
     Present the user with a input panel where they can enter a commit message.
     Once provided, stage the current file and perform a commit with the
@@ -39,9 +35,7 @@ class GsQuickStageCurrentFileCommitCommand(WindowCommand, GitCommand):
 
     def run(self):
         show_single_line_input_panel(
-            COMMIT_MSG_PROMPT,
-            "",
-            lambda msg: sublime.set_timeout_async(lambda: self.on_done(msg), 0)
+            COMMIT_MSG_PROMPT, "", lambda msg: sublime.set_timeout_async(lambda: self.on_done(msg), 0)
         )
 
     def on_done(self, commit_message):

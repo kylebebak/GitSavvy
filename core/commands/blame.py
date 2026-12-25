@@ -66,21 +66,14 @@ class BlameMixin(GsTextCommand):
             short_hash_row = hunk_start_row + 2
 
         if short_hash_region := self.view.expand_to_scope(
-            self.view.text_point(short_hash_row, 0),
-            "constant.numeric.commit-hash.git-savvy"
+            self.view.text_point(short_hash_row, 0), "constant.numeric.commit-hash.git-savvy"
         ):
             return self.view.substr(short_hash_region)
         return None
 
 
 class gs_blame(BlameMixin):
-    def run(
-        self,
-        edit,
-        file_path: str | None = None,
-        repo_path: str | None = None,
-        commit_hash: str | None = None
-    ):
+    def run(self, edit, file_path: str | None = None, repo_path: str | None = None, commit_hash: str | None = None):
         self.__repo_path = repo_path or self.repo_path
         self._file_path = file_path or self.file_path
         if not self._file_path:
@@ -110,24 +103,24 @@ class gs_blame(BlameMixin):
                 original_view.settings().get("git_savvy.commit_hash"),
                 self._commit_hash,
                 self.find_lineno(),
-                self._file_path)
+                self._file_path,
+            )
 
             for key in [
                 "git_savvy.blame_view.ignore_whitespace",
                 "git_savvy.blame_view.detect_move_or_copy_within",
-                "git_savvy.original_syntax"
+                "git_savvy.original_syntax",
             ]:
                 settings.set(key, original_view.settings().get(key))
 
         else:
             if self._commit_hash:
-                lineno = self.find_matching_lineno(
-                    None, self._commit_hash, coords[0] + 1, self._file_path)
+                lineno = self.find_matching_lineno(None, self._commit_hash, coords[0] + 1, self._file_path)
             else:
                 lineno = coords[0] + 1
             settings.set("git_savvy.blame_view.ignore_whitespace", False)
             settings.set("git_savvy.blame_view.detect_move_or_copy_within", None)
-            settings.set("git_savvy.original_syntax", original_view.settings().get('syntax'))
+            settings.set("git_savvy.original_syntax", original_view.settings().get("syntax"))
 
         settings.set("git_savvy.lineno", lineno)
         settings.set("git_savvy.commit_hash", self._commit_hash)
@@ -141,7 +134,6 @@ class gs_blame(BlameMixin):
 
 
 class gs_blame_current_file(LogMixin, BlameMixin):
-
     _commit_hash = None
     _file_path = None
 
@@ -152,9 +144,8 @@ class gs_blame_current_file(LogMixin, BlameMixin):
 
         if self.view.settings().get("git_savvy.blame_view"):
             if not self._commit_hash:
-                self._commit_hash = (
-                    self.find_selected_commit_hash()
-                    or self.view.settings().get("git_savvy.commit_hash")
+                self._commit_hash = self.find_selected_commit_hash() or self.view.settings().get(
+                    "git_savvy.commit_hash"
                 )
 
         self._file_path = self.file_path
@@ -163,9 +154,7 @@ class gs_blame_current_file(LogMixin, BlameMixin):
 
     def do_action(self, commit_hash, **kwargs):
         self._commit_hash = commit_hash
-        self.window.run_command("gs_blame", {
-            "commit_hash": commit_hash, "file_path": self._file_path
-        })
+        self.window.run_command("gs_blame", {"commit_hash": commit_hash, "file_path": self._file_path})
 
     def selected_index(self, commit_hash):
         return self._commit_hash and commit_hash.startswith(self._commit_hash)
@@ -181,11 +170,7 @@ class gs_blame_refresh(BlameMixin):
     _highlighted_count = 0  # to be implemented
     _original_color_scheme = None  # to be implemented
     _theme = None  # to be implemented
-    _detect_move_or_copy_dict = {
-        "file": "-M",
-        "commit": "-C",
-        "all_commits": "-CCC"
-    }
+    _detect_move_or_copy_dict = {"file": "-M", "commit": "-C", "all_commits": "-CCC"}
 
     def run(self, edit):
 
@@ -194,10 +179,7 @@ class gs_blame_refresh(BlameMixin):
         commit_hash: str | None = settings.get("git_savvy.commit_hash", None)
 
         self.view.set_name(
-            BLAME_TITLE.format(
-                self.get_rel_path(file_path),
-                f" at {commit_hash[0:7]}" if commit_hash else ""
-            )
+            BLAME_TITLE.format(self.get_rel_path(file_path), f" at {commit_hash[0:7]}" if commit_hash else "")
         )
 
         within_what = settings.get("git_savvy.blame_view.detect_move_or_copy_within")
@@ -208,7 +190,7 @@ class gs_blame_refresh(BlameMixin):
             file_path,
             ignore_whitespace=settings.get("git_savvy.blame_view.ignore_whitespace", False),
             detect_options=self._detect_move_or_copy_dict[within_what],
-            commit_hash=commit_hash
+            commit_hash=commit_hash,
         )
 
         # only if the content changes
@@ -242,11 +224,10 @@ class gs_blame_refresh(BlameMixin):
             filename_at_commit = file_path
 
         blame_porcelain = self.git(
-            "blame", "-p", '-w' if ignore_whitespace else None, detect_options,
-            commit_hash, "--", filename_at_commit
+            "blame", "-p", "-w" if ignore_whitespace else None, detect_options, commit_hash, "--", filename_at_commit
         )
-        blame_porcelain = unicodedata.normalize('NFC', blame_porcelain)
-        blamed_lines, commits = self.parse_blame(blame_porcelain.split('\n'))
+        blame_porcelain = unicodedata.normalize("NFC", blame_porcelain)
+        blamed_lines, commits = self.parse_blame(blame_porcelain.split("\n"))
 
         commit_infos = {
             commit_hash_: self.short_commit_info(commit, current_commit_hash=commit_hash)
@@ -255,34 +236,20 @@ class gs_blame_refresh(BlameMixin):
 
         partitions = tuple(self.group_consecutive_lines(blamed_lines))
 
-        longest_commit_line = max(
-            (line
-             for commit_info in commit_infos.values()
-             for line in commit_info),
-            key=len)
+        longest_commit_line = max((line for commit_info in commit_infos.values() for line in commit_info), key=len)
 
-        longest_code_line = max(
-            (line.contents for partition in partitions for line in partition),
-            key=len
-        )
+        longest_code_line = max((line.contents for partition in partitions for line in partition), key=len)
 
         partitions_with_commits_iter = self.couple_partitions_and_commits(
-            partitions=partitions,
-            commit_infos=commit_infos,
-            left_pad=len(longest_commit_line)
+            partitions=partitions, commit_infos=commit_infos, left_pad=len(longest_commit_line)
         )
 
-        spacer = (
-            "-" * len(longest_commit_line) +
-            " | " +
-            "-" * (5 + len(longest_code_line)) +
-            "\n"
-        )
+        spacer = "-" * len(longest_commit_line) + " | " + "-" * (5 + len(longest_code_line)) + "\n"
 
         return spacer.join(partitions_with_commits_iter)
 
     def parse_blame(self, blame_porcelain):
-        if blame_porcelain[-1] == '':
+        if blame_porcelain[-1] == "":
             blame_porcelain = blame_porcelain[:-1]
 
         lines_iter = iter(blame_porcelain)
@@ -312,12 +279,15 @@ class gs_blame_refresh(BlameMixin):
             # If `next_lines` starts with a tab (and breaks out of the above
             # while loop), it is an actual line of code.  The line following
             # that will be a new header or the end of the file.
-            blamed_lines.append(BlamedLine(
-                # Strip tab character.
-                contents=next_line[1:],
-                commit_hash=commit_hash,
-                orig_lineno=orig_lineno,
-                final_lineno=final_lineno))
+            blamed_lines.append(
+                BlamedLine(
+                    # Strip tab character.
+                    contents=next_line[1:],
+                    commit_hash=commit_hash,
+                    orig_lineno=orig_lineno,
+                    final_lineno=final_lineno,
+                )
+            )
 
         return blamed_lines, commits
 
@@ -327,7 +297,7 @@ class gs_blame_refresh(BlameMixin):
 
     def short_commit_info(self, commit, current_commit_hash):
         if commit["long_hash"] == NOT_COMMITED_HASH:
-            return ("Not committed yet", )
+            return ("Not committed yet",)
 
         summary = commit["summary"]
         if len(summary) > 40:
@@ -359,10 +329,7 @@ class gs_blame_refresh(BlameMixin):
                 lineno = partition[i].final_lineno if i < right_len else right_fallback
 
                 output += "{left: <{left_pad}} | {lineno: >4} {right}\n".format(
-                    left=left,
-                    left_pad=left_pad,
-                    lineno=lineno,
-                    right=right
+                    left=left, left_pad=left_pad, lineno=lineno, right=right
                 )
 
             yield output
@@ -385,10 +352,9 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
     """
     default_actions: list[list] = [
         ["show_commit", "Show Commit"],
-        ["blame_neighbor", "Blame a commit before this line's commit", (),
-            {'position': "older", 'selected': True}],
-        ["blame_neighbor", "Blame previous commit", (), {'position': "older"}],
-        ["blame_neighbor", "Blame next commit", (), {'position': "newer"}],
+        ["blame_neighbor", "Blame a commit before this line's commit", (), {"position": "older", "selected": True}],
+        ["blame_neighbor", "Blame previous commit", (), {"position": "older"}],
+        ["blame_neighbor", "Blame next commit", (), {"position": "newer"}],
         ["pick_new_commit", "Pick another commit to blame"],
         ["show_file_at_commit", "Show file at current commit"],
         ["show_file_at_commit", "Show file at selected commit", (), {"from_line": True}],
@@ -441,13 +407,11 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
         if selected:
             # With "selected" it is a wide jump which can't be undone,
             # hence open a new view.
-            self.window.run_command("gs_blame", {
-                "commit_hash": neighbor_hash,
-                "file_path": settings.get("git_savvy.file_path")
-            })
+            self.window.run_command(
+                "gs_blame", {"commit_hash": neighbor_hash, "file_path": settings.get("git_savvy.file_path")}
+            )
         else:
-            lineno = self.find_matching_lineno(
-                commit_hash, neighbor_hash, self.find_lineno())
+            lineno = self.find_matching_lineno(commit_hash, neighbor_hash, self.find_lineno())
             settings.set("git_savvy.commit_hash", neighbor_hash)
             settings.set("git_savvy.lineno", lineno)
             self.view.run_command("gs_blame_refresh")
@@ -456,45 +420,48 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
         settings = self.view.settings()
 
         if from_line:
-            commit_hash = self.find_selected_commit_hash() or 'HEAD'
+            commit_hash = self.find_selected_commit_hash() or "HEAD"
         else:
             commit_hash = settings.get("git_savvy.commit_hash", "HEAD")
 
         lineno = self.find_lineno()
         if from_line:
-            lineno = self.find_matching_lineno(
-                settings.get("git_savvy.commit_hash"), commit_hash, lineno)
+            lineno = self.find_matching_lineno(settings.get("git_savvy.commit_hash"), commit_hash, lineno)
 
         assert self.file_path
 
-        self.window.run_command("gs_show_file_at_commit", {
-            "commit_hash": commit_hash,
-            "filepath": self.file_path,
-            "position": Position(lineno - 1, 0, None),
-            "lang": settings.get('git_savvy.original_syntax', None)
-        })
+        self.window.run_command(
+            "gs_show_file_at_commit",
+            {
+                "commit_hash": commit_hash,
+                "filepath": self.file_path,
+                "position": Position(lineno - 1, 0, None),
+                "lang": settings.get("git_savvy.original_syntax", None),
+            },
+        )
 
     def pick_new_commit(self):
-        self.view.run_command("gs_blame_current_file", {
-            "file_path": self.file_path
-        })
+        self.view.run_command("gs_blame_current_file", {"file_path": self.file_path})
 
 
 class gs_blame_open_graph_context(BlameMixin):
     def run(self, edit) -> None:
         commit_hash = self.find_selected_commit_hash()
-        self.window.run_command("gs_graph", {
-            "all": True,
-            "follow": commit_hash or "HEAD",
-        })
+        self.window.run_command(
+            "gs_graph",
+            {
+                "all": True,
+                "follow": commit_hash or "HEAD",
+            },
+        )
 
 
 class gs_blame_toggle_setting(BlameMixin):
-
     """
     Toggle view settings: `ignore_whitespace`, `detect_move_or_copy_within_file`,
     `detect_move_or_copy_within_commit` and `detect_move_or_copy_within_all_commits`.
     """
+
     def run(self, edit, setting, value=None):
         setting_str = f"git_savvy.blame_view.{setting}"
         settings = self.view.settings()
@@ -515,7 +482,6 @@ class gs_blame_toggle_setting(BlameMixin):
 
 
 class gs_blame_navigate_chunk(GsNavigate):
-
     """
     Move cursor to the next (or previous) different commit
     """
@@ -527,7 +493,6 @@ class gs_blame_navigate_chunk(GsNavigate):
 
 
 class gs_blame_navigate_head(GsNavigate):
-
     """
     Move cursor to the most recent changes
     """
@@ -537,11 +502,12 @@ class gs_blame_navigate_head(GsNavigate):
     def get_available_regions(self):
         selector = (
             "meta.current-commit.blame.git-savvy"
-            if self.view.settings().get("git_savvy.commit_hash") else
-            "meta.not-committed.blame.git-savvy"
+            if self.view.settings().get("git_savvy.commit_hash")
+            else "meta.not-committed.blame.git-savvy"
         )
         return [
             branch_region
             for region in self.view.find_by_selector(selector)
             # Grab the line region to pin the cursor at the first column
-            for branch_region in self.view.lines(region)]
+            for branch_region in self.view.lines(region)
+        ]

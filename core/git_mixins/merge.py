@@ -14,7 +14,6 @@ from ...common import util
 
 
 class MergeMixin(mixin_base):
-
     def launch_tool_for_file(self, fpath):
         """
         Given the relative path to a tracked file with a merge conflict,
@@ -65,21 +64,13 @@ class MergeMixin(mixin_base):
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 
-            util.debug.log_process(
-                merge_cmd_args, repo_path, os.environ, startupinfo
-            )
+            util.debug.log_process(merge_cmd_args, repo_path, os.environ, startupinfo)
 
-            p = subprocess.Popen(
-                merge_cmd_args,
-                cwd=repo_path,
-                env=os.environ,
-                startupinfo=startupinfo
-            )
+            p = subprocess.Popen(merge_cmd_args, cwd=repo_path, env=os.environ, startupinfo=startupinfo)
             ret_code = p.wait()
 
             tool = self.get_configured_tool()
-            trust_exit = self.git(
-                'config', '--bool', f'mergetool.{tool}.trustExitCode') == 'true'
+            trust_exit = self.git("config", "--bool", f"mergetool.{tool}.trustExitCode") == "true"
 
             if ret_code == 0:
                 if trust_exit:
@@ -97,8 +88,7 @@ class MergeMixin(mixin_base):
 
     def resolve_merge(self, path):
         self.git("add", path)
-        sublime.set_timeout_async(
-            lambda: util.view.refresh_gitsavvy(sublime.active_window().active_view()))
+        sublime.set_timeout_async(lambda: util.view.refresh_gitsavvy(sublime.active_window().active_view()))
 
     def get_configured_tool(self):
         return self.git("config", "merge.tool").strip()

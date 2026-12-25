@@ -41,10 +41,7 @@ class WorktreesMixin(mixin_base):
             locked = info.get("locked", False)
             prunable = info.get("prunable", False)
 
-            worktrees.append(Worktree(
-                path, commit_hash, branch_name, is_main,
-                locked, prunable
-            ))
+            worktrees.append(Worktree(path, commit_hash, branch_name, is_main, locked, prunable))
 
         current: dict = {}
         stdout: str = self.git("worktree", "list", "--porcelain", "-z")
@@ -52,18 +49,18 @@ class WorktreesMixin(mixin_base):
             if field.startswith("worktree "):
                 commit_current(current)
                 current = {}
-                current["path"] = field[len("worktree "):].strip()
+                current["path"] = field[len("worktree ") :].strip()
             elif field.startswith("HEAD "):
-                current["commit_hash"] = field[len("HEAD "):].strip()
+                current["commit_hash"] = field[len("HEAD ") :].strip()
             elif field.startswith("branch "):
-                branch_ref = field[len("branch "):].strip()
-                current["branch"] = branch_ref[len("refs/heads/"):]
+                branch_ref = field[len("branch ") :].strip()
+                current["branch"] = branch_ref[len("refs/heads/") :]
             elif field == "bare":
                 current["bare"] = True
             elif field.startswith("locked"):
-                current["locked"] = field[len("locked"):].strip() or True
+                current["locked"] = field[len("locked") :].strip() or True
             elif field.startswith("prunable"):
-                current["prunable"] = field[len("prunable"):].strip() or True
+                current["prunable"] = field[len("prunable") :].strip() or True
 
         commit_current(current)
         return worktrees

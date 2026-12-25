@@ -68,7 +68,7 @@ def parse_remote(remote):
     match = re.match(r"https?://([a-zA-Z-\.0-9]+)/([a-zA-Z-\._0-9]+)/([a-zA-Z-\._0-9]+)/?", url)
 
     if not match:
-        util.debug.log_error(f'Invalid gitlab url: {url}')
+        util.debug.log_error(f"Invalid gitlab url: {url}")
         return None
 
     fqdn, owner, repo = match.groups()
@@ -134,21 +134,20 @@ def gitlab_api_url(api_url_template, repository, url_params={}, query_params={})
     base_path = "/api/v4" if is_enterprise else ""
     # project ID can be specified as an encoded namespaced path:
     # https://docs.gitlab.com/ee/api/README.html#namespaced-path-encoding
-    project_id = interwebs.quote(f'{repository.owner}/{repository.repo}', safe='')
-    url_params['project_id'] = project_id
+    project_id = interwebs.quote(f"{repository.owner}/{repository.repo}", safe="")
+    url_params["project_id"] = project_id
     request_path = api_url_template.format(**url_params)
     return fqdn, f"{base_path}{request_path}?{interwebs.urlencode(query_params)}"
 
 
 def validate_response(response, method="GET"):
-    action = {"GET": 'querying', "POST": 'posting to'}[method]
+    action = {"GET": "querying", "POST": "posting to"}[method]
 
     if response.status in [401, 403]:
         raise FailedGitLabRequest(AUTH_ERROR_TEMPLATE.format(action=action))
 
     if response.status < 200 or response.status > 299 or not response.is_json:
-        raise FailedGitLabRequest(GITLAB_ERROR_TEMPLATE.format(
-            action=action, payload=response.payload))
+        raise FailedGitLabRequest(GITLAB_ERROR_TEMPLATE.format(action=action, payload=response.payload))
 
 
 def get_common_kwargs(gitlab_repo):
@@ -156,7 +155,7 @@ def get_common_kwargs(gitlab_repo):
     Prepare ommon parameters for the request such as port, https
     and authentication headers
     """
-    headers = {'Private-Token': gitlab_repo.token} if gitlab_repo.token else None
+    headers = {"Private-Token": gitlab_repo.token} if gitlab_repo.token else None
     return dict(port=443, https=True, headers=headers)
 
 
@@ -169,11 +168,9 @@ def query_gitlab(api_url_template, gitlab_repo, url_params={}, query_params={}):
     fqdn, path = gitlab_api_url(api_url_template, gitlab_repo, url_params, query_params)
     kwargs = get_common_kwargs(gitlab_repo)
 
-    util.debug.add_to_log({
-        "type": "debug",
-        "error": f'sending gitlab request to {fqdn}, path={path}, '
-                 f'kwargs: {kwargs}'
-    })
+    util.debug.add_to_log(
+        {"type": "debug", "error": f"sending gitlab request to {fqdn}, path={path}, kwargs: {kwargs}"}
+    )
     response = interwebs.get(fqdn, path=path, **kwargs)
     validate_response(response)
 
@@ -188,7 +185,7 @@ def iteratively_query_gitlab(api_url_template, gitlab_repo, url_params={}, query
     Like `query_gitlab` but return a generator by repeatedly
     iterating until no link to next page.
     """
-    query_params['per_page'] = GITLAB_PER_PAGE_MAX
+    query_params["per_page"] = GITLAB_PER_PAGE_MAX
     fqdn, path = gitlab_api_url(api_url_template, gitlab_repo, url_params, query_params)
     kwargs = get_common_kwargs(gitlab_repo)
 
@@ -217,14 +214,11 @@ def iteratively_query_gitlab(api_url_template, gitlab_repo, url_params={}, query
             break
 
 
-get_merge_requests = partial(
-    iteratively_query_gitlab, "/projects/{project_id}/merge_requests")
-get_merge_request_changes = partial(
-    query_gitlab,
-    "/projects/{project_id}/merge_requests/{mr_id}/changes")
+get_merge_requests = partial(iteratively_query_gitlab, "/projects/{project_id}/merge_requests")
+get_merge_request_changes = partial(query_gitlab, "/projects/{project_id}/merge_requests/{mr_id}/changes")
 get_merge_request_diff_versions = partial(
-    iteratively_query_gitlab,
-    "/projects/{project_id}/merge_requests/{mr_id}/versions")
+    iteratively_query_gitlab, "/projects/{project_id}/merge_requests/{mr_id}/versions"
+)
 get_merge_request_version_diff = partial(
-    query_gitlab,
-    "/projects/{project_id}/merge_requests/{mr_id}/versions/{version_id}")
+    query_gitlab, "/projects/{project_id}/merge_requests/{mr_id}/versions/{version_id}"
+)

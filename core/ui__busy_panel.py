@@ -25,10 +25,7 @@ class AnimatedText_(NamedTuple):
 
 
 def AnimatedText(*text: str, tick: float = 0.2, start_after: float = 0.8):
-    ticks = chain(
-        [int(start_after * 1000)],
-        repeat(int(tick * 1000))
-    )
+    ticks = chain([int(start_after * 1000)], repeat(int(tick * 1000)))
     return AnimatedText_(cycle(text), ticks)
 
 
@@ -81,9 +78,11 @@ def show_busy_panel[T](
         aborted = True
 
     if isinstance(text, str):
+
         def working_indicator(*_) -> None:
             show_quick_panel(window, [text], working_indicator, abort)
     else:
+
         def working_indicator(*_) -> None:
             text_, cycle_time = next(text)
             show_quick_panel(window, [text_], working_indicator, abort)

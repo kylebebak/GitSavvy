@@ -2,14 +2,10 @@ from sublime_plugin import TextCommand
 
 from ...core.git_command import GitCommand
 
-__all__ = (
-    "gs_handle_vintageous",
-    "gs_handle_arrow_keys"
-)
+__all__ = ("gs_handle_vintageous", "gs_handle_arrow_keys")
 
 
 class gs_handle_vintageous(TextCommand, GitCommand):
-
     """
     Set the vintageous_friendly view setting if needed.
     Enter insert mode if vintageous_enter_insert_mode option is enabled.
@@ -27,7 +23,6 @@ class gs_handle_vintageous(TextCommand, GitCommand):
 
 
 class gs_handle_arrow_keys(TextCommand, GitCommand):
-
     """
     Set the arrow_keys_navigation view setting if needed.
     It allows navigation by using arrow keys.

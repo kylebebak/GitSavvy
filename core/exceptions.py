@@ -8,14 +8,16 @@ from ..common import util
 
 
 class GitSavvyError(Exception):
-    def __init__(self,
-                 msg: str,
-                 *,
-                 cmd: Sequence[str] | None = None,
-                 stdout: str = "",
-                 stderr: str = "",
-                 show_panel: bool = True,
-                 window: sublime.Window | None = None) -> None:
+    def __init__(
+        self,
+        msg: str,
+        *,
+        cmd: Sequence[str] | None = None,
+        stdout: str = "",
+        stderr: str = "",
+        show_panel: bool = True,
+        window: sublime.Window | None = None,
+    ) -> None:
         super().__init__(msg)
         self.message = msg
         self.cmd = cmd

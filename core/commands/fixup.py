@@ -12,9 +12,7 @@ class GsFixupFromStageCommand(gs_log_current_branch):
     def run(self):
         status = self.get_working_dir_status()
         if status.unstaged_files or status.merge_conflicts:
-            sublime.message_dialog(
-                "Unable to perform rebase actions while repo is in unclean state."
-            )
+            sublime.message_dialog("Unable to perform rebase actions while repo is in unclean state.")
             return
         if not status.staged_files:
             sublime.message_dialog("No staged files.")

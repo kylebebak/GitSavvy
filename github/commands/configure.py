@@ -14,9 +14,7 @@ from GitSavvy.core.utils import hprint
 
 from ..git_mixins import GithubRemotesMixin
 
-__all__ = (
-    "gs_github_configure_remote",
-)
+__all__ = ("gs_github_configure_remote",)
 
 
 class gs_github_configure_remote(WindowCommand, GithubRemotesMixin, GitCommand):
@@ -36,10 +34,9 @@ class gs_github_configure_remote(WindowCommand, GithubRemotesMixin, GitCommand):
                 remote_name,
                 (
                     # if the remote_name changes, a possible set branch is invalid
-                    None if remote_name != currently_set_remote
-                    else currently_set_branch
+                    None if remote_name != currently_set_remote else currently_set_branch
                 ),
-                len(remotes) == 1
+                len(remotes) == 1,
             )
 
         show_remote_panel(on_done, remotes=remotes, allow_direct=True)
@@ -49,7 +46,7 @@ class gs_github_configure_remote(WindowCommand, GithubRemotesMixin, GitCommand):
         remote_name: str,
         currently_set_branch: str | None,
         only_one_remote_defined: bool,
-        _hide_overlay: bool = False
+        _hide_overlay: bool = False,
     ):
         """Determine the default branch of the given remote."""
         default_branch = self.guess_default_branch(remote_name)
@@ -61,8 +58,8 @@ class gs_github_configure_remote(WindowCommand, GithubRemotesMixin, GitCommand):
 
         items = [
             sublime.QuickPanelItem(
-                b.canonical_name,
-                annotation="(default)" if b.canonical_name == default_branch else "")
+                b.canonical_name, annotation="(default)" if b.canonical_name == default_branch else ""
+            )
             for b in branches
         ] + [f"Refresh `{remote_name}`"]
 
@@ -70,36 +67,26 @@ class gs_github_configure_remote(WindowCommand, GithubRemotesMixin, GitCommand):
             if idx == len(items) - 1:
                 show_busy_panel(
                     self.window,
-                    AnimatedText(
-                        f"Refreshing `{remote_name}`...",
-                        f"Refreshing `{remote_name}`.. ",
-                        tick=0.3
-                    ),
+                    AnimatedText(f"Refreshing `{remote_name}`...", f"Refreshing `{remote_name}`.. ", tick=0.3),
                     task=lambda: self.fetch(remote_name),
                     kont=lambda: self.ask_for_default_branch(
                         remote_name, currently_set_branch, only_one_remote_defined
-                    )
+                    ),
                 )
                 return
 
             branch = branches[idx]
             if branch.canonical_name == default_branch:
-                hprint(
-                    f"Skip forcing the integration branch to {branch.canonical_name} "
-                    f"as that's the default.")
+                hprint(f"Skip forcing the integration branch to {branch.canonical_name} as that's the default.")
                 if only_one_remote_defined:
                     self.persist_integration(None, None)
                     self.window.status_message("Unset all integration settings.")
                 else:
                     self.persist_integration(remote_name, None)
-                    self.window.status_message(
-                        f"Configured {remote_name} to be the integration remote."
-                    )
+                    self.window.status_message(f"Configured {remote_name} to be the integration remote.")
             else:
                 self.persist_integration(remote_name, branch)
-                self.window.status_message(
-                    f"Configured {branch.canonical_name} to be the integration branch."
-                )
+                self.window.status_message(f"Configured {branch.canonical_name} to be the integration branch.")
 
         show_quick_panel(self.window, items, on_done, selected_index=selected)
 

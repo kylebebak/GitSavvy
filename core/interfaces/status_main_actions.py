@@ -9,9 +9,7 @@ from ..base_commands import GsWindowCommand
 from ..ui__quick_panel import SEPARATOR, show_quick_panel
 from ..utils import open_folder_in_new_window
 
-__all__ = (
-    "gs_status_action_menu",
-)
+__all__ = ("gs_status_action_menu",)
 
 
 class gs_status_action_menu(GsWindowCommand):
@@ -74,11 +72,7 @@ class gs_status_action_menu(GsWindowCommand):
             state = self.current_state()
             branches = state.get("branches", [])
             current_branch = next(
-                (
-                    branch
-                    for branch in branches
-                    if branch.active
-                ),
+                (branch for branch in branches if branch.active),
                 None,
             )
             current_branch_name = current_branch.name if current_branch else None

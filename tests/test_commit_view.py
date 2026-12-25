@@ -10,41 +10,50 @@ from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     (
-        dedent("""\
+        dedent(
+            """\
 
-        """.rstrip()),
-        ""
+        """.rstrip()
+        ),
+        "",
     ),
     (
-        dedent("""\
+        dedent(
+            """\
 
         ## To make a commit, ...
-        """.rstrip()),
-        ""
+        """.rstrip()
+        ),
+        "",
     ),
     (
-        dedent("""\
+        dedent(
+            """\
         The subject
         ## To make a commit, ...
-        """.rstrip()),
-        "The subject"
+        """.rstrip()
+        ),
+        "The subject",
     ),
     (
-        dedent("""\
+        dedent(
+            """\
         The subject
         b
         c
         d
         ## To make a commit, ...
-        """.rstrip()),
-        dedent("""\
+        """.rstrip()
+        ),
+        dedent(
+            """\
         The subject
         b
         c
         d
-        """.rstrip())
+        """.rstrip()
+        ),
     ),
-
 ]
 
 
@@ -58,7 +67,7 @@ class TestExtractCommitMessage(DeferrableTestCase):
 
     @classmethod
     def tearDownClass(self):
-        self.window.run_command('close_window')
+        self.window.run_command("close_window")
 
     def tearDown(self):
         unstub()
@@ -69,7 +78,7 @@ class TestExtractCommitMessage(DeferrableTestCase):
         self.addCleanup(view.close)
 
         view.set_syntax_file("Packages/GitSavvy/syntax/make_commit.sublime-syntax")
-        view.run_command('append', {'characters': VIEW_CONTENT})
+        view.run_command("append", {"characters": VIEW_CONTENT})
         view.set_scratch(True)
 
         self.assertEqual(output, extract_commit_message(view).strip())
@@ -80,14 +89,18 @@ class TestExtractCommitMessage(DeferrableTestCase):
         exists = os.path.exists
         when(os.path).exists(...).thenAnswer(exists)
         when(os.path).exists("/foo").thenReturn(True)
-        when(gs_prepare_commit_refresh_diff).git("diff", ...).thenReturn(dedent("""\
+        when(gs_prepare_commit_refresh_diff).git("diff", ...).thenReturn(
+            dedent(
+                """\
         diff --git a/bar/test.txt b/bar/test.txt
         index 9303f2c..5a9ce64 100644
         --- a/bar/test.txt
         +++ b/bar/test.txt
         @@ -1,14 +1,22 @@
         This is a diff
-        """.rstrip()).encode())
+        """.rstrip()
+            ).encode()
+        )
 
         self.window.run_command("gs_commit", {"repo_path": "/foo"})
         yield self.window.active_view().name() == "COMMIT: foo"

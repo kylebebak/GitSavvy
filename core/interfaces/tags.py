@@ -86,7 +86,6 @@ TAG_DELETE_MESSAGE = "Tag(s) deleted."
 
 
 class gs_show_tags(WindowCommand, GitCommand):
-
     """
     Open a branch dashboard for the active Git repository.
     """
@@ -96,7 +95,6 @@ class gs_show_tags(WindowCommand, GitCommand):
 
 
 class TagsInterface(ui.ReactiveInterface, GitCommand):
-
     """
     Tags dashboard.
     """
@@ -140,16 +138,11 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
       REMOTE ({remote_name}):
     {remote_tags_list}"""
 
-    subscribe_to = {
-        "local_tags", "long_status", "recent_commits", "remotes", "remotes_with_no_tags_set"
-    }
+    subscribe_to = {"local_tags", "long_status", "recent_commits", "remotes", "remotes_with_no_tags_set"}
     state: TagsViewState
 
     def initial_state(self):
-        return {
-            'show_remotes': self.savvy_settings.get("show_remotes_in_branch_dashboard"),
-            'remote_tags_info': {}
-        }
+        return {"show_remotes": self.savvy_settings.get("show_remotes_in_branch_dashboard"), "remote_tags_info": {}}
 
     def title(self) -> str:
         return f"TAGS: {os.path.basename(self.repo_path)}"
@@ -160,40 +153,36 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         enqueue_on_worker(self.get_remotes)
         enqueue_on_worker(self.get_remotes_for_which_to_skip_tags)
         enqueue_on_worker(self.maybe_populate_remote_tags)
-        if (
-            self.state.get("remotes") is not None
-            and self.state.get("remotes_with_no_tags_set") is not None
-        ):
+        if self.state.get("remotes") is not None and self.state.get("remotes_with_no_tags_set") is not None:
             # update `remote_tags_info` immediately from the cache
             self.maybe_populate_remote_tags()
         self.view.run_command("gs_update_status")
 
-        self.update_state({
-            'git_root': self.short_repo_path,
-            'max_items': self.savvy_settings.get("max_items_in_tags_dashboard", None),
-            'show_help': not self.view.settings().get("git_savvy.help_hidden"),
-        })
+        self.update_state(
+            {
+                "git_root": self.short_repo_path,
+                "max_items": self.savvy_settings.get("max_items_in_tags_dashboard", None),
+                "show_help": not self.view.settings().get("git_savvy.help_hidden"),
+            }
+        )
 
     @ui.inject_state()
-    def maybe_populate_remote_tags(self,
-                                   remotes: dict[str, str],
-                                   remotes_with_no_tags_set: set[str],
-                                   remote_tags_info: RemoteTagsInfo) -> None:
+    def maybe_populate_remote_tags(
+        self, remotes: dict[str, str], remotes_with_no_tags_set: set[str], remote_tags_info: RemoteTagsInfo
+    ) -> None:
         def do_tags_fetch(remote_name):
             try:
                 new_state: FetchStateMachine = {
                     "state": "succeeded",
-                    "tags": list(self.get_remote_tags(remote_name).all)
+                    "tags": list(self.get_remote_tags(remote_name).all),
                 }
             except GitSavvyError as e:
-                new_state = {
-                    "state": "erred",
-                    "message": e.stderr.strip()
-                }
+                new_state = {"state": "erred", "message": e.stderr.strip()}
 
             def sink():
                 remote_tags_info[remote_name] = new_state
                 self.just_render()
+
             enqueue_on_worker(sink)  # fan-in
 
         actual_remotes_to_fetch = remotes.keys() - remotes_with_no_tags_set
@@ -206,17 +195,13 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             self.just_render()
 
         for remote_name in additions:
-            run_on_new_thread(do_tags_fetch, remote_name)    # fan-out
-            remote_tags_info[remote_name] = {
-                "state": "loading"
-            }
+            run_on_new_thread(do_tags_fetch, remote_name)  # fan-out
+            remote_tags_info[remote_name] = {"state": "loading"}
 
     @contextmanager
     def keep_cursor_on_something(self) -> Generator[None]:
         on_special_symbol = partial(
-            self.cursor_is_on_something,
-            "meta.git-savvy.tags.tag"
-            ", constant.other.git-savvy.sha1"
+            self.cursor_is_on_something, "meta.git-savvy.tags.tag, constant.other.git-savvy.sha1"
         )
 
         yield
@@ -239,10 +224,9 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return "{0.hash} {0.message}".format(recent_commits[0])
 
     @ui.section("local_tags")
-    def render_local_tags(self,
-                          local_tags: TagList,
-                          max_items: int,
-                          remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
+    def render_local_tags(
+        self, local_tags: TagList, max_items: int, remote_tags_info: RemoteTagsInfo
+    ) -> ui.RenderFnReturnType:
         if not any(local_tags.all):
             return NO_LOCAL_TAGS_MESSAGE
 
@@ -264,34 +248,37 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                 return " "
 
         else:
+
             def maybe_mark(tag):
                 return " "
 
-        return "\n{}\n".format(" " * 60).join(  # need some spaces on the separator line otherwise
-                                                # the syntax expects the remote section begins
-            filter_((
-                "\n".join(
-                    f"    {self.get_short_hash(tag.sha)} {tag.tag}"
-                    for tag in local_tags.regular[:max_items]
-                ),
-                "\n".join(
-                    "   {}{} {:<10} {}{}".format(
-                        maybe_mark(tag),
-                        self.get_short_hash(tag.sha),
-                        tag.tag,
-                        tag.human_date,
-                        f" ({tag.relative_date})" if tag.relative_date != tag.human_date else ""
-                    )
-                    for tag in local_tags.versions[:max_items]
+        return "\n{}\n".format(
+            " " * 60
+        ).join(  # need some spaces on the separator line otherwise
+            # the syntax expects the remote section begins
+            filter_(
+                (
+                    "\n".join(
+                        f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in local_tags.regular[:max_items]
+                    ),
+                    "\n".join(
+                        "   {}{} {:<10} {}{}".format(
+                            maybe_mark(tag),
+                            self.get_short_hash(tag.sha),
+                            tag.tag,
+                            tag.human_date,
+                            f" ({tag.relative_date})" if tag.relative_date != tag.human_date else "",
+                        )
+                        for tag in local_tags.versions[:max_items]
+                    ),
                 )
-            ))
+            )
         )
 
     @ui.section("remote_tags")
-    def render_remote_tags(self,
-                           remotes: dict[str, str],
-                           show_remotes: bool,
-                           remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
+    def render_remote_tags(
+        self, remotes: dict[str, str], show_remotes: bool, remote_tags_info: RemoteTagsInfo
+    ) -> ui.RenderFnReturnType:
         if not remotes:
             return "\n"
 
@@ -324,23 +311,19 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return self.template_help
 
     @ui.inject_state()
-    def get_remote_tags_list(self,
-                             remote_name: str,
-                             remote_info: FetchStateMachine,
-                             local_tags: TagList,
-                             max_items: int) -> str:
+    def get_remote_tags_list(
+        self, remote_name: str, remote_info: FetchStateMachine, local_tags: TagList, max_items: int
+    ) -> str:
         if remote_info["state"] == "succeeded":
             if remote_info["tags"]:
                 seen = {(tag.sha, tag.tag) for tag in local_tags.all}
                 tags_list = [
-                    tag
-                    for tag in remote_info["tags"]
-                    if tag.tag[-3:] != "^{}" and (tag.sha, tag.tag) not in seen
+                    tag for tag in remote_info["tags"] if tag.tag[-3:] != "^{}" and (tag.sha, tag.tag) not in seen
                 ]
-                msg = "\n".join(
-                    f"    {self.get_short_hash(tag.sha)} {tag.tag}"
-                    for tag in tags_list[:max_items]
-                ) or NO_MORE_TAGS_MESSAGE
+                msg = (
+                    "\n".join(f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in tags_list[:max_items])
+                    or NO_MORE_TAGS_MESSAGE
+                )
 
             else:
                 msg = NO_REMOTE_TAGS_MESSAGE
@@ -351,10 +334,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         elif remote_info["state"] == "loading":
             msg = LOADING_TAGS_MESSAGE
 
-        return self.template_remote.format(
-            remote_name=remote_name,
-            remote_tags_list=msg
-        )
+        return self.template_remote.format(remote_name=remote_name, remote_tags_list=msg)
 
     def render_remote_tags_off(self) -> str:
         return "\n  ** Press [e] to toggle display of remote branches. **\n"
@@ -368,27 +348,22 @@ class TagsInterfaceCommand(ui.InterfaceCommand):
     interface: TagsInterface
 
     def selected_local_tags(self) -> list[str]:
-        return ui.extract_by_selector(
-            self.view, TAGS_SELECTOR, self.region_name_for("local_tags"))
+        return ui.extract_by_selector(self.view, TAGS_SELECTOR, self.region_name_for("local_tags"))
 
     def selected_local_commits(self) -> list[str]:
-        return ui.extract_by_selector(
-            self.view, SHA_SELECTOR, self.region_name_for("local_tags"))
+        return ui.extract_by_selector(self.view, SHA_SELECTOR, self.region_name_for("local_tags"))
 
     def selected_remote_tags(self, remote_name: str) -> list[str]:
-        return ui.extract_by_selector(
-            self.view, TAGS_SELECTOR, self.remote_section_name_for(remote_name))
+        return ui.extract_by_selector(self.view, TAGS_SELECTOR, self.remote_section_name_for(remote_name))
 
     def selected_remote_commits(self, remote_name: str) -> list[str]:
-        return ui.extract_by_selector(
-            self.view, SHA_SELECTOR, self.remote_section_name_for(remote_name))
+        return ui.extract_by_selector(self.view, SHA_SELECTOR, self.remote_section_name_for(remote_name))
 
     def remote_section_name_for(self, remote_name: str) -> str:
         return self.region_name_for("remote_tags_list_" + remote_name)
 
 
 class gs_tags_toggle_remotes(TagsInterfaceCommand):
-
     """
     Toggle display of the remote tags.
     """
@@ -404,7 +379,6 @@ class gs_tags_toggle_remotes(TagsInterfaceCommand):
 
 
 class gs_tags_refresh(TagsInterfaceCommand):
-
     """
     Refresh the tags dashboard.
     """
@@ -425,7 +399,6 @@ EXTRACT_COMMIT = re.compile(r"\(was (.+)\)")
 
 
 class gs_tags_delete(TagsInterfaceCommand):
-
     """
     Delete selected tag(s).
     """
@@ -457,17 +430,11 @@ class gs_tags_delete(TagsInterfaceCommand):
             tags_to_delete = self.selected_remote_tags(remote_name)
             all_deleted_tags += tags_to_delete
             if tags_to_delete:
-                self.git(
-                    "push",
-                    remote_name,
-                    "--delete",
-                    *("refs/tags/" + tag for tag in tags_to_delete)
-                )
+                self.git("push", remote_name, "--delete", *("refs/tags/" + tag for tag in tags_to_delete))
         return all_deleted_tags
 
 
 class gs_tags_push(TagsInterfaceCommand):
-
     """
     Displays a panel of all remotes defined for the repository, then push
     selected or all tag(s) to the selected remote.
@@ -476,11 +443,7 @@ class gs_tags_push(TagsInterfaceCommand):
     def run(self, edit) -> None:
         remotes = self.interface.state["remotes"]
         actual_remotes_to_fetch = remotes.keys() - self.interface.state["remotes_with_no_tags_set"]
-        remote_candidates = {
-            name: url
-            for name, url in remotes.items()
-            if name in actual_remotes_to_fetch
-        }
+        remote_candidates = {name: url for name, url in remotes.items() if name in actual_remotes_to_fetch}
         show_remote_panel(self.push_selected, remotes=remote_candidates, allow_direct=True)
 
     @on_worker
@@ -497,7 +460,6 @@ class gs_tags_push(TagsInterfaceCommand):
 
 
 class gs_tags_show_commit(TagsInterfaceCommand):
-
     """
     Display the commit for the selected tag's hash.
     """
@@ -544,31 +506,27 @@ class gs_tags_show_graph(TagsInterfaceCommand):
         if len(tags) > 1:
             flash(self.view, "Can only follow one tag. Taking the first one")
 
-        self.window.run_command('gs_graph', {
-            'all': True,
-            'follow': f"tag: {tags[0]}"
-        })
+        self.window.run_command("gs_graph", {"all": True, "follow": f"tag: {tags[0]}"})
 
 
 class gs_tags_navigate_tag(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable tag in the dashboard.
     """
+
     offset = 0
 
     def get_available_regions(self):
         return self.view.find_by_selector(
-            "constant.other.git-savvy.tags.sha1"
-            ", meta.git-savvy.summary-header constant.other.git-savvy.sha1"
+            "constant.other.git-savvy.tags.sha1, meta.git-savvy.summary-header constant.other.git-savvy.sha1"
         )
 
 
 class gs_tags_navigate_to_next_tag(GsNavigate):
-
     """
     Move cursor to the next (or previous) selectable tag in the dashboard.
     """
+
     offset = 0
 
     def get_available_regions(self):

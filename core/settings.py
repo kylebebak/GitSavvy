@@ -8,10 +8,7 @@ import sublime_plugin
 
 from GitSavvy.core.fns import maybe
 
-__all__ = (
-    "ProjectFileChanges",
-)
-
+__all__ = ("ProjectFileChanges",)
 
 
 class GitSavvySettings:

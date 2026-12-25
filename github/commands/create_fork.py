@@ -10,11 +10,10 @@ START_CREATE_MESSAGE = "Forking {repo} ..."
 END_CREATE_MESSAGE = "Fork created successfully."
 
 
-__all__ = ['gs_github_create_fork']
+__all__ = ["gs_github_create_fork"]
 
 
 class gs_github_create_fork(GsWindowCommand, git_mixins.GithubRemotesMixin):
-
     @on_worker
     def run(self, default_branch_only=None):
         remotes = self.get_remotes()
@@ -28,23 +27,13 @@ class gs_github_create_fork(GsWindowCommand, git_mixins.GithubRemotesMixin):
         result = github.create_fork(base_remote, default_branch_only=default_branch_only)
         util.debug.add_to_log({"github: fork result": result})
 
-        url = (
-            result["ssh_url"]
-            if base_remote_url.startswith("git@")
-            else result["clone_url"]
-        )
+        url = result["ssh_url"] if base_remote_url.startswith("git@") else result["clone_url"]
         for remote_name, remote_url in remotes.items():
             if remote_url == url:
                 sublime.ok_cancel_dialog(
-                    "You forked previously!  "
-                    f"The fork is available under the name '{remote_name}'."
-
+                    f"You forked previously!  The fork is available under the name '{remote_name}'."
                 )
                 break
         else:
             self.window.status_message(END_CREATE_MESSAGE)
-            self.window.run_command("gs_remote_add", {
-                "url": url,
-                "set_as_push_default": True,
-                "ignore_tags": True
-            })
+            self.window.run_command("gs_remote_add", {"url": url, "set_as_push_default": True, "ignore_tags": True})

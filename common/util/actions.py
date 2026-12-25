@@ -6,8 +6,8 @@ import sublime
 
 from ...core.settings import GitSavvySettings
 
-T = TypeVar('T')
-P = ParamSpec('P')
+T = TypeVar("T")
+P = ParamSpec("P")
 
 
 def destructive(description: str) -> Callable[[Callable[P, T]], Callable[P, T | None]]:
@@ -20,10 +20,13 @@ def destructive(description: str) -> Callable[[Callable[P, T]], Callable[P, T | 
                     "This is a destructive action.  \n\n"
                     "Are you SURE you want to do this?  \n\n"
                     "(you can disable this prompt in "
-                    "GitSavvy settings)")
+                    "GitSavvy settings)"
+                )
                 if not sublime.ok_cancel_dialog(message):
                     return None
 
             return fn(*args, **kwargs)
+
         return wrapped_fn
+
     return decorator

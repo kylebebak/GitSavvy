@@ -20,7 +20,6 @@ FIXUP = "    git: fixup from stage"
 
 
 class GsQuickStageCommand(WindowCommand, GitCommand):
-
     """
     Display a quick panel of unstaged files in the current git repository,
     allowing the user to select one or more files for staging.
@@ -97,11 +96,7 @@ class GsQuickStageCommand(WindowCommand, GitCommand):
         menu_options = []
 
         for entry in status.unstaged_files:
-            filename = (
-                entry.path + " <- " + entry.path_alt
-                if entry.path_alt
-                else entry.path
-            )
+            filename = entry.path + " <- " + entry.path_alt if entry.path_alt else entry.path
             menu_text = f"[{entry.working_status}] {filename}"
             menu_options.append(MenuOption(True, menu_text, filename, False))
 

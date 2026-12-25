@@ -28,7 +28,6 @@ __all__ = (
 )
 
 
-
 from ..types import LineNo
 
 LineRange = tuple[LineNo, LineNo]
@@ -70,28 +69,25 @@ class gs_line_history(TextCommand, GitCommand):
         if view.is_dirty():
             flash(view, "Hint: For unsaved files the line selection is probably not correct.")
 
-        ranges = [
-            (line_on_point(view, s.begin()), line_on_point(view, s.end()))
-            for s in view.sel()
-        ]
+        ranges = [(line_on_point(view, s.begin()), line_on_point(view, s.end())) for s in view.sel()]
         if not ranges:
             flash(view, "No cursor to compute a line range from.")
             return
 
         diff = self.no_context_diff(None, "HEAD", file_path)
         ranges = [
-            (
-                self.adjust_line_according_to_diff(diff, a),
-                self.adjust_line_according_to_diff(diff, b)
-            )
+            (self.adjust_line_according_to_diff(diff, a), self.adjust_line_according_to_diff(diff, b))
             for a, b in ranges
         ]
 
-        window.run_command("gs_open_line_history", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "ranges": ranges,
-        })
+        window.run_command(
+            "gs_open_line_history",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "ranges": ranges,
+            },
+        )
 
     def from_inline_diff_view(self, view: sublime.View, window: sublime.Window) -> None:
         settings = view.settings()
@@ -108,20 +104,20 @@ class gs_line_history(TextCommand, GitCommand):
             new_row = self.reverse_adjust_line_according_to_hunks(hunks, actual_line)
             return new_row
 
-        ranges = [
-            (compute_lineno(s.begin()), compute_lineno(s.end()))
-            for s in view.sel()
-        ]
+        ranges = [(compute_lineno(s.begin()), compute_lineno(s.end())) for s in view.sel()]
         if not ranges:
             flash(view, "No cursor to compute a line range from.")
             return
 
-        window.run_command("gs_open_line_history", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "ranges": ranges,
-            "commit": commit_hash,
-        })
+        window.run_command(
+            "gs_open_line_history",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "ranges": ranges,
+                "commit": commit_hash,
+            },
+        )
 
     def from_diff(self, view: sublime.View, window: sublime.Window, first_sel: sublime.Region) -> None:
         settings = view.settings()
@@ -141,10 +137,7 @@ class gs_line_history(TextCommand, GitCommand):
         if not file_path:
             flash(view, "Can't extract a file path.")
             return
-        commit_hash = (
-            d.commit_hash_before_pt(first_sel.begin())
-            or settings.get("git_savvy.diff_view.target_commit")
-        )
+        commit_hash = d.commit_hash_before_pt(first_sel.begin()) or settings.get("git_savvy.diff_view.target_commit")
 
         if first_sel.empty():
             changed_lines = [line for line in hunk.content().lines() if not line.is_context()]
@@ -173,46 +166,40 @@ class gs_line_history(TextCommand, GitCommand):
         # the "a" metadata as on the "b" side is the uncommitted
         # version of the file.
         if not commit_hash:
-            ranges = [(
-                hunk_with_linenos[rel_begin][1].a,
-                hunk_with_linenos[rel_end][1].a
-            )]
+            ranges = [(hunk_with_linenos[rel_begin][1].a, hunk_with_linenos[rel_end][1].a)]
         else:
             end_line = hunk_with_linenos[rel_end]
-            ranges = [(
-                hunk_with_linenos[rel_begin][1].b,
-                (
-                    end_line[1].b
-                    + (1 if end_line[0].is_from_line() else 0)
-                )
-            )]
+            ranges = [(hunk_with_linenos[rel_begin][1].b, (end_line[1].b + (1 if end_line[0].is_from_line() else 0)))]
 
-        window.run_command("gs_open_line_history", {
-            "repo_path": repo_path,
-            "file_path": os.path.join(repo_path, file_path),
-            "ranges": ranges,
-            "commit": commit_hash,
-        })
+        window.run_command(
+            "gs_open_line_history",
+            {
+                "repo_path": repo_path,
+                "file_path": os.path.join(repo_path, file_path),
+                "ranges": ranges,
+                "commit": commit_hash,
+            },
+        )
 
     def from_historical_file(self, view, window):
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         file_path = settings.get("git_savvy.file_path")
         commit_hash = settings.get("git_savvy.show_file_at_commit_view.commit")
-        ranges = [
-            (line_on_point(view, s.begin()), line_on_point(view, s.end()))
-            for s in view.sel()
-        ]
+        ranges = [(line_on_point(view, s.begin()), line_on_point(view, s.end())) for s in view.sel()]
         if not ranges:
             flash(view, "No cursor to compute a line range from.")
             return
 
-        window.run_command("gs_open_line_history", {
-            "repo_path": repo_path,
-            "file_path": file_path,
-            "ranges": ranges,
-            "commit": commit_hash,
-        })
+        window.run_command(
+            "gs_open_line_history",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                "ranges": ranges,
+                "commit": commit_hash,
+            },
+        )
 
 
 def line_on_point(view: sublime.View, pt: int) -> LineNo:
@@ -223,14 +210,9 @@ def line_on_point(view: sublime.View, pt: int) -> LineNo:
 class gs_open_line_history(WindowCommand, GitCommand):
     def run(self, repo_path: str, file_path: str, ranges: list[LineRange], commit: str | None = None) -> None:
         rel_file_path = os.path.relpath(file_path, repo_path)
-        title = ''.join(
-            [
-                'LOG: {}'.format(
-                    rel_file_path
-                    + (f'@{commit}' if commit else '')
-                )
-            ]
-            + [f' L{lr[0]}-{lr[1]}' for lr in ranges]
+        title = "".join(
+            ["LOG: {}".format(rel_file_path + (f"@{commit}" if commit else ""))]
+            + [f" L{lr[0]}-{lr[1]}" for lr in ranges]
         )
         view = util.view.create_scratch_view(
             self.window,
@@ -243,21 +225,18 @@ class gs_open_line_history(WindowCommand, GitCommand):
                 "result_file_regex": diff.FILE_RE,
                 "result_line_regex": diff.LINE_RE,
                 "result_base_dir": repo_path,
-            }
+            },
         )
 
         def render():
-            normalized_short_filename = rel_file_path.replace('\\', '/')
+            normalized_short_filename = rel_file_path.replace("\\", "/")
             cmd = (
                 [
-                    'log',
-                    '--decorate',
+                    "log",
+                    "--decorate",
                     "--format=fuller",
                 ]
-                + [
-                    f'-L{lr[0]},{lr[1]}:{normalized_short_filename}'
-                    for lr in ranges
-                ]
+                + [f"-L{lr[0]},{lr[1]}:{normalized_short_filename}" for lr in ranges]
                 + [commit]
             )
             with busy_indicator(view):
@@ -283,7 +262,7 @@ class gs_line_history_open_commit(TextCommand, GitCommand):
         diff = SplittedDiff.from_view(view)
         commits = filter_(diff.commit_hash_before_pt(s.begin()) for s in view.sel())
         for c in commits:
-            window.run_command('gs_show_commit', {'commit_hash': c})
+            window.run_command("gs_show_commit", {"commit_hash": c})
 
 
 class gs_line_history_open_graph_context(TextCommand, GitCommand):
@@ -295,10 +274,7 @@ class gs_line_history_open_graph_context(TextCommand, GitCommand):
 
         commit_hash = SplittedDiff.from_view(view).commit_hash_before_pt(view.sel()[0].begin())
         if commit_hash:
-            window.run_command("gs_graph", {
-                "all": True,
-                "follow": self.get_short_hash(commit_hash)
-            })
+            window.run_command("gs_graph", {"all": True, "follow": self.get_short_hash(commit_hash)})
 
 
 class gs_line_history_navigate(GsNavigate):
@@ -308,13 +284,7 @@ class gs_line_history_navigate(GsNavigate):
     def get_available_regions(self):
         commit_starts = self.view.find_by_selector("meta.commit-info.header")
         commits = [
-            sublime.Region(a.a, b.a - 1)
-            for a, b in pairwise(
-                chain(
-                    commit_starts,
-                    [sublime.Region(self.view.size())]
-                )
-            )
+            sublime.Region(a.a, b.a - 1) for a, b in pairwise(chain(commit_starts, [sublime.Region(self.view.size())]))
         ]
         if not self.forward:
             return commits
@@ -326,11 +296,13 @@ class gs_line_history_navigate(GsNavigate):
             sublime.Region(a.a, b.a - 1)
             for (a, type_), (b, _) in pairwise(
                 chain(
-                    sorted(chain(
-                        ((r, "hunk") for r in hunk_starts),
-                        ((r, "commit") for r in commit_starts),
-                    )),
-                    [(sublime.Region(self.view.size()), "end")]
+                    sorted(
+                        chain(
+                            ((r, "hunk") for r in hunk_starts),
+                            ((r, "commit") for r in commit_starts),
+                        )
+                    ),
+                    [(sublime.Region(self.view.size()), "end")],
                 )
             )
             if type_ == "hunk"

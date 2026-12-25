@@ -12,6 +12,7 @@ from ...core.settings import GitSavvySettings
 # DECORATORS #
 ##############
 
+
 def single_cursor_pt(run):
     def decorated_run(self, *args, **kwargs):
         view = self.view if hasattr(self, "view") else self.window.active_view()
@@ -20,6 +21,7 @@ def single_cursor_pt(run):
             return
 
         return run(self, cursors[0].a, *args, **kwargs)
+
     return decorated_run
 
 
@@ -55,15 +57,9 @@ def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, 
 
     type_str = f"git_savvy.{typ}_view"
     if type_str in options:
-        raise TypeError(
-            f"Do not declare '{type_str}' which is already given by the second argument"
-            )
+        raise TypeError(f"Do not declare '{type_str}' which is already given by the second argument")
 
-    defaults = {
-        type_str: True,
-        "scratch": True,
-        "read_only": True
-    }
+    defaults = {type_str: True, "scratch": True, "read_only": True}
     update_view(view, ChainMap(options, defaults))  # ty: ignore[invalid-argument-type]
     # Call `focus_view` so that `result_file_regex` et.al. settings get applied.
     # This does *not* in turn sends `on_activated` as the view gets activated
@@ -97,6 +93,7 @@ def get_is_view_of_type(view, typ):
 ##########
 # GLOBAL #
 ##########
+
 
 def refresh_gitsavvy_interfaces(
     window: sublime.Window | None,
@@ -168,6 +165,7 @@ def handle_closed_view(view: sublime.View) -> None:
 # IN-VIEW HELPER FUNCTIONS #
 ############################
 
+
 def _region_within_regions(all_outer, inner):
     for outer in all_outer:
         if outer.begin() <= inner.begin() and outer.end() >= inner.end():
@@ -181,9 +179,11 @@ def get_lines_from_regions(view, regions, valid_ranges=None):
 
     line_regions = (line for region in regions for line in view.lines(region))
 
-    valid_regions = ([region for region in line_regions if _region_within_regions(valid_ranges, region)]
-                     if valid_ranges else
-                     line_regions)
+    valid_regions = (
+        [region for region in line_regions if _region_within_regions(valid_ranges, region)]
+        if valid_ranges
+        else line_regions
+    )
 
     return [view.substr(region) for region in valid_regions]
 
@@ -203,6 +203,7 @@ def get_instance_after_pt(view, pt, pattern):
 #################
 # MISCELLANEOUS #
 #################
+
 
 def disable_other_plugins(view):
     # Disable key-bindings for Vitageous

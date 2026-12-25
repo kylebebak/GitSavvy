@@ -6,10 +6,7 @@ from ...common import util
 from ..runtime import on_worker
 from ..ui_mixins.quick_panel import show_remote_panel
 
-__all__ = (
-    "gs_fetch",
-    "gs_ff_update_branch"
-)
+__all__ = ("gs_fetch", "gs_ff_update_branch")
 
 
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
@@ -24,9 +21,8 @@ class gs_fetch(GsWindowCommand):
     Display a panel of all git remotes for active repository and
     do a `git fetch` asynchronously.
     """
-    defaults = {
-        "remote": ask_for_remote
-    }
+
+    defaults = {"remote": ask_for_remote}
 
     @on_worker
     def run(self, remote, refspec=None):
@@ -42,25 +38,18 @@ class gs_fetch(GsWindowCommand):
 
 
 class gs_ff_update_branch(GsWindowCommand):
-    defaults = {
-        "branch": ask_for_branch(local_branches_only=True)
-    }
+    defaults = {"branch": ask_for_branch(local_branches_only=True)}
 
     @on_worker
     def run(self, branch):
         local_branch = self.get_local_branch_by_name(branch)
         if not local_branch:
-            raise RuntimeError(
-                "repo and view inconsistent.  "
-                f"can't fetch more info about branch {branch}"
-
-            )
+            raise RuntimeError(f"repo and view inconsistent.  can't fetch more info about branch {branch}")
 
         if not local_branch.upstream:
             self.window.status_message(f"{branch} has no upstream set.")
             return
 
-        self.window.run_command("gs_fetch", {
-            "remote": local_branch.upstream.remote,
-            "refspec": f"{local_branch.upstream.branch}:{branch}"
-        })
+        self.window.run_command(
+            "gs_fetch", {"remote": local_branch.upstream.remote, "refspec": f"{local_branch.upstream.branch}:{branch}"}
+        )

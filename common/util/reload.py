@@ -19,17 +19,14 @@ from .debug import StackMeter
 
 
 def reload_plugin(verbose=True, then=None):
-    threading.Thread(
-        target=functools.partial(reload_package, 'GitSavvy', verbose=verbose, then=then)
-    ).start()
+    threading.Thread(target=functools.partial(reload_package, "GitSavvy", verbose=verbose, then=then)).start()
 
 
 def dprint(*args, fill=None, fill_width=60, **kwargs):
     if fill is not None:
-        sep = str(kwargs.get('sep', ' '))
+        sep = str(kwargs.get("sep", " "))
         caption = sep.join(args)
-        args = "{0:{fill}<{width}}".format(caption and caption + sep,
-                                           fill=fill, width=fill_width),
+        args = ("{0:{fill}<{width}}".format(caption and caption + sep, fill=fill, width=fill_width),)
     print("[Package Reloader]", *args, **kwargs)
 
 
@@ -39,39 +36,30 @@ def path_contains(a, b):
 
 def get_package_modules(pkg_name: str) -> dict[str, ModuleType]:
     in_installed_path = functools.partial(
-        path_contains,
-        os.path.join(
-            sublime.installed_packages_path(),
-            pkg_name + '.sublime-package'
-        )
+        path_contains, os.path.join(sublime.installed_packages_path(), pkg_name + ".sublime-package")
     )
 
-    in_package_path = functools.partial(
-        path_contains,
-        os.path.join(sublime.packages_path(), pkg_name)
-    )
+    in_package_path = functools.partial(path_contains, os.path.join(sublime.packages_path(), pkg_name))
 
     def module_in_package(module):
         # Other (extracted) ST plugins have this set to `None` surprisingly.
-        file = getattr(module, '__file__', None) or ''
-        paths = getattr(module, '__path__', ())
+        file = getattr(module, "__file__", None) or ""
+        paths = getattr(module, "__path__", ())
         return (
-            in_installed_path(file) or any(map(in_installed_path, paths)) or
-            in_package_path(file) or any(map(in_package_path, paths))
+            in_installed_path(file)
+            or any(map(in_installed_path, paths))
+            or in_package_path(file)
+            or any(map(in_package_path, paths))
         )
 
-    return {
-        name: module
-        for name, module in sys.modules.items()
-        if module_in_package(module)
-    }
+    return {name: module for name, module in sys.modules.items() if module_in_package(module)}
 
 
 def package_plugins(pkg_name):
     return [
-        pkg_name + '.' + posixpath.basename(posixpath.splitext(path)[0])
+        pkg_name + "." + posixpath.basename(posixpath.splitext(path)[0])
         for path in sublime.find_resources("*.py")
-        if posixpath.dirname(path) == 'Packages/' + pkg_name
+        if posixpath.dirname(path) == "Packages/" + pkg_name
     ]
 
 
@@ -81,12 +69,9 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
         return
 
     if verbose:
-        dprint("begin", fill='=')
+        dprint("begin", fill="=")
 
-    all_modules = {
-        module_name: module
-        for module_name, module in get_package_modules(pkg_name).items()
-    }
+    all_modules = {module_name: module for module_name, module in get_package_modules(pkg_name).items()}
     plugins = [plugin for plugin in package_plugins(pkg_name)]
 
     # Tell Sublime to unload plugins
@@ -105,7 +90,7 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
             for plugin in plugins:
                 sublime_plugin.reload_plugin(plugin)
     except Exception:
-        dprint("reload failed.", fill='-')
+        dprint("reload failed.", fill="-")
         # Rollback modules
         for name, module in all_modules.items():
             sys.modules[name] = module
@@ -116,20 +101,20 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
             sublime_plugin.reload_plugin(plugin)
 
         traceback.print_exc()
-        print('--- Reloading GitSavvy failed. Restarting Sublime is highly recommended. ---')
-        sublime.active_window().status_message('GitSavvy reloading 💣ed. 😒.')
+        print("--- Reloading GitSavvy failed. Restarting Sublime is highly recommended. ---")
+        sublime.active_window().status_message("GitSavvy reloading 💣ed. 😒.")
         return
 
     if dummy:
         load_dummy(verbose)
 
     if verbose:
-        dprint("end", fill='-')
+        dprint("end", fill="-")
 
     if then:
         then()
 
-    sublime.active_window().status_message('GitSavvy has 🙌 reloaded.')
+    sublime.active_window().status_message("GitSavvy has 🙌 reloaded.")
 
 
 def load_dummy(verbose):
@@ -198,13 +183,13 @@ def importing_fromlist_aggressively(modules):
     def __import__(name, globals=None, locals=None, fromlist=(), level=0):
         module = orig___import__(name, globals, locals, fromlist, level)
         if fromlist and module.__name__ in modules:
-            if '*' in fromlist:
+            if "*" in fromlist:
                 fromlist = list(fromlist)
-                fromlist.remove('*')
-                fromlist.extend(getattr(module, '__all__', []))
+                fromlist.remove("*")
+                fromlist.extend(getattr(module, "__all__", []))
             for x in fromlist:
                 if ismodule(getattr(module, x, None)):
-                    from_name = f'{module.__name__}.{x}'
+                    from_name = f"{module.__name__}.{x}"
                     if from_name in modules:
                         importlib.import_module(from_name)
         return module
@@ -231,7 +216,7 @@ class FilterFinder(importlib.abc.MetaPathFinder):
         sys.modules[name] = module  # restore the module back
         with self._stack_meter as depth:
             if self._verbose:
-                dprint("reloading", ('| ' * depth) + '|--', name)
+                dprint("reloading", ("| " * depth) + "|--", name)
             try:
                 return module.__loader__.load_module(name)
             except Exception:

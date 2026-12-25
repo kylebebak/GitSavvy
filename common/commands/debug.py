@@ -17,7 +17,6 @@ __all__ = (
 
 
 class gs_reload_modules_debug(WindowCommand):
-
     """
     When triggered, reload all GitSavvy submodules.
     """
@@ -30,7 +29,6 @@ class gs_reload_modules_debug(WindowCommand):
 
 
 class gs_start_logging(WindowCommand):
-
     """
     Starts recording all interactions with Git for reporting issues.
     """
@@ -40,7 +38,6 @@ class gs_start_logging(WindowCommand):
 
 
 class gs_stop_logging(WindowCommand):
-
     """
     Stops recording interactions with Git.
     """
@@ -50,7 +47,6 @@ class gs_stop_logging(WindowCommand):
 
 
 class gs_view_git_log(WindowCommand):
-
     """
     Displays the recent recording.
     """

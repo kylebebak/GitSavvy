@@ -5,11 +5,11 @@ import re
 import sublime
 
 PANEL_NAME = "GitSavvy"
-ANSI_ESCAPE_RE = re.compile(r'\x1B\[[0-?]*[ -/]*[@-~]')
+ANSI_ESCAPE_RE = re.compile(r"\x1B\[[0-?]*[ -/]*[@-~]")
 
 
 def normalize(string: str) -> str:
-    return ANSI_ESCAPE_RE.sub('', string.replace('\r\n', '\n').replace('\r', '\n'))
+    return ANSI_ESCAPE_RE.sub("", string.replace("\r\n", "\n").replace("\r", "\n"))
 
 
 def init_panel(window: sublime.Window) -> sublime.View:

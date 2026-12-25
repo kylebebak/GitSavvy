@@ -101,10 +101,7 @@ def mark_and_show_line_start(view: sublime.View, region: sublime.Region) -> None
 
 
 def hunk_region(view: sublime.View, forwards: bool = True) -> sublime.Region | None:
-    mods = sorted(
-        modifications_per_hunk(view, forwards),
-        key=lambda r: r.begin()
-    )
+    mods = sorted(modifications_per_hunk(view, forwards), key=lambda r: r.begin())
     if not mods:
         return None
 
@@ -113,22 +110,14 @@ def hunk_region(view: sublime.View, forwards: bool = True) -> sublime.Region | N
 
 
 def modifications_per_hunk(view: sublime.View, forwards: bool = True) -> Iterator[sublime.Region]:
-    jump_positions = pairwise(chain(
-        [cur_pos(view)], all_modifications(view, forwards)
-    ))
+    jump_positions = pairwise(chain([cur_pos(view)], all_modifications(view, forwards)))
     try:
-        yield next(
-            b for a, b in jump_positions
-            if line_distance(view, a, b) >= LINE_DISTANCE_BETWEEN_EDITS
-        )
+        yield next(b for a, b in jump_positions if line_distance(view, a, b) >= LINE_DISTANCE_BETWEEN_EDITS)
     except StopIteration:
         return
 
     yield from (
-        b for a, b in takewhile(
-            lambda a_b: line_distance(view, *a_b) < LINE_DISTANCE_BETWEEN_EDITS,
-            jump_positions
-        )
+        b for a, b in takewhile(lambda a_b: line_distance(view, *a_b) < LINE_DISTANCE_BETWEEN_EDITS, jump_positions)
     )
 
 

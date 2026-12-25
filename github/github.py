@@ -110,7 +110,7 @@ def _read_ssh_config_hostname(hostname: str) -> str | None:
             timeout=1.0,
             startupinfo=STARTUPINFO,
         )
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None
 
     for line in output.splitlines():
@@ -162,9 +162,7 @@ def get_api_fqdn(github_repo):
     return True, github_repo.fqdn
 
 
-def github_api_url(
-    api_url_template: str, repository: GitHubRepo, **kwargs: dict[str, str]
-) -> tuple[str, str]:
+def github_api_url(api_url_template: str, repository: GitHubRepo, **kwargs: dict[str, str]) -> tuple[str, str]:
     """
     Construct a github URL to query using the given url template string,
     and a github.GitHubRepo instance, and optionally query parameters
@@ -174,22 +172,18 @@ def github_api_url(
     """
     is_enterprise, fqdn = get_api_fqdn(repository)
     base_path = "/api/v3" if is_enterprise else ""
-    request_path = api_url_template.format(
-        owner=repository.owner,
-        repo=repository.repo
-    )
+    request_path = api_url_template.format(owner=repository.owner, repo=repository.repo)
     return fqdn, f"{base_path}{request_path}?{interwebs.urlencode(kwargs)}"
 
 
 def validate_response(response, method="GET"):
-    action = {"GET": 'querying', "POST": 'posting to'}[method]
+    action = {"GET": "querying", "POST": "posting to"}[method]
 
     if response.status in [401, 403]:
         raise FailedGithubRequest(AUTH_ERROR_TEMPLATE.format(action=action))
 
     if response.status < 200 or response.status > 299 or not response.is_json:
-        raise FailedGithubRequest(GITHUB_ERROR_TEMPLATE.format(
-            action=action, payload=response.payload))
+        raise FailedGithubRequest(GITHUB_ERROR_TEMPLATE.format(action=action, payload=response.payload))
 
 
 def query_github(api_url_template: str, github_repo: GitHubRepo):
@@ -269,11 +263,13 @@ def get_from_github(api_url_template: str, github_repo: GitHubRepo):
     auth = (github_repo.token, "x-oauth-basic") if github_repo.token else None
 
     response = interwebs.get(
-        fqdn, 443, path, https=True, auth=auth,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
-        })
+        fqdn,
+        443,
+        path,
+        https=True,
+        auth=auth,
+        headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
+    )
     validate_response(response)
     return response.payload
 
@@ -294,11 +290,7 @@ def post_to_github(api_url_template, github_repo, payload=None):
 
 
 def create_fork(github_repo: GitHubRepo, default_branch_only: bool = False):
-    return post_to_github(
-        "/repos/{owner}/{repo}/forks",
-        github_repo,
-        {"default_branch_only": default_branch_only}
-    )
+    return post_to_github("/repos/{owner}/{repo}/forks", github_repo, {"default_branch_only": default_branch_only})
 
 
 def create_user_repo(token: str, repo_name: str) -> dict:

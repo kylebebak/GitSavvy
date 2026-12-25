@@ -15,7 +15,7 @@ class gs_tab_cycle(TextCommand, GitCommand):
         "branch": "gs_show_branch",
         "rebase": "gs_show_rebase",
         "tags": "gs_show_tags",
-        "graph": "gs_log_graph_tab_in"
+        "graph": "gs_log_graph_tab_in",
     }
 
     def run(self, edit, source=None, target=None, reverse=False):
@@ -37,6 +37,6 @@ class gs_tab_cycle(TextCommand, GitCommand):
         except ValueError:
             return None
 
-        delta = (-1 if reverse else +1)
+        delta = -1 if reverse else +1
         next_idx = (idx + delta) % len(tab_order)
         return tab_order[next_idx]

@@ -23,20 +23,12 @@ type Region = list[int]
 
 def get_selection(view: sublime.View) -> Iterable[sublime.Region]:
     multi_selection: list[Region] = view.settings().get("git_savvy.multi_selection", [])
-    return (
-        sorted(starmap(sublime.Region, multi_selection))
-        if multi_selection
-        else view.sel()
-    )
+    return sorted(starmap(sublime.Region, multi_selection)) if multi_selection else view.sel()
 
 
 def get_multi_selection_if_multi(view: sublime.View) -> Iterable[sublime.Region]:
     multi_selection: list[Region] = view.settings().get("git_savvy.multi_selection", [])
-    return (
-        sorted(starmap(sublime.Region, multi_selection))
-        if len(multi_selection) > 1
-        else view.sel()
-    )
+    return sorted(starmap(sublime.Region, multi_selection)) if len(multi_selection) > 1 else view.sel()
 
 
 class gs_log_graph_multiselect(TextCommand):
@@ -54,7 +46,7 @@ class gs_log_graph_multiselect(TextCommand):
                 match = log_graph.COMMIT_LINE.search(line_text)
                 if match:
                     # a, _ = match.span('dot')
-                    b, c = match.span('commit_hash')
+                    b, c = match.span("commit_hash")
                     wanted = [line_span.a + b, line_span.a + c]
                     if wanted in multi_selection:
                         if wanted in regions:
@@ -67,11 +59,7 @@ class gs_log_graph_multiselect(TextCommand):
 
         view.sel().clear()
         view.sel().add_all([sublime.Region(frozen_sel[-1].b)])
-        if (
-            len(frozen_sel) == 1
-            and frozen_sel[0].empty()
-            and any(r not in multi_selection for r in regions)
-        ):
+        if len(frozen_sel) == 1 and frozen_sel[0].empty() and any(r not in multi_selection for r in regions):
             view.run_command("gs_log_graph_navigate", {"natural_movement": True})
 
 
@@ -174,11 +162,7 @@ class gs_dashboard_multiselect(TextCommand):
 
         view.sel().clear()
         view.sel().add_all([sublime.Region(frozen_sel[-1].b)])
-        if (
-            len(frozen_sel) == 1
-            and frozen_sel[0].empty()
-            and any(r not in multi_selection for r in regions)
-        ):
+        if len(frozen_sel) == 1 and frozen_sel[0].empty() and any(r not in multi_selection for r in regions):
             navigation_command = {
                 "tags": "gs_tags_navigate_tag",
                 "branch": "gs_branches_navigate_branch",
@@ -214,7 +198,7 @@ def is_exactly_selected_chunk(diff: SplittedDiff, s: sublime.Region) -> bool:
     return False
 
 
-MULTISELECT_SCOPE = 'git_savvy.multiselect'
+MULTISELECT_SCOPE = "git_savvy.multiselect"
 DEFAULT_STYLE = {"scope": MULTISELECT_SCOPE, "flags": "fill"}
 BASE_FLAGS = sublime.DRAW_EMPTY | sublime.PERSISTENT | sublime.RegionFlags.NO_UNDO
 STYLES = {

@@ -71,10 +71,9 @@ def ask_for_name(caption=just(NEW_BRANCH_PROMPT), initial_text=just("")):
             done(branch_name)
 
         show_single_line_input_panel(
-            call_with_wanted_args(caption, args),
-            initial_text_ or call_with_wanted_args(initial_text, args),
-            done_
+            call_with_wanted_args(caption, args), initial_text_ or call_with_wanted_args(initial_text, args), done_
         )
+
     return handler
 
 
@@ -85,41 +84,37 @@ class gs_create_branch(GsWindowCommand):
 
     def run(self, branch_name: str, start_point: str | None = None, force: bool = False) -> None:
         try:
-            self.git_throwing_silently(
-                "branch",
-                "--force" if force else None,
-                branch_name,
-                start_point
-            )
+            self.git_throwing_silently("branch", "--force" if force else None, branch_name, start_point)
         except GitSavvyError as e:
             if BRANCH_ALREADY_EXISTS_MESSAGE.format(branch_name) in e.stderr and not force:
+
                 def overwrite_action():
                     old_hash = self.git("rev-parse", branch_name).strip()
                     uprint(RECREATE_BRANCH_UNDO_MESSAGE.format(branch_name, old_hash))
 
-                    self.window.run_command("gs_create_branch", {
-                        "branch_name": branch_name,
-                        "start_point": start_point,
-                        "force": True,
-                    })
-
-                show_actions_panel(self.window, [
-                    noop(f"Abort, a branch named '{branch_name}' already exists."),
-                    (
-                        f'Re-create the branch at {start_point or "HEAD"}.',
-                        overwrite_action
+                    self.window.run_command(
+                        "gs_create_branch",
+                        {
+                            "branch_name": branch_name,
+                            "start_point": start_point,
+                            "force": True,
+                        },
                     )
-                ])
+
+                show_actions_panel(
+                    self.window,
+                    [
+                        noop(f"Abort, a branch named '{branch_name}' already exists."),
+                        (f"Re-create the branch at {start_point or 'HEAD'}.", overwrite_action),
+                    ],
+                )
                 return
 
             else:
                 e.show_error_panel()
                 raise
 
-        self.window.status_message("Created {}{}".format(
-            branch_name,
-            f" at {start_point}" if start_point else "")
-        )
+        self.window.status_message("Created {}{}".format(branch_name, f" at {start_point}" if start_point else ""))
         util.view.refresh_gitsavvy_interfaces(self.window)
 
 
@@ -167,10 +162,7 @@ class gs_delete_branch(GsWindowCommand):
                 if NOT_MERGED_WARNING.search(e.stderr):
                     self.offer_force_deletion(branch)
                     return
-                if (
-                    CANT_DELETE_USED_BRANCH.search(e.stderr)
-                    and branch == self.get_current_branch_name()
-                ):
+                if CANT_DELETE_USED_BRANCH.search(e.stderr) and branch == self.get_current_branch_name():
                     self.offer_detaching_head(branch)
                     return
                 e.show_error_panel()
@@ -181,29 +173,25 @@ class gs_delete_branch(GsWindowCommand):
             commit = match.group(1)
             uprint(DELETE_UNDO_MESSAGE.format(branch, commit))
         self.window.status_message(
-            f"Deleted local branch ({branch})."
-            + (" Open Sublime console for undo instructions." if match else "")
+            f"Deleted local branch ({branch})." + (" Open Sublime console for undo instructions." if match else "")
         )
         util.view.refresh_gitsavvy_interfaces(self.window)
 
     def offer_force_deletion(self, branch_name: str) -> None:
-        show_actions_panel(self.window, [
-            noop(f"Abort, '{branch_name}' is not fully merged."),
-            (
-                "Delete anyway.",
-                lambda: self.window.run_command("gs_delete_branch", {
-                    "branch": branch_name,
-                    "force": True
-                })
-            )
-        ])
+        show_actions_panel(
+            self.window,
+            [
+                noop(f"Abort, '{branch_name}' is not fully merged."),
+                (
+                    "Delete anyway.",
+                    lambda: self.window.run_command("gs_delete_branch", {"branch": branch_name, "force": True}),
+                ),
+            ],
+        )
 
     def offer_detaching_head(self, branch):
         def kont():
             self.git("checkout", branch, "--detach")
             self.window.run_command("gs_delete_branch", {"branch": branch, "force": False})
 
-        show_actions_panel(self.window, [
-            noop(f"Abort, '{branch}' is checked out."),
-            ("Detach HEAD and delete.", kont)
-        ])
+        show_actions_panel(self.window, [noop(f"Abort, '{branch}' is checked out."), ("Detach HEAD and delete.", kont)])

@@ -36,7 +36,6 @@ class gs_update_status(TextCommand, GitCommand):
 
 
 class gs_draw_status_bar(TextCommand, GitCommand):
-
     """
     Update the short Git status in the Sublime status bar.
     """

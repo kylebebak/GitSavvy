@@ -13,38 +13,26 @@ from ...common import util
 from ..git_command import GitCommand
 from ..ui_mixins.input_panel import show_single_line_input_panel
 
-__all__ = (
-    "gs_offer_init",
-    "gs_init",
-    "gs_clone",
-    "gs_setup_user"
-)
+__all__ = ("gs_offer_init", "gs_init", "gs_clone", "gs_setup_user")
 
 
-NO_REPO_MESSAGE = ("It looks like you haven't initialized Git in this directory.  "
-                   "Would you like to?")
+NO_REPO_MESSAGE = "It looks like you haven't initialized Git in this directory.  Would you like to?"
 REPO_PATH_PROMPT = "Enter root path of new git repo:"
-CONFIRM_REINITIALIZE = ("It looks like Git is already initialized here.  "
-                        "Would you like to re-initialize?")
+CONFIRM_REINITIALIZE = "It looks like Git is already initialized here.  Would you like to re-initialize?"
 NAME_MESSAGE = "Enter your first and last name:"
 EMAIL_MESSAGE = "Enter your email address:"
-NO_CONFIG_MESSAGE = ("It looks like you haven't configured Git yet.  Would you "
-                     "like to enter your name and email for Git to use?")
-RECLONE_CANT_BE_DONE = ("It looks like Git is already initialized here.  "
-                        "You can not re-clone")
-GIT_URL = "Enter git url:"
-DEFAULT_PROJECT_ROOT = (
-    os.path.expanduser(R'~\Desktop')
-    if os.name == "nt"
-    else os.path.expanduser('~')
+NO_CONFIG_MESSAGE = (
+    "It looks like you haven't configured Git yet.  Would you like to enter your name and email for Git to use?"
 )
+RECLONE_CANT_BE_DONE = "It looks like Git is already initialized here.  You can not re-clone"
+GIT_URL = "Enter git url:"
+DEFAULT_PROJECT_ROOT = os.path.expanduser(R"~\Desktop") if os.name == "nt" else os.path.expanduser("~")
 
 
 views_with_offer_made = set()
 
 
 class gs_offer_init(WindowCommand, GitCommand):
-
     """
     If a git command fails indicating no git repo was found, this
     command will ask the user whether they'd like to init a new repo.
@@ -68,7 +56,6 @@ class gs_offer_init(WindowCommand, GitCommand):
 
 
 class gs_init(WindowCommand, GitCommand):
-
     """
     If the active Sublime window has folders added to the project (or if
     Sublime was opened from the terminal with something like `subl .`),
@@ -82,52 +69,38 @@ class gs_init(WindowCommand, GitCommand):
 
     def run(self):
         git_root = (
-            maybe(lambda: self.window.folders()[0])
-            or maybe(lambda: os.path.dirname(self._current_filename()))  # ty: ignore[no-matching-overload]
+            maybe(lambda: self.window.folders()[0]) or maybe(lambda: os.path.dirname(self._current_filename()))  # ty: ignore[no-matching-overload]
         )
         if git_root and os.path.exists(os.path.join(git_root, ".git")):
             if sublime.ok_cancel_dialog(CONFIRM_REINITIALIZE):
                 self.on_done(git_root, re_init=True)
             return
 
-        show_single_line_input_panel(
-            REPO_PATH_PROMPT,
-            git_root or "",
-            self.on_done,
-            select_text=False
-        )
+        show_single_line_input_panel(REPO_PATH_PROMPT, git_root or "", self.on_done, select_text=False)
 
     def on_done(self, path, re_init=False):
         if not path:
             return
         self.git("init", working_dir=path)
         self.window.status_message(
-            "{word_start}nitialized repo successfully.".format(
-                word_start="Re-i" if re_init else "I"
-            )
+            "{word_start}nitialized repo successfully.".format(word_start="Re-i" if re_init else "I")
         )
         util.view.refresh_gitsavvy(self.window.active_view())
 
 
-HUBS = [
-    "https://github.com/",
-    "https://bitbucket.org/"
-]
+HUBS = ["https://github.com/", "https://bitbucket.org/"]
 
 
 def parse_url_from_clipboard(clip_content: str) -> str:
     if not clip_content:
         return ""
 
-    if (
-        clip_content.endswith(".git")
-        and re.match(r"^(https?|git)://|git@", clip_content)
-    ):
+    if clip_content.endswith(".git") and re.match(r"^(https?|git)://|git@", clip_content):
         return clip_content
 
     for hub in HUBS:
         if clip_content.startswith(hub):
-            path = clip_content[len(hub):]
+            path = clip_content[len(hub) :]
             try:
                 owner, name = filter_(path.split("/")[:2])
             except ValueError:
@@ -148,27 +121,17 @@ def project_name_from_url(input_url):
 
 
 class gs_clone(WindowCommand, GitCommand):
-
     def run(self, recursive=False):
         self.recursive = recursive
         clip_content = sublime.get_clipboard(256).strip()
-        show_single_line_input_panel(
-            GIT_URL,
-            parse_url_from_clipboard(clip_content),
-            self.on_enter_url
-        )
+        show_single_line_input_panel(GIT_URL, parse_url_from_clipboard(clip_content), self.on_enter_url)
 
     def on_enter_url(self, url):
         if not url:
             return
         self.git_url = url
         suggested_git_root = self.find_suggested_git_root(url)
-        show_single_line_input_panel(
-            REPO_PATH_PROMPT,
-            suggested_git_root,
-            self.on_enter_directory,
-            select_text=False
-        )
+        show_single_line_input_panel(REPO_PATH_PROMPT, suggested_git_root, self.on_enter_directory, select_text=False)
 
     def find_suggested_git_root(self, url: str) -> str:
         base_folder = self.guess_base_folder()
@@ -176,10 +139,7 @@ class gs_clone(WindowCommand, GitCommand):
         return os.path.join(base_folder, project_name)
 
     def guess_base_folder(self) -> str:
-        return (
-            maybe(lambda: os.path.dirname(self.window.folders()[0]))
-            or self.default_project_root()
-        )
+        return maybe(lambda: os.path.dirname(self.window.folders()[0])) or self.default_project_root()
 
     def on_enter_directory(self, path):
         if not path:
@@ -206,13 +166,11 @@ class gs_clone(WindowCommand, GitCommand):
             "--recursive" if self.recursive else None,
             self.git_url,
             self.target_dir,
-            working_dir='.',
-            show_panel=True
+            working_dir=".",
+            show_panel=True,
         )
         # Set this late to ensure `target_dir` actually exists
-        window.set_project_data({
-            "folders": [dict(follow_symlinks=True, path=self.target_dir)]
-        })
+        window.set_project_data({"folders": [dict(follow_symlinks=True, path=self.target_dir)]})
         window.status_message("Cloned repo successfully.")
         if not window.is_sidebar_visible():
             self.window.run_command("toggle_side_bar")
@@ -225,7 +183,6 @@ def open_new_window() -> sublime.Window:
 
 
 class gs_setup_user(WindowCommand, GitCommand):
-
     """
     Set user's name and email address in global Git config.
     """

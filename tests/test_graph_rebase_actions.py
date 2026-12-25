@@ -56,7 +56,7 @@ quick_examples = [
         dedent("""\
         reword 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
-        """)
+        """),
     ),
     (
         "edit",
@@ -73,7 +73,7 @@ quick_examples = [
         pick fee0447b Simplify `ask_for_local_branch`
         pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
-        """)
+        """),
     ),
     (
         "drop",
@@ -91,7 +91,7 @@ quick_examples = [
         reset onto
         drop fee0447b Simplify `ask_for_local_branch`
         pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
-        """)
+        """),
     ),
 ]
 
@@ -109,18 +109,19 @@ class TestRebaseActions(DeferrableTestCase):
         self.maxDiff = None
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        (
-            "refs/pols/fooz",
-            ["fee0447b", "0b0409f8"],
-            dedent("""\
+    @p.expand(
+        [
+            (
+                "refs/pols/fooz",
+                ["fee0447b", "0b0409f8"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             label onto
             pick fee0447b
             pick 0b0409f8
@@ -133,11 +134,11 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-        ),
-        (
-            "refs/pols/fooz",
-            ["fee0447b"],
-            dedent("""\
+            ),
+            (
+                "refs/pols/fooz",
+                ["fee0447b"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             update-ref refs/pols/fooz
@@ -145,7 +146,7 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             label onto
             pick fee0447b
             u refs/pols/fooz
@@ -158,19 +159,21 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-        )
-    ])
+            ),
+        ]
+    )
     def test_copy_commits(self, ref, commits, input, expected):
         # copy_commits(ref: str, commits: List[str], buffer_content: str)
         actual = copy_commits(ref, commits, input)
         self.maxDiff = None
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        (
-            "refs/pols/fooz",
-            ["fee0447b"],
-            dedent("""\
+    @p.expand(
+        [
+            (
+                "refs/pols/fooz",
+                ["fee0447b"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             update-ref refs/pols/fooz
@@ -178,7 +181,7 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             label onto
             pick fee0447b
             u refs/pols/fooz
@@ -190,78 +193,84 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-        )
-    ])
+            )
+        ]
+    )
     def test_extract_commits(self, ref, commits, input, expected):
         # extract_commits(ref: str, commits: List[str], buffer_content: str)
         actual = extract_commits(ref, commits, input)
         self.maxDiff = None
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        (
-            "142972fd",
-            ["0b0409f8"],
-            dedent("""\
+    @p.expand(
+        [
+            (
+                "142972fd",
+                ["0b0409f8"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             squash 0b0409f8
             pick fee0447b Simplify `ask_for_local_branch`
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-        )
-    ])
+            )
+        ]
+    )
     def test_squah_commits(self, base_commit, commits, input, expected):
         # extract_commits(ref: str, commits: List[str], buffer_content: str)
         actual = squash_commits(commits, base_commit, input)
         self.maxDiff = None
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        (
-            "fee0447b",
-            ["fee0447b", "0b0409f8"],
-            dedent("""\
+    @p.expand(
+        [
+            (
+                "fee0447b",
+                ["fee0447b", "0b0409f8"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             drop fee0447b Simplify `ask_for_local_branch`
             drop 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
 
             # Rebase 2bcb7211..0b0409f8 onto 2bcb7211 (3 commands)
             """),
-        )
-    ])
+            )
+        ]
+    )
     def test_drop_commits(self, base_commit, commits, input, expected):
         actual = drop_commits(commits, base_commit, input)
         self.maxDiff = None
         self.assertEqual(expected, actual)
 
-    @p.expand([
-        (
-            "fee0447b",
-            "fee0447b",
-            ["0f0f0f0f", "0b0409f8"],
-            dedent("""\
+    @p.expand(
+        [
+            (
+                "fee0447b",
+                "fee0447b",
+                ["0f0f0f0f", "0b0409f8"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 19978225 Check `returncode` to decide if `git log` failed
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 0f0f0f0f
@@ -270,38 +279,38 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-        ),
-        (
-            "19978225",
-            "19978225",
-            ["fee0447b"],
-            dedent("""\
+            ),
+            (
+                "19978225",
+                "19978225",
+                ["fee0447b"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick 19978225 Check `returncode` to decide if `git log` failed
             pick fee0447b Simplify `ask_for_local_branch`
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick 19978225 Check `returncode` to decide if `git log` failed
             pick fee0447b
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-        ),
-        (
-            "fee0447b",
-            "fee0447b",
-            ["0f0f0f0f"],
-            dedent("""\
+            ),
+            (
+                "fee0447b",
+                "fee0447b",
+                ["0f0f0f0f"],
+                dedent("""\
             label onto
 
             reset onto
             pick fee0447b Simplify `ask_for_local_branch`
             pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
             """),
-            dedent("""\
+                dedent("""\
             label onto
 
             reset onto
@@ -309,19 +318,19 @@ class TestRebaseActions(DeferrableTestCase):
             pick 0f0f0f0f
             pick 0b0409f8 Let `QuickAction` be a function `str -> str` for flexibility
             """),
-        ),
-        (
-            "19978225",
-            "fee0447b",
-            ["0f0f0f0f"],
-            dedent("""\
+            ),
+            (
+                "19978225",
+                "fee0447b",
+                ["0f0f0f0f"],
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 19978225 Check `returncode` to decide if `git log` failed
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-            dedent("""\
+                dedent("""\
             pick 142972fd Mark first arg of continuation function "positional only"
             pick fee0447b Simplify `ask_for_local_branch`
             pick 19978225 Check `returncode` to decide if `git log` failed
@@ -329,8 +338,9 @@ class TestRebaseActions(DeferrableTestCase):
 
             # Rebase 2bcb7211..19978225 onto 2bcb7211 (3 commands)
             """),
-        ),
-    ])
+            ),
+        ]
+    )
     def test_insert_commits(self, insert_at, base_commit, commits, input, expected):
         actual = insert_commits(insert_at, commits, base_commit, input)
         self.maxDiff = None

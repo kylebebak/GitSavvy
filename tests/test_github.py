@@ -11,11 +11,13 @@ class TestGitHubRemoteParsing(DeferrableTestCase):
         github.remote_to_url.cache_clear()
         github._resolve_ssh_hostname.cache_clear()
 
-    @p.expand([
-        ("git://github.com/timbrel/GitSavvy.git", "https://github.com/timbrel/GitSavvy"),
-        ("https://github.com/timbrel/GitSavvy.git", "https://github.com/timbrel/GitSavvy"),
-        ("https://github.com/timbrel/GitSavvy", "https://github.com/timbrel/GitSavvy"),
-    ])
+    @p.expand(
+        [
+            ("git://github.com/timbrel/GitSavvy.git", "https://github.com/timbrel/GitSavvy"),
+            ("https://github.com/timbrel/GitSavvy.git", "https://github.com/timbrel/GitSavvy"),
+            ("https://github.com/timbrel/GitSavvy", "https://github.com/timbrel/GitSavvy"),
+        ]
+    )
     def test_remote_to_url_non_ssh_remotes(self, remote_url, expected):
         self.assertEqual(expected, github.remote_to_url(remote_url))
 

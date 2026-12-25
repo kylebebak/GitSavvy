@@ -76,34 +76,33 @@ __all__ = (
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
 
-DOT_SCOPE = 'git_savvy.graph.dot'
-DOT_ABOVE_SCOPE = 'git_savvy.graph.dot.above'
-PATH_SCOPE = 'git_savvy.graph.path_char'
-PATH_ABOVE_SCOPE = 'git_savvy.graph.path_char.above'
-MATCHING_COMMIT_SCOPE = 'git_savvy.graph.matching_commit'
+DOT_SCOPE = "git_savvy.graph.dot"
+DOT_ABOVE_SCOPE = "git_savvy.graph.dot.above"
+PATH_SCOPE = "git_savvy.graph.path_char"
+PATH_ABOVE_SCOPE = "git_savvy.graph.path_char.above"
+MATCHING_COMMIT_SCOPE = "git_savvy.graph.matching_commit"
 NO_FILTERS: tuple[list[str], str, str] = ([], "", "")
 
 
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
-    if not settings.get('git_savvy.log_graph_view'):
+    if not settings.get("git_savvy.log_graph_view"):
         return None
 
-    apply_filters = settings.get('git_savvy.log_graph_view.apply_filters')
+    apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
     return (
-        settings.get('git_savvy.repo_path'),
+        settings.get("git_savvy.repo_path"),
+        (settings.get("git_savvy.log_graph_view.all_branches") or settings.get("git_savvy.log_graph_view.branches")),
         (
-            settings.get('git_savvy.log_graph_view.all_branches')
-            or settings.get('git_savvy.log_graph_view.branches')
-        ),
-        (
-            True if settings.get('git_savvy.log_graph_view.overview')
+            True
+            if settings.get("git_savvy.log_graph_view.overview")
             else (
-                settings.get('git_savvy.log_graph_view.paths'),
-                settings.get('git_savvy.log_graph_view.filters'),
-            ) if apply_filters
+                settings.get("git_savvy.log_graph_view.paths"),
+                settings.get("git_savvy.log_graph_view.filters"),
+            )
+            if apply_filters
             else NO_FILTERS
-        )
+        ),
     )
 
 
@@ -116,34 +115,24 @@ class gs_graph(WindowCommand, GitCommand):
         all=False,
         show_tags=True,
         branches=None,
-        title='GRAPH',
+        title="GRAPH",
         follow=None,
         decoration=None,
-        filters='',
+        filters="",
     ):
         if repo_path is None:
             repo_path = self.repo_path
         assert repo_path
-        paths = (
-            [self.get_rel_path(file_path) if os.path.isabs(file_path) else file_path]
-            if file_path
-            else []
-        )
+        paths = [self.get_rel_path(file_path) if os.path.isabs(file_path) else file_path] if file_path else []
         if branches is None:
             branches = []
         apply_filters = paths or filters
 
-        this_id = (
-            repo_path,
-            all or branches,
-            True if overview else (paths, filters) if apply_filters else NO_FILTERS
-        )
+        this_id = (repo_path, all or branches, True if overview else (paths, filters) if apply_filters else NO_FILTERS)
         for view in self.window.views():
             other_id = compute_identifier_for_view(view)
             standard_graph_views = (
-                []
-                if branches or overview
-                else [(repo_path, True, NO_FILTERS), (repo_path, [], NO_FILTERS)]
+                [] if branches or overview else [(repo_path, True, NO_FILTERS), (repo_path, [], NO_FILTERS)]
             )
             if other_id in [this_id] + standard_graph_views:
                 settings = view.settings()
@@ -152,13 +141,13 @@ class gs_graph(WindowCommand, GitCommand):
                 settings.set("git_savvy.log_graph_view.show_tags", show_tags)
                 settings.set("git_savvy.log_graph_view.branches", branches)
                 if decoration is not None:
-                    settings.set('git_savvy.log_graph_view.decoration', decoration)
-                settings.set('git_savvy.log_graph_view.apply_filters', apply_filters)
+                    settings.set("git_savvy.log_graph_view.decoration", decoration)
+                settings.set("git_savvy.log_graph_view.apply_filters", apply_filters)
                 if apply_filters:
-                    settings.set('git_savvy.log_graph_view.paths', paths)
-                    settings.set('git_savvy.log_graph_view.filters', filters)
+                    settings.set("git_savvy.log_graph_view.paths", paths)
+                    settings.set("git_savvy.log_graph_view.filters", filters)
                 if follow:
-                    settings.set('git_savvy.log_graph_view.follow', follow)
+                    settings.set("git_savvy.log_graph_view.follow", follow)
 
                 if follow and follow != extract_symbol_to_follow(view):
                     if show_commit_info.panel_is_visible(self.window):
@@ -182,21 +171,25 @@ class gs_graph(WindowCommand, GitCommand):
             if decoration is None:
                 decoration = "sparse"
             show_commit_info_panel = bool(self.savvy_settings.get("graph_show_more_commit_info"))
-            view = util.view.create_scratch_view(self.window, "log_graph", {
-                "title": title,
-                "syntax": "Packages/GitSavvy/syntax/graph.sublime-syntax",
-                "git_savvy.repo_path": repo_path,
-                "git_savvy.log_graph_view.paths": paths,
-                "git_savvy.log_graph_view.overview": overview,
-                "git_savvy.log_graph_view.all_branches": all,
-                "git_savvy.log_graph_view.show_tags": show_tags,
-                "git_savvy.log_graph_view.branches": branches,
-                "git_savvy.log_graph_view.follow": follow,
-                "git_savvy.log_graph_view.decoration": decoration,
-                "git_savvy.log_graph_view.filters": filters,
-                "git_savvy.log_graph_view.apply_filters": apply_filters,
-                "git_savvy.log_graph_view.show_commit_info_panel": show_commit_info_panel,
-            })
+            view = util.view.create_scratch_view(
+                self.window,
+                "log_graph",
+                {
+                    "title": title,
+                    "syntax": "Packages/GitSavvy/syntax/graph.sublime-syntax",
+                    "git_savvy.repo_path": repo_path,
+                    "git_savvy.log_graph_view.paths": paths,
+                    "git_savvy.log_graph_view.overview": overview,
+                    "git_savvy.log_graph_view.all_branches": all,
+                    "git_savvy.log_graph_view.show_tags": show_tags,
+                    "git_savvy.log_graph_view.branches": branches,
+                    "git_savvy.log_graph_view.follow": follow,
+                    "git_savvy.log_graph_view.decoration": decoration,
+                    "git_savvy.log_graph_view.filters": filters,
+                    "git_savvy.log_graph_view.apply_filters": apply_filters,
+                    "git_savvy.log_graph_view.show_commit_info_panel": show_commit_info_panel,
+                },
+            )
             view.run_command("gs_handle_vintageous")
             view.run_command("gs_handle_arrow_keys")
             run_on_new_thread(augment_color_scheme, view)
@@ -208,10 +201,7 @@ class gs_graph(WindowCommand, GitCommand):
             # but `on_activated` runs synchronous when a view gets created t.i.
             # even before we can mark it as "graph_view" in the settings.
             show_commit_info.ensure_panel(self.window)
-            if (
-                not show_commit_info.panel_is_visible(self.window)
-                and show_commit_info_panel
-            ):
+            if not show_commit_info.panel_is_visible(self.window) and show_commit_info_panel:
                 self.window.run_command("show_panel", {"panel": "output.show_commit_info"})
 
             view.run_command("gs_log_graph_refresh")
@@ -228,10 +218,7 @@ class gs_graph_current_file(WindowCommand, GitCommand):
 
 class gs_graph_current_path(WindowCommand, GitCommand):
     def run(self, **kwargs) -> None:
-        if (
-            (file_path := self.file_path)
-            and (path := os.path.dirname(file_path))
-        ):
+        if (file_path := self.file_path) and (path := os.path.dirname(file_path)):
             self.window.run_command("gs_graph", {"file_path": path, **kwargs})
         else:
             self.window.status_message("View has no path to track.")
@@ -245,12 +232,7 @@ class gs_graph_pickaxe(TextCommand, GitCommand):
             return
         repo_path = self.repo_path
         frozen_sel = list(view.sel())
-        filters = " ".join(
-            shlex.quote(f"-S{s}")
-            for r in frozen_sel
-            if (s := view.substr(r))
-            if (s.strip())
-        )
+        filters = " ".join(shlex.quote(f"-S{s}") for r in frozen_sel if (s := view.substr(r)) if (s.strip()))
         if not filters:
             flash(view, "Nothing selected.")
             return
@@ -260,7 +242,7 @@ class gs_graph_pickaxe(TextCommand, GitCommand):
 
 def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
-    colors = settings.get('colors').get('log_graph')
+    colors = settings.get("colors").get("log_graph")
     if not colors:
         return
 
@@ -268,38 +250,38 @@ def augment_color_scheme(view: sublime.View) -> None:
     themeGenerator.add_scoped_style(
         "GitSavvy Highlighted Commit Dot",
         DOT_SCOPE,
-        background=colors['commit_dot_background'],
-        foreground=colors['commit_dot_foreground'],
+        background=colors["commit_dot_background"],
+        foreground=colors["commit_dot_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Highlighted Path Char",
         PATH_SCOPE,
-        background=colors['path_background'],
-        foreground=colors['path_foreground'],
+        background=colors["path_background"],
+        foreground=colors["path_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Highlighted Commit Dot Above",
         DOT_ABOVE_SCOPE,
-        background=colors['commit_dot_above_background'],
-        foreground=colors['commit_dot_above_foreground'],
+        background=colors["commit_dot_above_background"],
+        foreground=colors["commit_dot_above_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Highlighted Path Char Above",
         PATH_ABOVE_SCOPE,
-        background=colors['path_above_background'],
-        foreground=colors['path_above_foreground'],
+        background=colors["path_above_background"],
+        foreground=colors["path_above_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Highlighted Matching Commit",
         MATCHING_COMMIT_SCOPE,
-        background=colors['matching_commit_background'],
-        foreground=colors['matching_commit_foreground'],
+        background=colors["matching_commit_background"],
+        foreground=colors["matching_commit_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Multiselect Marker",
         multi_selector.MULTISELECT_SCOPE,
-        background=colors['multiselect_foreground'],
-        foreground=colors['multiselect_background'],
+        background=colors["multiselect_foreground"],
+        foreground=colors["multiselect_background"],
     )
     themeGenerator.apply_new_theme("log_graph_view", view)
 
@@ -307,9 +289,7 @@ def augment_color_scheme(view: sublime.View) -> None:
 class gs_log_graph_tab_out(GsTextCommand):
     def run(self, edit, reverse=False):
         options = self.current_state().get("default_graph_options", {})
-        options.update({
-            "all": self.view.settings().get("git_savvy.log_graph_view.all_branches")
-        })
+        options.update({"all": self.view.settings().get("git_savvy.log_graph_view.all_branches")})
         self.update_store({"default_graph_options": options})
         self.view.settings().set("git_savvy.log_graph_view.default_graph", True)
         for view_ in self.window.views():
@@ -335,15 +315,14 @@ class gs_log_graph_tab_in(WindowCommand, GitCommand):
                 focus_view(view)
                 return
 
-        all_branches = (
-            self.current_state()
-            .get("default_graph_options", {})
-            .get("all", True)
+        all_branches = self.current_state().get("default_graph_options", {}).get("all", True)
+        self.window.run_command(
+            "gs_graph",
+            {
+                "file_path": file_path,
+                "all": all_branches,
+            },
         )
-        self.window.run_command('gs_graph', {
-            'file_path': file_path,
-            'all': all_branches,
-        })
 
 
 class gs_log_graph(gs_log):
@@ -354,6 +333,7 @@ class gs_log_graph(gs_log):
     ensures that each of the defined actions/commands in `default_actions` are finally
     called with `file_path` set.
     """
+
     default_actions = [
         ["gs_log_graph_current_branch", "For current branch"],
         ["gs_log_graph_all_branches", "For all branches"],
@@ -365,23 +345,28 @@ class gs_log_graph(gs_log):
 class gs_log_graph_current_branch(WindowCommand, GitCommand):
     def run(self, file_path=None):
         branches_to_show = self.compute_branches_to_show("HEAD")
-        self.window.run_command('gs_graph', {
-            'file_path': file_path,
-            'all': False,
-            'branches': branches_to_show,
-        })
+        self.window.run_command(
+            "gs_graph",
+            {
+                "file_path": file_path,
+                "all": False,
+                "branches": branches_to_show,
+            },
+        )
 
 
 class gs_log_graph_all_branches(WindowCommand, GitCommand):
     def run(self, file_path=None):
-        self.window.run_command('gs_graph', {
-            'file_path': file_path,
-            'all': True,
-        })
+        self.window.run_command(
+            "gs_graph",
+            {
+                "file_path": file_path,
+                "all": True,
+            },
+        )
 
 
 class gs_log_graph_by_author(WindowCommand, GitCommand):
-
     """
     Open a quick panel containing all committers for the active
     repository, ordered by most commits, Git name, and email.
@@ -392,8 +377,8 @@ class gs_log_graph_by_author(WindowCommand, GitCommand):
     def run(self, file_path=None):
         commiter_str = self.git("shortlog", "-sne", "HEAD")
         entries = []
-        for line in commiter_str.split('\n'):
-            m = re.search(r'\s*(\d*)\s*(.*)\s<(.*)>', line)
+        for line in commiter_str.split("\n"):
+            m = re.search(r"\s*(\d*)\s*(.*)\s<(.*)>", line)
             if m is None:
                 continue
             commit_count, author_name, author_email = m.groups()
@@ -402,17 +387,14 @@ class gs_log_graph_by_author(WindowCommand, GitCommand):
 
         def on_select(index):
             selected_author = entries[index][3]
-            self.window.run_command('gs_graph', {
-                'file_path': file_path,
-                'filters': f"--author='{selected_author}'"
-            })
+            self.window.run_command("gs_graph", {"file_path": file_path, "filters": f"--author='{selected_author}'"})
 
         email = self.git("config", "user.email").strip()
         show_quick_panel(
             self.window,
             [entry[3] for entry in entries],
             on_select,
-            selected_index=[line[2] for line in entries].index(email)
+            selected_index=[line[2] for line in entries].index(email),
         )
 
 
@@ -422,22 +404,27 @@ class gs_log_graph_by_branch(WindowCommand, GitCommand):
     Include the upstream of the branch (if any).  If no `branch`
     is given, ask for it.
     """
+
     _selected_branch = None
 
     def run(self, branch=None, file_path=None):
         def just_do_it(branch_):
             branches_to_show = self.compute_branches_to_show(branch_)
-            self.window.run_command('gs_graph', {
-                'file_path': file_path,
-                'all': False,
-                'branches': branches_to_show,
-                'follow': branch_,
-            })
+            self.window.run_command(
+                "gs_graph",
+                {
+                    "file_path": file_path,
+                    "all": False,
+                    "branches": branches_to_show,
+                    "follow": branch_,
+                },
+            )
 
         if branch:
             just_do_it(branch)
 
         else:
+
             def on_select(branch):
                 self._selected_branch = branch  # remember last selection
                 just_do_it(branch)
@@ -453,7 +440,7 @@ class gs_log_graph_navigate(TextCommand):
             # If inside the prelude section, jump to the *first*
             # commit.  For `.b`, Sublime already returns the first
             # row of the content section, thus `- 1` to compensate.
-            find_by_selector(self.view, "meta.prelude")[0].b - 1
+            find_by_selector(self.view, "meta.prelude")[0].b - 1,
         )
 
         wanted_section = self.search(current_position, forward, natural_movement)
@@ -466,10 +453,9 @@ class gs_log_graph_navigate(TextCommand):
         sel.add(wanted_section.begin())
         show_region(self.view, wanted_section)
 
-    def search(self,
-               current_position: sublime.Point,
-               forwards: bool = True,
-               natural_movement: bool = False) -> sublime.Region | None:
+    def search(
+        self, current_position: sublime.Point, forwards: bool = True, natural_movement: bool = False
+    ) -> sublime.Region | None:
         view = self.view
         row, col = view.rowcol(current_position)
         rows = count(row + 1, 1) if forwards else count(row - 1, -1)
@@ -505,7 +491,8 @@ class gs_log_graph_navigate_wide(TextCommand):
         # We actually want to intertwine edge commits and marked fixup commits
         # but I think that is difficult to do elegantly.  So I do it manually.
         marked_fixup_dots = [
-            colorizer.Char(view, r.a) for r in view.get_regions('gs_log_graph_follow_fixups')
+            colorizer.Char(view, r.a)
+            for r in view.get_regions("gs_log_graph_follow_fixups")
             if (r.a > cur_dot.pt if forward else r.a < cur_dot.pt)
         ]
         if marked_fixup_dots:
@@ -551,11 +538,7 @@ class gs_log_graph_navigate_wide(TextCommand):
             sel = view.sel()
             sel.clear()
             sel.add(r.begin())
-            show_region(
-                view,
-                join_regions(cur_dot.region(), r),
-                prefer_end=True if forward else False
-            )
+            show_region(view, join_regions(cur_dot.region(), r), prefer_end=True if forward else False)
 
 
 def follow_first_parent(dot: colorizer.Char, forward: bool = True) -> Iterator[colorizer.Char]:
@@ -591,7 +574,6 @@ def dots_after_dot(dot: colorizer.Char, forward: bool = True) -> Iterator[colori
 
 
 class gs_log_graph_navigate_to_head(TextCommand):
-
     """
     Travel to the HEAD commit.
     """
@@ -599,8 +581,7 @@ class gs_log_graph_navigate_to_head(TextCommand):
     def run(self, edit):
         try:
             head_commit = self.view.find_by_selector(
-                "git-savvy.graph meta.graph.graph-line.head.git-savvy "
-                "constant.numeric.graph.commit-hash.git-savvy"
+                "git-savvy.graph meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
             )[0]
         except IndexError:
             settings = self.view.settings()
@@ -617,13 +598,11 @@ class gs_log_graph_edit_branches(TextCommand):
         branches: list[str] = settings.get("git_savvy.log_graph_view.branches", [])
 
         def on_done(text: str) -> None:
-            new_branches = list(filter_(text.split(' ')))
+            new_branches = list(filter_(text.split(" ")))
             settings.set("git_savvy.log_graph_view.branches", new_branches)
             self.view.run_command("gs_log_graph_refresh")
 
-        show_single_line_input_panel(
-            "branches", ' '.join(branches), on_done, select_text=True
-        )
+        show_single_line_input_panel("branches", " ".join(branches), on_done, select_text=True)
 
 
 DEFAULT_HISTORY_ENTRIES = ["--date-order", "--dense", "--first-parent", "--reflog"]
@@ -634,24 +613,13 @@ class gs_log_graph_edit_filters(TextCommand):
         view = self.view
         settings = view.settings()
         applying_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        filters = (
-            settings.get("git_savvy.log_graph_view.filters", "")
-            if applying_filters
-            else ""
-        )
+        filters = settings.get("git_savvy.log_graph_view.filters", "") if applying_filters else ""
         filter_history = settings.get("git_savvy.log_graph_view.filter_history")
         if not filter_history:
             filter_history = DEFAULT_HISTORY_ENTRIES + ([filters] if filters else [])  # ty: ignore[redundant-condition]
 
         author_tip = self.get_author_tip()
-        history_entries = (
-            (
-                [author_tip]
-                if author_tip and author_tip not in filter_history
-                else []
-            )
-            + filter_history
-        )
+        history_entries = ([author_tip] if author_tip and author_tip not in filter_history else []) + filter_history
         virtual_entries_count = len(history_entries) - len(filter_history)
         active = index_of(history_entries, filters, -1)  # ty: ignore[invalid-argument-type]
 
@@ -663,19 +631,12 @@ class gs_log_graph_edit_filters(TextCommand):
                 # the imaginary empty last entry. It is also offset since we may
                 # have added "virtual" entries (the `author_tip`) at the top of it
                 # which cannot be deleted, just like the `DEFAULT_HISTORY_ENTRIES`.
-                new_active = (
-                    input_panel_settings.get("input_panel_with_history.active")
-                    - virtual_entries_count
-                )
+                new_active = input_panel_settings.get("input_panel_with_history.active") - virtual_entries_count
                 if 0 <= new_active < len(filter_history):
                     if filter_history[new_active] not in DEFAULT_HISTORY_ENTRIES:
                         filter_history.pop(new_active)
 
-            new_filter_history = (
-                filter_history
-                if text in filter_history or not text
-                else (filter_history + [text])
-            )
+            new_filter_history = filter_history if text in filter_history or not text else (filter_history + [text])
             settings.set("git_savvy.log_graph_view.apply_filters", True)
             settings.set("git_savvy.log_graph_view.filters", text)
             settings.set("git_savvy.log_graph_view.filter_history", new_filter_history)
@@ -689,23 +650,14 @@ class gs_log_graph_edit_filters(TextCommand):
             enqueue_on_worker(hide_toast)
 
         input_panel = show_single_line_input_panel(
-            "additional args",
-            filters,
-            on_done,
-            on_cancel=on_cancel,
-            select_text=True
+            "additional args", filters, on_done, on_cancel=on_cancel, select_text=True
         )
         input_panel_settings = input_panel.settings()
         input_panel_settings.set("input_panel_with_history", True)
         input_panel_settings.set("input_panel_with_history.entries", history_entries)
         input_panel_settings.set("input_panel_with_history.active", active)
 
-        hide_toast = show_toast(
-            view,
-            "↑↓ for the history\n"
-            "Examples:  -Ssearch_term  |  -Gsearch_term  ",
-            timeout=-1
-        )
+        hide_toast = show_toast(view, "↑↓ for the history\nExamples:  -Ssearch_term  |  -Gsearch_term  ", timeout=-1)
 
     def get_author_tip(self) -> str:
         view = self.view
@@ -752,11 +704,8 @@ class gs_input_handler_go_history(TextCommand):
 
         show_toast(
             view,
-            "\n".join(
-                f"   {entry}" if idx != active else f">  {entry}"
-                for idx, entry in enumerate(history + [""])
-            ),
-            timeout=2500
+            "\n".join(f"   {entry}" if idx != active else f">  {entry}" for idx, entry in enumerate(history + [""])),
+            timeout=2500,
         )
 
 
@@ -790,9 +739,9 @@ class gs_log_graph_toggle_overview(TextCommand):
         self.view.run_command("gs_log_graph_refresh", {"assume_complete_redraw": True})
 
 
-def next_symbol_upwards(view: sublime.View,
-                        symbols: list[tuple[sublime.Region, str]],
-                        dot: colorizer.Char) -> str | None:
+def next_symbol_upwards(
+    view: sublime.View, symbols: list[tuple[sublime.Region, str]], dot: colorizer.Char
+) -> str | None:
     previous_dots = follow_dots(dot, forward=False)
     for dot in take(50, previous_dots):
         line_span = view.line(dot.pt)
@@ -818,22 +767,9 @@ class gs_log_graph_edit_files(TextCommand, GitCommand):
 
         files = self.list_controlled_files(view.change_count())
         apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        paths: list[str] = (
-            settings.get("git_savvy.log_graph_view.paths", [])
-            if apply_filters
-            else []
-        )
-        items = (
-            [
-                f">  {file}"
-                for file in paths
-            ]
-            +
-            sorted(
-                f"   {file}"
-                for file in chain(files, set(os.path.dirname(f) for f in files))
-                if file and file not in paths
-            )
+        paths: list[str] = settings.get("git_savvy.log_graph_view.paths", []) if apply_filters else []
+        items = [f">  {file}" for file in paths] + sorted(
+            f"   {file}" for file in chain(files, set(os.path.dirname(f) for f in files)) if file and file not in paths
         )
 
         def on_done(idx, event={}):
@@ -851,27 +787,18 @@ class gs_log_graph_edit_files(TextCommand, GitCommand):
                 settings.set("git_savvy.log_graph_view.filters", "")
             view.run_command("gs_log_graph_refresh", {"assume_complete_redraw": bool(next_paths)})
             if event.get("modifier_keys", {}).get("primary"):
-                view.run_command("gs_log_graph_edit_files", {
-                    "selected_index": max(0, idx - 1) if unselect else next_paths.index(path)
-                })
+                view.run_command(
+                    "gs_log_graph_edit_files",
+                    {"selected_index": max(0, idx - 1) if unselect else next_paths.index(path)},
+                )
 
         show_quick_panel(
-            window,
-            items,
-            on_done,
-            flags=sublime.MONOSPACE_FONT | sublime.WANT_EVENT,
-            selected_index=selected_index
+            window, items, on_done, flags=sublime.MONOSPACE_FONT | sublime.WANT_EVENT, selected_index=selected_index
         )
 
     @lru_cache(1)
     def list_controlled_files(self, __cc: int) -> list[str]:
-        return self.git(
-            "ls-tree",
-            "-r",
-            "--full-tree",
-            "--name-only",
-            "HEAD"
-        ).strip().splitlines()
+        return self.git("ls-tree", "-r", "--full-tree", "--name-only", "HEAD").strip().splitlines()
 
 
 class gs_log_graph_toggle_all_setting(TextCommand, GitCommand):
@@ -914,7 +841,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
         window = view.window()
         if not window:
             return
-        panel_view = window.find_output_panel('show_commit_info')
+        panel_view = window.find_output_panel("show_commit_info")
         PANEL_JUST_LOST_FOCUS = bool(panel_view and panel_view.id() == view.id())
 
     def on_activated(self, view: sublime.View) -> None:
@@ -928,7 +855,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
         if self.is_applicable(view):
             show_commit_info.ensure_panel(window)
 
-        panel_view = window.find_output_panel('show_commit_info')
+        panel_view = window.find_output_panel("show_commit_info")
         if not panel_view:
             return
 
@@ -988,7 +915,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
         enqueue_on_ui(set_symbol_to_follow, view)
 
     def on_window_command(self, window: sublime.Window, command_name: str, args: dict) -> None:
-        if command_name == 'hide_panel':
+        if command_name == "hide_panel":
             view = window.active_view()
             if not view:
                 return
@@ -1002,7 +929,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
                 remember_commit_panel_state(view, False)
             PREVIOUS_OPEN_PANEL_PER_WINDOW[window.id()] = None
 
-        elif command_name == 'show_panel':
+        elif command_name == "show_panel":
             view = window.active_view()
             if not view:
                 return
@@ -1012,11 +939,11 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
             # automatically as soon as you focus the graph again. E.g. closing the
             # incremental find panel via `<enter>` will bring the commit panel up
             # again.
-            if args.get('panel') == "incremental_find":
+            if args.get("panel") == "incremental_find":
                 return
 
-            toggle = args.get('toggle', False)
-            panel = args.get('panel')
+            toggle = args.get("toggle", False)
+            panel = args.get("panel")
             if toggle and window.active_panel() == panel:  # <== actually *hide* panel
                 # E.g. the same side-effect as in above "hide_panel" case
                 if self.is_applicable(view):
@@ -1072,9 +999,9 @@ def _set_symbol_to_follow(view: sublime.View, line_text: str) -> None:
     symbol = _extract_symbol_to_follow(view, line_text)  # ty: ignore[invalid-argument-type]
     if not symbol:
         return
-    previous_value = view.settings().get('git_savvy.log_graph_view.follow')
+    previous_value = view.settings().get("git_savvy.log_graph_view.follow")
     if symbol != previous_value:
-        view.settings().set('git_savvy.log_graph_view.follow', symbol)
+        view.settings().set("git_savvy.log_graph_view.follow", symbol)
 
         # Check if the view endswith our `continuation_marker` and decide if we
         # need to expand or shrink the graph.
@@ -1115,15 +1042,11 @@ def _extract_symbol_to_follow(view: sublime.View, line_text: str) -> str | None:
     except IndexError:
         return None
 
-    if view.match_selector(cursor, 'meta.graph.graph-line.head.git-savvy'):
-        return 'HEAD'
+    if view.match_selector(cursor, "meta.graph.graph-line.head.git-savvy"):
+        return "HEAD"
 
     line_span = view.line(cursor)
-    symbols_on_line = [
-        symbol
-        for r, symbol in view.symbols()
-        if line_span.contains(r)
-    ]
+    symbols_on_line = [symbol for r, symbol in view.symbols() if line_span.contains(r)]
     if symbols_on_line:
         # git always puts the remotes first so we take
         # the last one which is (then) a local branch.
@@ -1150,10 +1073,7 @@ def navigate_to_symbol(
 
 
 def jump_position_for_symbol(
-    view: sublime.View,
-    symbol: str,
-    if_before: sublime.Region | None = None,
-    col_range: tuple[int, int] | None = None
+    view: sublime.View, symbol: str, if_before: sublime.Region | None = None, col_range: tuple[int, int] | None = None
 ) -> sublime.Region | sublime.Point | None:
     region = _find_symbol(view, symbol)
     if region is None:  # explicit `None` checks bc empty regions are falsy!
@@ -1175,11 +1095,10 @@ def jump_position_for_symbol(
 
 
 def _find_symbol(view: sublime.View, symbol: str) -> sublime.Region | None:
-    if symbol == 'HEAD':
+    if symbol == "HEAD":
         try:
             return view.find_by_selector(
-                'meta.graph.graph-line.head.git-savvy '
-                'constant.numeric.graph.commit-hash.git-savvy'
+                "meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
             )[0]
         except IndexError:
             return None
@@ -1199,7 +1118,7 @@ def _find_symbol(view: sublime.View, symbol: str) -> sublime.Region | None:
 def extract_comit_hash_span(view: sublime.View, line: TextRange) -> sublime.Region | None:
     match = COMMIT_LINE.search(line.text)
     if match:
-        a, b = match.span('commit_hash')
+        a, b = match.span("commit_hash")
         return sublime.Region(a + line.a, b + line.a)
     return None
 
@@ -1278,12 +1197,7 @@ def _colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
     view = sublime.View(vid)
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
 
-    view.add_regions(
-        'gs_log_graph.dot',
-        list(map(to_region, dots)),
-        scope=DOT_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO
-    )
+    view.add_regions("gs_log_graph.dot", list(map(to_region, dots)), scope=DOT_SCOPE, flags=sublime.RegionFlags.NO_UNDO)
 
     ACTIVE_COMPUTATION[vid] = dots
     __colorize_dots(vid, dots)
@@ -1334,32 +1248,30 @@ def __colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> HopperR
 
 def __paint(view: sublime.View, paths_down: list[list[colorizer.Char]], paths_up: list[list[colorizer.Char]]) -> None:
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
-    path_down = flatten(filter(
-        lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
-        paths_down
-    ))
-    chars_up = flatten(filter(
-        lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
-        paths_up
-    ))
+    path_down = flatten(
+        filter(
+            lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
+            paths_down,
+        )
+    )
+    chars_up = flatten(
+        filter(
+            lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
+            paths_up,
+        )
+    )
     path_up, dot_up = partition(lambda ch: ch.char() in COMMIT_NODE_CHARS, chars_up)
     view.add_regions(
-        'gs_log_graph.path_below',
-        list(map(to_region, path_down)),
-        scope=PATH_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO
+        "gs_log_graph.path_below", list(map(to_region, path_down)), scope=PATH_SCOPE, flags=sublime.RegionFlags.NO_UNDO
     )
     view.add_regions(
-        'gs_log_graph.path_above',
+        "gs_log_graph.path_above",
         list(map(to_region, path_up)),
         scope=PATH_ABOVE_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO
+        flags=sublime.RegionFlags.NO_UNDO,
     )
     view.add_regions(
-        'gs_log_graph.dot.above',
-        list(map(to_region, dot_up)),
-        scope=DOT_ABOVE_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO
+        "gs_log_graph.dot.above", list(map(to_region, dot_up)), scope=DOT_ABOVE_SCOPE, flags=sublime.RegionFlags.NO_UNDO
     )
 
 
@@ -1374,10 +1286,10 @@ def _colorize_fixups(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
 
     matching_dots = flatten(__find_matching_dots(vid, dot) for dot in dots)
     view.add_regions(
-        'gs_log_graph_follow_fixups',
+        "gs_log_graph_follow_fixups",
         [dot.region() for dot in matching_dots],
         scope=MATCHING_COMMIT_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO
+        flags=sublime.RegionFlags.NO_UNDO,
     )
 
 
@@ -1400,28 +1312,22 @@ def extract_message_regions(view: sublime.View) -> list[sublime.Region]:
 
 
 def is_fixup_or_squash_message(commit_message: str) -> bool:
-    return (
-        commit_message.startswith("fixup! ")
-        or commit_message.startswith("squash! ")
-    )
+    return commit_message.startswith("fixup! ") or commit_message.startswith("squash! ")
 
 
 def strip_fixup_or_squash_prefix(commit_message: str) -> str:
     # As long as we process "visually", we must deal with
     # truncated messages which end with one or multiple dots
     # we have to strip.
-    if commit_message.startswith('fixup! '):
-        return commit_message[7:].rstrip('.').strip()
-    if commit_message.startswith('squash! '):
-        return commit_message[8:].rstrip('.').strip()
+    if commit_message.startswith("fixup! "):
+        return commit_message[7:].rstrip(".").strip()
+    if commit_message.startswith("squash! "):
+        return commit_message[8:].rstrip(".").strip()
     return commit_message
 
 
 def add_fixup_or_squash_prefixes(commit_message: str) -> list[str]:
-    return [
-        "fixup! " + commit_message,
-        "squash! " + commit_message
-    ]
+    return ["fixup! " + commit_message, "squash! " + commit_message]
 
 
 def commit_message_from_point(view: sublime.View, pt: int) -> str | None:
@@ -1496,19 +1402,17 @@ def draw_info_panel_for_line(vid: sublime.ViewId, line_text: str) -> None:
     # commit_hash, it looks better to not draw at all, t.i. the
     # information in the panel stays untouched.
     if view.size() == 0 or commit_hash:
-        window.run_command("gs_show_commit_info", {
-            "commit_hash": commit_hash,
-            "from_log_graph": True
-        })
+        window.run_command("gs_show_commit_info", {"commit_hash": commit_hash, "from_log_graph": True})
 
 
 def extract_commit_hash(line: str) -> str:
     match = COMMIT_LINE.search(line)
-    return match.group('commit_hash') if match else ""
+    return match.group("commit_hash") if match else ""
 
 
 class gs_log_graph_toggle_commit_info_panel(WindowCommand, GitCommand):
-    """ Toggle commit info output panel."""
+    """Toggle commit info output panel."""
+
     def run(self):
         if show_commit_info.panel_is_visible(self.window):
             self.window.run_command("hide_panel", {"panel": "output.show_commit_info"})

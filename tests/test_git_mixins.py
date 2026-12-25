@@ -41,16 +41,16 @@ class TestFetchInterface(TestGitMixinsUsage):
         repo.fetch("origin", remote_branch="moster", local_branch="muster")
         repo.fetch(remote="origin", remote_branch="moster", local_branch="muster")
 
-    @p.expand([
-        (param(refspec="monster:manster"),),
-        (param(None, "master"),),
-        (param(remote_branch="master"),),
-        (param(local_branch="master"),),
-
-        (param("origin", "mi:mu", remote_branch="master"),),
-        (param("origin", "mi:mu", local_branch="master"),),
-
-    ])
+    @p.expand(
+        [
+            (param(refspec="monster:manster"),),
+            (param(None, "master"),),
+            (param(remote_branch="master"),),
+            (param(local_branch="master"),),
+            (param("origin", "mi:mu", remote_branch="master"),),
+            (param("origin", "mi:mu", local_branch="master"),),
+        ]
+    )
     def test_invalid_calls(self, parameters):
         repo = GitCommand()
         when(repo).git("fetch", "--prune", ...)
@@ -67,172 +67,180 @@ class TestGetBranchesParsing(TestGitMixinsUsage):
         git_output = join0(
             [" ", "refs/heads/master", "refs/remotes/origin/master", "origin", ""]
             + date_sha_and_subject
-            + ["0 0", "local_worktree_path"])
+            + ["0 0", "local_worktree_path"]
+        )
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "master",
-                None,
-                "master",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                False,
-                False,
-                0,
-                "now",
-                "now",
-                git_mixins.branches.Upstream(
-                    "origin", "master", "origin/master", ""
-                ),
-                git_mixins.branches.AheadBehind(ahead=0, behind=0),
-                "local_worktree_path"
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "master",
+                    None,
+                    "master",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    False,
+                    False,
+                    0,
+                    "now",
+                    "now",
+                    git_mixins.branches.Upstream("origin", "master", "origin/master", ""),
+                    git_mixins.branches.AheadBehind(ahead=0, behind=0),
+                    "local_worktree_path",
+                )
+            ],
+        )
 
     def test_active_local_branch(self):
         repo = GitCommand()
         git_output = join0(
-            ["*", "refs/heads/master", "refs/remotes/origin/master", "origin", ""]
-            + date_sha_and_subject
-            + ["2 4", ""])
+            ["*", "refs/heads/master", "refs/remotes/origin/master", "origin", ""] + date_sha_and_subject + ["2 4", ""]
+        )
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "master",
-                None,
-                "master",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                True,
-                False,
-                0,
-                "now",
-                "now",
-                git_mixins.branches.Upstream(
-                    "origin", "master", "origin/master", ""
-                ),
-                git_mixins.branches.AheadBehind(ahead=2, behind=4),
-                None
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "master",
+                    None,
+                    "master",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    True,
+                    False,
+                    0,
+                    "now",
+                    "now",
+                    git_mixins.branches.Upstream("origin", "master", "origin/master", ""),
+                    git_mixins.branches.AheadBehind(ahead=2, behind=4),
+                    None,
+                )
+            ],
+        )
 
     def test_remote_branch(self):
         repo = GitCommand()
-        git_output = join0(
-            [" ", "refs/remotes/origin/dev", "", "", ""]
-            + date_sha_and_subject
-            + ["0 0", ""])
+        git_output = join0([" ", "refs/remotes/origin/dev", "", "", ""] + date_sha_and_subject + ["0 0", ""])
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "dev",
-                "origin",
-                "origin/dev",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                False,
-                True,
-                0,
-                "now",
-                "now",
-                None,
-                git_mixins.branches.AheadBehind(ahead=0, behind=0),
-                None
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "dev",
+                    "origin",
+                    "origin/dev",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    False,
+                    True,
+                    0,
+                    "now",
+                    "now",
+                    None,
+                    git_mixins.branches.AheadBehind(ahead=0, behind=0),
+                    None,
+                )
+            ],
+        )
 
     def test_upstream_with_dashes_in_name(self):
         repo = GitCommand()
         git_output = join0(
             [" ", "refs/heads/master", "refs/remotes/orig/in/master", "orig/in", ""]
             + date_sha_and_subject
-            + ["0 0", ""])
+            + ["0 0", ""]
+        )
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "master",
-                None,
-                "master",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                False,
-                False,
-                0,
-                "now",
-                "now",
-                git_mixins.branches.Upstream(
-                    "orig/in", "master", "orig/in/master", ""
-                ),
-                git_mixins.branches.AheadBehind(ahead=0, behind=0),
-                None
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "master",
+                    None,
+                    "master",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    False,
+                    False,
+                    0,
+                    "now",
+                    "now",
+                    git_mixins.branches.Upstream("orig/in", "master", "orig/in/master", ""),
+                    git_mixins.branches.AheadBehind(ahead=0, behind=0),
+                    None,
+                )
+            ],
+        )
 
     def test_tracking_status(self):
         repo = GitCommand()
         git_output = join0(
             [" ", "refs/heads/master", "refs/remotes/origin/master", "origin", "gone"]
             + date_sha_and_subject
-            + ["0 0", ""])
+            + ["0 0", ""]
+        )
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "master",
-                None,
-                "master",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                False,
-                False,
-                0,
-                "now",
-                "now",
-                git_mixins.branches.Upstream(
-                    "origin", "master", "origin/master", "gone"
-                ),
-                git_mixins.branches.AheadBehind(ahead=0, behind=0),
-                None
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "master",
+                    None,
+                    "master",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    False,
+                    False,
+                    0,
+                    "now",
+                    "now",
+                    git_mixins.branches.Upstream("origin", "master", "origin/master", "gone"),
+                    git_mixins.branches.AheadBehind(ahead=0, behind=0),
+                    None,
+                )
+            ],
+        )
 
     def test_tracking_local_branch(self):
         repo = GitCommand()
         git_output = join0(
             [" ", "refs/heads/test", "refs/heads/update-branch-from-upstream", ".", ""]
             + date_sha_and_subject
-            + ["0 0", ""])
+            + ["0 0", ""]
+        )
         when(repo).git("for-each-ref", ...).thenReturn(git_output)
         when(repo).get_repo_path().thenReturn("yeah/sure")
         actual = repo.get_branches()
-        self.assertEqual(actual, [
-            git_mixins.branches.Branch(
-                "test",
-                None,
-                "test",
-                "89b79cd737465ed308ecc00289d00a6f923f2da5",
-                "The Subject",
-                False,
-                False,
-                0,
-                "now",
-                "now",
-                git_mixins.branches.Upstream(
-                    ".", "update-branch-from-upstream", "update-branch-from-upstream", ""
-                ),
-                git_mixins.branches.AheadBehind(ahead=0, behind=0),
-                None
-            )
-        ])
+        self.assertEqual(
+            actual,
+            [
+                git_mixins.branches.Branch(
+                    "test",
+                    None,
+                    "test",
+                    "89b79cd737465ed308ecc00289d00a6f923f2da5",
+                    "The Subject",
+                    False,
+                    False,
+                    0,
+                    "now",
+                    "now",
+                    git_mixins.branches.Upstream(".", "update-branch-from-upstream", "update-branch-from-upstream", ""),
+                    git_mixins.branches.AheadBehind(ahead=0, behind=0),
+                    None,
+                )
+            ],
+        )
 
 
 TMPDIR_PREFIX = "GitSavvy-end-to-end-test-"
@@ -257,9 +265,10 @@ class EndToEndTestCase(DeferrableTestCase):
         repo.git("init", working_dir=self.tmp_dir)
         repo.git(
             "commit",
-            "-m", "Initial commit",
+            "-m",
+            "Initial commit",
             "--allow-empty",
-            custom_environ={"GIT_COMMITTER_DATE": comitterdate} if comitterdate else {}
+            custom_environ={"GIT_COMMITTER_DATE": comitterdate} if comitterdate else {},
         )
         return repo
 
@@ -274,10 +283,7 @@ def rmdir(path):
     if sys.platform == "win32":
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        subprocess.Popen(
-            f"rmdir /s /q {path}",
-            shell=True,
-            startupinfo=startupinfo)
+        subprocess.Popen(f"rmdir /s /q {path}", shell=True, startupinfo=startupinfo)
     else:
         shutil.rmtree(path, ignore_errors=True)
 
@@ -310,9 +316,9 @@ class TestBranchParsing(EndToEndTestCase):
                     git_mixins.branches.AheadBehind(ahead=0, behind=0),
                     # Normalize to the canonical path so 8.3 short names
                     # (e.g. RUNNER~1 on Windows) don't break the assertion.
-                    resolve_path(repo.repo_path).replace("\\", "/")
+                    resolve_path(repo.repo_path).replace("\\", "/"),
                 )
-            ]
+            ],
         )
 
     def test_tracking_local_branch(self):
@@ -335,13 +341,11 @@ class TestBranchParsing(EndToEndTestCase):
                     1671490333,
                     "Dec 19 2022",
                     "long ago",
-                    git_mixins.branches.Upstream(
-                        ".", "master", "master", ""
-                    ),
+                    git_mixins.branches.Upstream(".", "master", "master", ""),
                     git_mixins.branches.AheadBehind(ahead=0, behind=0),
                     # Normalize to the canonical path so 8.3 short names
                     # (e.g. RUNNER~1 on Windows) don't break the assertion.
-                    resolve_path(repo.repo_path).replace("\\", "/")
+                    resolve_path(repo.repo_path).replace("\\", "/"),
                 )
-            ]
+            ],
         )
