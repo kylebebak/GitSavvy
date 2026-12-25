@@ -2,7 +2,9 @@
 
 ## `git: diff current file inline`
 
-Running this command will open a special "Inline Diff" view related to the open file.  All changes made to the file will be displayed inline; removed lines are displayed in red, and added lines are displayed in green.  All other lines are displayed as normal, with full syntax highlighting.
+Running this command will open a special "Inline Diff" view related to the open file.  All changes made to the file will be displayed inline; removed lines are displayed in red, and added lines are displayed in green.  All lines keep their syntax highlighting.  You can change the red and green with the `inline_diff` entry of the `colors` setting.
+
+A blue dot in the gutter marks added lines that are already staged.  Staged removals have no line to mark, but they count towards the number of staged hunks shown in the status bar.
 
 While in this view, you can navigate between changed hunks using the `,` and `.` keys.  `,` will take you to the previous hunk and `.` will take you to the next hunk. If you have the `inline_diff_auto_scroll` setting set to `true`, the cursor will be automatically placed on the first hunk when the view is opened.
 

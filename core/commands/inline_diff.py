@@ -104,6 +104,28 @@ def hunk_of_removals_only(hunk):
     return hunk.saved_length == 0 and hunk.head_length > 0
 
 
+def rows_of_staged_lines(staged, unstaged):
+    # type: (List[InlineDiff_Hunk], List[InlineDiff_Hunk]) -> List[Row]
+    """
+    Return the rows of staged additions in a view showing the unstaged diff.
+
+    The view shows the index with the unstaged additions inserted.  Lines
+    changed again since staging are omitted, they're already highlighted.
+    """
+    rows = []
+    for staged_hunk in staged:
+        for line in range(staged_hunk.saved_start, staged_hunk.saved_start + staged_hunk.saved_length):
+            shift = 0
+            for hunk in unstaged:
+                if hunk.head_start + max(hunk.head_length, 1) - 1 < line:
+                    shift += hunk.saved_length
+                elif hunk.head_length and hunk.head_start <= line:
+                    break
+            else:
+                rows.append(line - 1 + shift)
+    return rows
+
+
 def compute_identifier_for_view(view):
     # type: (sublime.View) -> Optional[Tuple]
     settings = view.settings()
@@ -439,13 +461,17 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             self.view.close()
             return
 
+        staged_rows = []  # type: List[Row]
         if is_interactive_diff(self.view):
-            hunks_count = len(diff)
-            flash(self.view, "File has {} {} {}".format(
-                hunks_count,
-                "staged" if in_cached_mode else "unstaged",
-                "hunk" if hunks_count == 1 else "hunks"
+            other_diff = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
+            staged, unstaged = (diff, other_diff) if in_cached_mode else (other_diff, diff)
+            flash(self.view, "File has {} staged and {} unstaged {}".format(
+                len(staged),
+                len(unstaged),
+                "hunk" if len(staged) + len(unstaged) == 1 else "hunks"
             ))
+            if not in_cached_mode:
+                staged_rows = rows_of_staged_lines(staged, unstaged)
 
         if in_cached_mode:
             original_content = self.get_file_content_at_commit(file_path, "HEAD")
@@ -473,11 +499,28 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         elif base_commit:
             title += ", ({}..WORKING DIR)".format(self.get_short_hash(base_commit))
         if runs_on_ui_thread:
-            self.draw(self.view, title, match_position, inline_diff_contents, hunks)
+            self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
         else:
-            enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks)
+            enqueue_on_ui(
+                self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
 
-    def draw(self, view, title, match_position, inline_diff_contents, hunks):
+    def get_other_side_of_index(self, file_path, in_cached_mode, ignore_eol_ws):
+        # type: (str, bool, bool) -> List[InlineDiff_Hunk]
+        """Return the unstaged hunks in cached mode, otherwise the staged ones."""
+        try:
+            return util.parse_diff(self.git(
+                "diff",
+                "--no-color",
+                "-U0",
+                "--ignore-space-at-eol" if ignore_eol_ws else None,
+                None if in_cached_mode else "--cached",
+                "--",
+                file_path
+            ))
+        except UnsupportedCombinedDiff:
+            return []
+
+    def draw(self, view, title, match_position, inline_diff_contents, hunks, staged_rows):
         navigate_to_first_hunk = (
             match_position is None
             and view.size() == 0  # t.i. only on the initial draw!
@@ -496,6 +539,13 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 view.run_command("gs_inline_diff_navigate_hunk")
 
             self.highlight_regions(hunks)
+            view.add_regions(
+                "git-savvy-staged-gutter",
+                [sublime.Region(view.text_point(row, 0)) for row in staged_rows],
+                scope="region.bluish",
+                icon="dot",
+                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN
+            )
 
     def get_inline_diff_contents(self, original_contents, diff):
         # type: (str, List[InlineDiff_Hunk]) -> Tuple[str, List[HunkReference]]
