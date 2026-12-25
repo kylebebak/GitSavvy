@@ -3,14 +3,12 @@ import os
 import re
 
 import sublime
-
-from unittesting import DeferrableTestCase, AWAIT_WORKER
-from GitSavvy.tests.mockito import mock, unstub, verify, when
-from GitSavvy.tests.parameterized import parameterized as p
+from unittesting import AWAIT_WORKER, DeferrableTestCase
 
 import GitSavvy.core.commands.diff as module
 from GitSavvy.core.commands.diff import gs_diff, gs_diff_refresh
-
+from GitSavvy.tests.mockito import mock, unstub, verify, when
+from GitSavvy.tests.parameterized import parameterized as p
 
 THIS_DIRNAME = os.path.dirname(os.path.realpath(__file__))
 

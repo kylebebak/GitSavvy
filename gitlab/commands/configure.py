@@ -1,10 +1,9 @@
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..git_mixins import GitLabRemotesMixin
 from ...core.git_command import GitCommand
 from ...core.ui_mixins.quick_panel import show_branch_panel
-
+from ..git_mixins import GitLabRemotesMixin
 
 __all__ = (
     "gs_gitlab_configure_remote",

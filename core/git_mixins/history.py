@@ -11,7 +11,6 @@ from GitSavvy.core.utils import cached
 from ...common import util
 from ..exceptions import GitSavvyError
 
-
 # The hash of git's empty tree.  Diff against it to show a file as all new.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 

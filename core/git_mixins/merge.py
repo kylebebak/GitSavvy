@@ -1,14 +1,15 @@
 import filecmp
 import os
-import subprocess
 import shlex
+import subprocess
 import sys
 import tempfile
-from shutil import rmtree, copyfile
+from shutil import copyfile, rmtree
 
 import sublime
 
 from GitSavvy.core.git_command import mixin_base
+
 from ...common import util
 
 

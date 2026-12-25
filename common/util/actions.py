@@ -1,10 +1,10 @@
 from functools import wraps
+from typing import TYPE_CHECKING, Callable, Optional, TypeVar
 
 import sublime
 
 from ...core.settings import GitSavvySettings
 
-from typing import Callable, Optional, TypeVar, TYPE_CHECKING
 T = TypeVar('T')
 
 if TYPE_CHECKING:

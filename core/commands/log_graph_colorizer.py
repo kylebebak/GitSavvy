@@ -1,22 +1,13 @@
 from __future__ import annotations
+
 from collections import deque
+from typing import Callable, Dict, Final, Iterator, List, Literal, MutableMapping, Tuple, TypeVar
 
 import sublime
 
 from GitSavvy.core.utils import Cache
-from .log_graph_helper import COMMIT_NODE_CHARS
 
-from typing import (
-    Callable,
-    Dict,
-    Final,
-    Iterator,
-    List,
-    Literal,
-    MutableMapping,
-    Tuple,
-    TypeVar
-)
+from .log_graph_helper import COMMIT_NODE_CHARS
 
 T = TypeVar('T')
 Point = int

@@ -1,10 +1,9 @@
-from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
-
 import sublime
+from unittesting import DeferrableTestCase
 
 from GitSavvy.common.util.parse_diff import Hunk
 from GitSavvy.core.commands.inline_diff import rows_of_staged_lines, subtract_regions
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 def hunk(head_start, head_length, saved_start, saved_length):

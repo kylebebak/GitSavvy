@@ -1,13 +1,12 @@
 from __future__ import annotations
+
 from collections import OrderedDict
+from typing import Iterable, List
+
+from GitSavvy.core.base_commands import GsWindowCommand
 
 from ..ui_mixins.input_panel import show_single_line_input_panel
 from ..view import replace_view_content
-from GitSavvy.core.base_commands import GsWindowCommand
-
-
-from typing import Iterable, List
-
 
 REF_PROMPT = "Ref or commit hash:"
 CHANGELOG_TEMPLATE = """Changes since {ref}:

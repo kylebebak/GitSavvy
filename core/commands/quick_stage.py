@@ -1,11 +1,11 @@
 from collections import namedtuple
+
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..git_command import GitCommand
 from ...common import util
+from ..git_command import GitCommand
 from ..ui__quick_panel import show_quick_panel
-
 
 MenuOption = namedtuple("MenuOption", ["requires_action", "menu_text", "filename", "is_untracked"])
 

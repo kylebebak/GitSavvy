@@ -1,11 +1,9 @@
 from __future__ import annotations
+
 import re
-import sublime
-
-from GitSavvy.core.view import replace_view_content
-
 from typing import Optional
 
+import sublime
 
 PANEL_NAME = "GitSavvy"
 ANSI_ESCAPE_RE = re.compile(r'\x1B\[[0-?]*[ -/]*[@-~]')
@@ -47,6 +45,9 @@ def show_panel(window: sublime.Window) -> None:
 
 
 def append_to_panel(panel: sublime.View, message: str) -> None:
+    # `core.view` indirectly imports this module
+    from GitSavvy.core.view import replace_view_content
+
     # We support standard progress bars with "\r" line endings!
     # If we see such a line ending, we remember where we started
     # our write as `virtual_cursor` as this is where the next

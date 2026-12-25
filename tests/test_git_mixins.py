@@ -4,14 +4,14 @@ import sys
 import tempfile
 
 import sublime
-
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import unstub, when
-from GitSavvy.tests.parameterized import parameterized as p, param
 
-from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core import git_mixins
+from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.utils import resolve_path
+from GitSavvy.tests.mockito import unstub, when
+from GitSavvy.tests.parameterized import param
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 class TestGitMixinsUsage(DeferrableTestCase):

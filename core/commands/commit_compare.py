@@ -1,9 +1,8 @@
 from sublime_plugin import WindowCommand
 
 from ..git_command import GitCommand
-from ..ui_mixins.quick_panel import PanelActionMixin, show_branch_panel
 from ..ui_mixins.input_panel import show_single_line_input_panel
-
+from ..ui_mixins.quick_panel import PanelActionMixin, show_branch_panel
 
 __all__ = (
     "gs_compare_commit",

@@ -1,10 +1,10 @@
 from __future__ import annotations
+
 import os
 import shutil
 from types import SimpleNamespace
-
-
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from GitSavvy.core.git_command import (
         ActiveBranchMixin,

@@ -1,15 +1,16 @@
 from __future__ import annotations
+
 from functools import partial
 
 import sublime
 
-from ...common import util
-from ..ui_mixins.quick_panel import show_branch_panel
-from ..ui_mixins.input_panel import show_single_line_input_panel
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import enqueue_on_worker, run_on_new_thread
-from ..ui__quick_panel import noop, show_actions_panel
 
+from ...common import util
+from ..ui__quick_panel import noop, show_actions_panel
+from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..ui_mixins.quick_panel import show_branch_panel
 
 __all__ = (
     "gs_push",
@@ -18,8 +19,10 @@ __all__ = (
 )
 
 
-from typing import Dict, Sequence, TypeVar, Optional
+from typing import Dict, Optional, Sequence, TypeVar
+
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
+
 T = TypeVar("T")
 
 

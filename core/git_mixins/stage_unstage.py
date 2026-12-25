@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from GitSavvy.core.git_command import mixin_base
 
 

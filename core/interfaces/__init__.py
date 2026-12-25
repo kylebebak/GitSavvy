@@ -1,12 +1,12 @@
 import sublime
 from sublime_plugin import TextCommand
 
-from .status import *
-from .status_main_actions import *
+from ..git_command import GitCommand
 from .branch import *
 from .rebase import *
+from .status import *
+from .status_main_actions import *
 from .tags import *
-from ..git_command import GitCommand
 
 
 class gs_tab_cycle(TextCommand, GitCommand):

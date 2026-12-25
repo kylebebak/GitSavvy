@@ -4,16 +4,16 @@ theme and allow the consumer to augment this theme and apply it
 to a view.
 """
 from __future__ import annotations
+
 import os
-from xml.etree import ElementTree
 from collections import OrderedDict
+from typing import Sequence
+from xml.etree import ElementTree
 
 import sublime
-from . import util
+
 from ..core.fns import filter_
-
-from typing import Sequence
-
+from . import util
 
 STYLES_HEADER = """
 <?xml version="1.0" encoding="UTF-8"?>

@@ -3,7 +3,6 @@ from __future__ import annotations
 import sublime
 from sublime_plugin import TextCommand
 
-
 __all__ = (
     "gs_super_next",
     "gs_super_prev",

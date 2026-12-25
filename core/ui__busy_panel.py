@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 from itertools import chain, cycle, repeat
-from typing import Any, Callable, Iterator, NamedTuple, TypeVar, Union, overload
+from typing import Any, Callable, Iterator, NamedTuple, TypeAlias, TypeVar, Union, overload
 
 import sublime
 
-from typing import TypeAlias
-
-from . import runtime, fns
+from . import fns, runtime
 from .ui__quick_panel import show_quick_panel
-
 
 __all__ = (
     "AnimatedText",

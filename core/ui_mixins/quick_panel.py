@@ -1,15 +1,16 @@
 from __future__ import annotations
+
 import itertools
+from typing import Callable, Dict, List, Literal, Optional, Union
+
 import sublime
+
+from GitSavvy.core.fns import filter_, maybe
+
 from ...common import util
 from ..git_command import GitCommand
-from GitSavvy.core.fns import filter_, maybe
-from ..ui__quick_panel import show_quick_panel, show_noop_panel
-
-
-from typing import Callable, Dict, List, Literal, Optional, Union
 from ..git_mixins.history import LogEntry
-
+from ..ui__quick_panel import show_noop_panel, show_quick_panel
 
 NO_REMOTES_MESSAGE = "You have not configured any remotes."
 

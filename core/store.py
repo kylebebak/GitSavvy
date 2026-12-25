@@ -1,24 +1,20 @@
 from __future__ import annotations
-from collections import defaultdict, deque
-from functools import partial
+
 import threading
 import uuid
+from collections import defaultdict, deque
+from functools import partial
+from typing import TYPE_CHECKING, AbstractSet, Callable, DefaultDict, Deque, Dict, List, Optional, Set, Tuple, TypedDict
 
 from .utils import eat_but_log_errors
-
-
-from typing import (
-    AbstractSet, Callable, DefaultDict, Deque, Dict, List, Optional, Set, Tuple, TypedDict,
-    TYPE_CHECKING
-)
 
 if TYPE_CHECKING:
     from GitSavvy.core.git_mixins.active_branch import Commit
     from GitSavvy.core.git_mixins.branches import Branch
-    from GitSavvy.core.git_mixins.worktrees import Worktree
     from GitSavvy.core.git_mixins.stash import Stash
-    from GitSavvy.core.git_mixins.tags import TagList
     from GitSavvy.core.git_mixins.status import HeadState, WorkingDirState
+    from GitSavvy.core.git_mixins.tags import TagList
+    from GitSavvy.core.git_mixins.worktrees import Worktree
 
     class RepoStore(TypedDict, total=False):
         status: WorkingDirState

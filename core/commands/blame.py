@@ -1,20 +1,21 @@
 from __future__ import annotations
+
 import re
-from collections import namedtuple, defaultdict
-from itertools import groupby
 import unicodedata
+from collections import defaultdict, namedtuple
+from itertools import groupby
 
 import sublime
 
-from .navigate import GsNavigate
-from ..view import scroll_to_pt, y_offset, Position
-from ...common import util
-from .log import LogMixin
-from ..ui_mixins.quick_panel import PanelActionMixin
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.utils import flash
 from GitSavvy.core.view import replace_view_content
 
+from ...common import util
+from ..ui_mixins.quick_panel import PanelActionMixin
+from ..view import Position, scroll_to_pt, y_offset
+from .log import LogMixin
+from .navigate import GsNavigate
 
 __all__ = (
     "gs_blame",
@@ -28,8 +29,7 @@ __all__ = (
 )
 
 
-from typing import DefaultDict, List, Iterator, Optional
-
+from typing import DefaultDict, Iterator, List, Optional
 
 BlamedLine = namedtuple("BlamedLine", ("contents", "commit_hash", "orig_lineno", "final_lineno"))
 

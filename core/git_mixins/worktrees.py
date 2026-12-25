@@ -1,14 +1,14 @@
 from __future__ import annotations
-from itertools import count
-import os
 
+import os
+from itertools import count
 from typing import NamedTuple, Optional
 
 import sublime
 
 from GitSavvy.core.fns import filter_
-from GitSavvy.core.utils import cache_in_store_as
 from GitSavvy.core.git_command import mixin_base
+from GitSavvy.core.utils import cache_in_store_as
 
 
 class Worktree(NamedTuple):

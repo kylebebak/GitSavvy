@@ -7,7 +7,6 @@ from typing import Callable, Dict, Tuple
 
 import sublime
 
-
 __all__ = ("show_toast", "show_popup")
 
 

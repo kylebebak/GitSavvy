@@ -1,11 +1,11 @@
 from sublime_plugin import WindowCommand
 
-from .log import LogMixin
-from ..git_command import GitCommand
-from ...common import util
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...common import util
+from ..git_command import GitCommand
+from .log import LogMixin
 
 __all__ = (
     "gs_revert_commit",

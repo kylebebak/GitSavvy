@@ -1,23 +1,22 @@
 import enum
 from typing import (
-    overload,
     Any,
-    Optional,
-    Dict,
-    Iterator,
-    Sequence,
-    Tuple,
-    Union,
-    List,
-    Sized,
-    NewType,
     Callable,
     Collection,
-    TypeVar,
+    Dict,
+    Iterator,
+    List,
     Mapping,
+    NewType,
+    Optional,
+    Sequence,
+    Sized,
+    Tuple,
+    TypeAlias,
+    TypeVar,
+    Union,
+    overload,
 )
-from typing import TypeAlias
-
 
 CompletionKind: TypeAlias = Tuple[int, str, str]
 

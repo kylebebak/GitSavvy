@@ -1,8 +1,9 @@
 from __future__ import annotations
-import sublime
-
 
 from typing import Callable, Optional
+
+import sublime
+
 ValueCallback = Callable[[str], None]
 CancelCallback = Callable[[], None]
 

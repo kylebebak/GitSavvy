@@ -1,13 +1,14 @@
 from __future__ import annotations
+
+from typing import Optional, Sequence
+
 import sublime
 from sublime_plugin import TextCommand
 
-from ..git_command import GitCommand
-from ..utils import flash
 from GitSavvy.core.view import show_region
 
-
-from typing import Optional, Sequence
+from ..git_command import GitCommand
+from ..utils import flash
 
 
 class GsNavigate(TextCommand, GitCommand):

@@ -1,12 +1,10 @@
 from __future__ import annotations
+
 import re
+from typing import List, Optional
 
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.git_command import mixin_base
-
-
-from typing import List, Optional
-
 
 EXTRACT_BRANCH_NAME = re.compile(r'^[^[]+\[(.*?)(?:[\^\~]+[\d]*)*\]')
 

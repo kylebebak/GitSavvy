@@ -1,6 +1,8 @@
 import os
-from .common import GitRepoTestCase
+
 from GitSavvy.core import git_command
+
+from .common import GitRepoTestCase
 
 
 class TestInitialization(GitRepoTestCase, git_command.GitCommand):

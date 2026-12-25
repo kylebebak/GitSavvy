@@ -2,13 +2,11 @@ import os
 from textwrap import dedent
 
 import sublime
-
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import unstub, when
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.commands.commit import extract_commit_message, gs_prepare_commit_refresh_diff
-
+from GitSavvy.tests.mockito import unstub, when
+from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     (

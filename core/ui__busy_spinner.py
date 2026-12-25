@@ -9,7 +9,6 @@ from typing import Sequence, Tuple
 
 import sublime
 
-
 __all__ = (
     "BusyIndicators",
     "BusyIndicatorConfig",

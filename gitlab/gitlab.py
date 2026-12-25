@@ -5,13 +5,12 @@ GitLab methods that are functionally separate from anything Sublime-related.
 import os
 import re
 from collections import namedtuple
-from functools import partial, lru_cache
+from functools import lru_cache, partial
 from webbrowser import open as open_in_browser
 
 from ..common import interwebs, util
 from ..core.exceptions import FailedGitLabRequest
 from ..core.settings import GitSavvySettings
-
 
 GITLAB_PER_PAGE_MAX = 100
 GITLAB_ERROR_TEMPLATE = "Error {action} GitLab: {payload}"

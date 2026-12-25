@@ -1,12 +1,12 @@
 import sublime
 
 from .common.commands import *
-from .common.ui import *
 from .common.global_events import *
+from .common.ui import *
 from .core.commands import *
-from .core.settings import *
 from .core.interfaces import *
 from .core.runtime import *
+from .core.settings import *
 from .github.commands import *
 from .gitlab.commands import *
 

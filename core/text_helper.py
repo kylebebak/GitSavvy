@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Final, Iterator, List, Tuple, Type, Union, TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Final, Iterator, List, Optional, Tuple, Type, Union
 
 import sublime
 

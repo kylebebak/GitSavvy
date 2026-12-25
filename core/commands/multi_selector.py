@@ -1,15 +1,13 @@
 from __future__ import annotations
+
 from itertools import starmap
-
-from . import log_graph
-from ..parse_diff import SplittedDiff
-
-from typing import Iterable
-from typing import TypeAlias
+from typing import Iterable, TypeAlias
 
 import sublime
 from sublime_plugin import TextCommand
 
+from ..parse_diff import SplittedDiff
+from . import log_graph
 
 __all__ = (
     "gs_log_graph_multiselect",

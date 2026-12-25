@@ -1,11 +1,12 @@
 from __future__ import annotations
+
 """
 Parse and process output from `git diff` command.
 """
 
-from GitSavvy.core.parse_diff import HunkLine, SplittedDiff
-
 from typing import Iterator, List, NamedTuple
+
+from GitSavvy.core.parse_diff import HunkLine, SplittedDiff
 from GitSavvy.core.types import LineNo
 
 

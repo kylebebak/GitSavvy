@@ -5,9 +5,8 @@ from typing import Dict, List, Literal, Optional, Sequence, TypedDict
 
 import sublime
 
-from ..git_mixins.branches import Branch
 from ...core.view import find_by_selector
-
+from ..git_mixins.branches import Branch
 
 GRAPH_CHAR_OPTIONS = r" /_\|\-\\."
 COMMIT_NODE_CHARS = "●⌂*"

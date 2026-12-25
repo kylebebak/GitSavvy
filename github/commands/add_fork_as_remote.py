@@ -1,12 +1,11 @@
 from itertools import chain
 
-from ...core.ui_mixins.quick_panel import show_paginated_panel
-from GitSavvy.core.ui__quick_panel import show_quick_panel
-from .. import github
-from .. import git_mixins
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
+from GitSavvy.core.ui__quick_panel import show_quick_panel
 
+from ...core.ui_mixins.quick_panel import show_paginated_panel
+from .. import git_mixins, github
 
 __all__ = (
     "gs_github_add_fork_as_remote",

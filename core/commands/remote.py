@@ -1,12 +1,12 @@
 import sublime
 
-from . import init
-from ...common import util
-from ..ui_mixins.quick_panel import show_remote_panel
-from ..ui_mixins.input_panel import show_single_line_input_panel
-from GitSavvy.core.runtime import run_on_new_thread
 from GitSavvy.core.base_commands import GsWindowCommand
+from GitSavvy.core.runtime import run_on_new_thread
 
+from ...common import util
+from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..ui_mixins.quick_panel import show_remote_panel
+from . import init
 
 __all__ = (
     "gs_remote_add",

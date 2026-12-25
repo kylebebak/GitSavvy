@@ -1,21 +1,21 @@
 from __future__ import annotations
-import sublime
-from webbrowser import open as open_in_browser
-import urllib.parse
 
-from .. import github
-from .. import git_mixins
-from ...common import interwebs
-from ...common import util
-from ...core.commands.push import gs_push_to_branch_name
-from ...core.fns import filter_
-from ...core.ui_mixins.quick_panel import show_paginated_panel
-from ...core.ui_mixins.input_panel import show_single_line_input_panel
-from GitSavvy.core.ui__quick_panel import show_quick_panel
-from ...core.view import replace_view_content
+import urllib.parse
+from webbrowser import open as open_in_browser
+
+import sublime
+
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker, run_as_future
+from GitSavvy.core.ui__quick_panel import show_quick_panel
 
+from ...common import interwebs, util
+from ...core.commands.push import gs_push_to_branch_name
+from ...core.fns import filter_
+from ...core.ui_mixins.input_panel import show_single_line_input_panel
+from ...core.ui_mixins.quick_panel import show_paginated_panel
+from ...core.view import replace_view_content
+from .. import git_mixins, github
 
 __all__ = (
     "gs_github_pull_request",

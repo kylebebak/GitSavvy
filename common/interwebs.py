@@ -4,10 +4,10 @@ A simple HTTP interface for making GET, PUT and POST requests.
 
 import http.client
 import json
-from urllib.parse import urlparse, urlencode, quote  # NOQA
 from base64 import b64encode
-from functools import partial
 from collections import namedtuple
+from functools import partial
+from urllib.parse import quote, urlencode, urlparse  # NOQA
 
 from GitSavvy.common.util.debug import dprint
 from GitSavvy.core.utils import measure_runtime

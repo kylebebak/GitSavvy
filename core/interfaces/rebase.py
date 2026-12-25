@@ -1,19 +1,19 @@
-from functools import partial
 import os
 import re
+from functools import partial
 
 import sublime
 from sublime_plugin import WindowCommand
+
+from GitSavvy.core.runtime import enqueue_on_worker, on_worker
 
 from ...common import ui, util
 from ..commands import GsNavigate
 from ..exceptions import GitSavvyError
 from ..git_command import GitCommand
 from ..git_mixins.rebase import NearestBranchMixin
-from ..ui_mixins.quick_panel import PanelActionMixin, show_log_panel, show_branch_panel
 from ..ui_mixins.input_panel import show_single_line_input_panel
-from GitSavvy.core.runtime import enqueue_on_worker, on_worker
-
+from ..ui_mixins.quick_panel import PanelActionMixin, show_branch_panel, show_log_panel
 
 __all__ = (
     "gs_show_rebase",

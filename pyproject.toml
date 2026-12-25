@@ -17,12 +17,15 @@ line-length = 120
 extend-exclude = ["tests/mockito", "tests/parameterized"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "RUF013", "RUF100"]
+select = ["E", "F", "I", "W", "RUF013", "RUF100"]
 ignore = [
     "E402",  # imports after code, used to control Sublime's load order
     "E731",  # assigned lambdas
     "F403",  # star imports, used to register commands
 ]
+
+[tool.ruff.lint.isort]
+known-first-party = ["GitSavvy"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]

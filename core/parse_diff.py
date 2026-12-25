@@ -1,14 +1,14 @@
 from __future__ import annotations
+
+import re
 from functools import partial
 from itertools import chain, dropwhile, groupby, takewhile
-import re
+from typing import Final, Iterator, List, NamedTuple, Optional, Tuple
 
 import sublime
+
 from .fns import flatten, pairwise, tail
 from .text_helper import TextRange
-
-
-from typing import Final, Iterator, List, NamedTuple, Optional, Tuple
 from .types import LineNo
 
 

@@ -1,13 +1,14 @@
 from __future__ import annotations
+
 from textwrap import dedent
 
 import sublime
 import sublime_plugin
 
-from ...common import util
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.view import replace_view_content
 
+from ...common import util
 
 __all__ = (
     "HelpPanelListener",

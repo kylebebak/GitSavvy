@@ -1,12 +1,12 @@
 from __future__ import annotations
-from functools import lru_cache
+
 import os
+from functools import lru_cache
 
 import sublime
 import sublime_plugin
 
 from GitSavvy.core.fns import maybe
-
 
 __all__ = (
     "ProjectFileChanges",

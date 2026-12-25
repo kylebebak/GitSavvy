@@ -3,6 +3,7 @@ GitHub methods that are functionally separate from anything Sublime-related.
 """
 
 from __future__ import annotations
+
 import os
 import re
 import subprocess
@@ -14,7 +15,6 @@ from ..common import interwebs
 from ..core.exceptions import FailedGithubRequest
 from ..core.settings import GitSavvySettings
 from ..core.utils import STARTUPINFO
-
 
 GITHUB_PER_PAGE_MAX = 100
 GITHUB_ERROR_TEMPLATE = "Error {action} Github: {payload}"

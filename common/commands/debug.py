@@ -4,10 +4,9 @@ Sublime commands related to development and debugging.
 
 from sublime_plugin import WindowCommand
 
-from ..util import debug, reload
 from ...core.settings import GitSavvySettings
 from ...core.view import replace_view_content
-
+from ..util import debug, reload
 
 __all__ = (
     "gs_reload_modules_debug",

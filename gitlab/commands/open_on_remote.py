@@ -1,12 +1,11 @@
 import sublime
 
-from ..gitlab import open_file_in_browser, open_repo, open_issues
-
-from ..git_mixins import GitLabRemotesMixin
-from ...core.ui_mixins.quick_panel import show_remote_panel
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...core.ui_mixins.quick_panel import show_remote_panel
+from ..git_mixins import GitLabRemotesMixin
+from ..gitlab import open_file_in_browser, open_issues, open_repo
 
 __all__ = (
     "gs_gitlab_open_file_in_browser",

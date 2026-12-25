@@ -1,10 +1,7 @@
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
 
-from GitSavvy.core.commands.init import (
-    parse_url_from_clipboard,
-    project_name_from_url
-)
+from GitSavvy.core.commands.init import parse_url_from_clipboard, project_name_from_url
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 class TestGsCloneHelper(DeferrableTestCase):

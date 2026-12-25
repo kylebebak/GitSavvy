@@ -1,10 +1,10 @@
-from .log import LogMixin
-from .reflog import RefLogMixin
-from ...common import util
-from ..ui_mixins.quick_panel import show_branch_panel
-from ..ui__quick_panel import show_quick_panel
 from GitSavvy.core.base_commands import GsWindowCommand
 
+from ...common import util
+from ..ui__quick_panel import show_quick_panel
+from ..ui_mixins.quick_panel import show_branch_panel
+from .log import LogMixin
+from .reflog import RefLogMixin
 
 __all__ = (
     "gs_reset",

@@ -1,11 +1,10 @@
 from textwrap import dedent
 
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import when
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.git_mixins.rebase import NearestBranchMixin
-
+from GitSavvy.tests.mockito import when
+from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     (

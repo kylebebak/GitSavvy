@@ -5,7 +5,6 @@ from typing import Callable, Iterable, List, NamedTuple, Sequence, Tuple, Union
 
 import sublime
 
-
 __all__ = (
     "Action",
     "ActionType",

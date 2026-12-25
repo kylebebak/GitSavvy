@@ -1,10 +1,10 @@
 import sublime
-from sublime_plugin import TextCommand, EventListener
+from sublime_plugin import EventListener, TextCommand
+
+from GitSavvy.core import store
 
 from ..git_command import GitCommand
 from ..runtime import run_when_worker_is_idle, throttled
-from GitSavvy.core import store
-
 
 STATUSBAR_KEY = "gitsavvy-repo-status"
 

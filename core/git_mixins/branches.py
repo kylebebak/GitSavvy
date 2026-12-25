@@ -1,14 +1,13 @@
 from __future__ import annotations
+
 import re
-
-from GitSavvy.core.git_command import mixin_base, NOT_SET
-from GitSavvy.core.fns import filter_
-from GitSavvy.core.exceptions import GitSavvyError
-from GitSavvy.core.utils import cache_in_store_as, hprint, measure_runtime, yes_no_switch
-from GitSavvy.core.runtime import run_on_new_thread
-
 from typing import Dict, List, NamedTuple, Optional, Sequence
 
+from GitSavvy.core.exceptions import GitSavvyError
+from GitSavvy.core.fns import filter_
+from GitSavvy.core.git_command import NOT_SET, mixin_base
+from GitSavvy.core.runtime import run_on_new_thread
+from GitSavvy.core.utils import cache_in_store_as, hprint, measure_runtime, yes_no_switch
 
 BRANCH_DESCRIPTION_RE = re.compile(r"^branch\.(.*?)\.description (.*)$")
 FOR_EACH_REF_SUPPORTS_AHEAD_BEHIND = (2, 41, 0)

@@ -1,6 +1,6 @@
-from GitSavvy.common import ui
-
 from unittesting import DeferrableTestCase
+
+from GitSavvy.common import ui
 from GitSavvy.tests.parameterized import parameterized as p
 
 

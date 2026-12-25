@@ -1,17 +1,16 @@
 from __future__ import annotations
+
 from collections import defaultdict
 from contextlib import contextmanager
 
 import sublime
 from sublime_plugin import TextCommand, WindowCommand
 
-from . import diff
-from . import intra_line_colorizer
+from ...common.util.debug import dprint
 from ..git_command import GitCommand
 from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..view import replace_view_content, scroll_to_pt, y_offset
-from ...common.util.debug import dprint
-
+from . import diff, intra_line_colorizer
 
 __all__ = (
     "gs_show_commit_info",
@@ -19,7 +18,8 @@ __all__ = (
     "gs_show_commit_info_minimize_view",
 )
 
-from typing import Generator, DefaultDict, Dict, List, Tuple
+from typing import DefaultDict, Dict, Generator, List, Tuple
+
 ViewportPosition = Tuple[float, float]
 Selection = List[sublime.Region]
 

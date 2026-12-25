@@ -1,30 +1,26 @@
 from __future__ import annotations
-from contextlib import contextmanager
+
 import os
 import re
+from contextlib import contextmanager
 from webbrowser import open as open_in_browser
 
 import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
-from . import diff
-from . import intra_line_colorizer
-from . import log_graph_rebase_actions
-from . import show_commit_info
-from . import show_file_at_commit
-from ..fns import filter_, flatten, unique
-from ..git_command import GitCommand
-from ..utils import flash, flash_regions, focus_view, Cache
-from ..parse_diff import SplittedDiff
-from ..text_helper import TextRange
-from ..runtime import ensure_on_ui, enqueue_on_worker
-from ..view import replace_view_content, Position
-from ...common import util
-
+from GitSavvy.common import interwebs
 from GitSavvy.github import github
 from GitSavvy.github.git_mixins import GithubRemotesMixin
-from GitSavvy.common import interwebs
 
+from ...common import util
+from ..fns import filter_, flatten, unique
+from ..git_command import GitCommand
+from ..parse_diff import SplittedDiff
+from ..runtime import enqueue_on_worker, ensure_on_ui
+from ..text_helper import TextRange
+from ..utils import Cache, flash, flash_regions, focus_view
+from ..view import Position, replace_view_content
+from . import diff, intra_line_colorizer, log_graph_rebase_actions, show_commit_info, show_file_at_commit
 
 __all__ = (
     "gs_show_commit",
@@ -45,9 +41,9 @@ __all__ = (
 
 
 from typing import Dict, Optional, Sequence, Tuple, Union
-from GitSavvy.core.base_commands import GsCommand, Args, Kont
-from GitSavvy.core.types import LineNo, ColNo
 
+from GitSavvy.core.base_commands import Args, GsCommand, Kont
+from GitSavvy.core.types import ColNo, LineNo
 
 SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 

@@ -1,6 +1,6 @@
-from GitSavvy.core.runtime import run_or_timeout
-
 from unittesting import DeferrableTestCase
+
+from GitSavvy.core.runtime import run_or_timeout
 
 
 class TestRunForTimeout(DeferrableTestCase):

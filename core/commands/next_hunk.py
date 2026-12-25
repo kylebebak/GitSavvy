@@ -12,7 +12,6 @@ from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.utils import flash
 from GitSavvy.core.view import line_distance, show_region, touching_regions
 
-
 __all__ = (
     "gs_next_hunk",
     "gs_prev_hunk",
@@ -20,6 +19,7 @@ __all__ = (
 
 
 from typing import Generator, Iterable, Iterator, List, Optional, TypeVar
+
 T = TypeVar("T")
 
 

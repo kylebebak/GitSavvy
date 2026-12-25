@@ -1,12 +1,12 @@
 from __future__ import annotations
-from contextlib import contextmanager
+
 import os
+from contextlib import contextmanager
+from typing import Dict
 
 import sublime
 
 from GitSavvy.core.fns import maybe
-from typing import Dict
-
 
 syntax_file_map: Dict[str, str] = {}
 

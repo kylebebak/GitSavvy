@@ -1,9 +1,8 @@
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import mock
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.commands.log_graph_helper import describe_graph_line
-
+from GitSavvy.tests.mockito import mock
+from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     (

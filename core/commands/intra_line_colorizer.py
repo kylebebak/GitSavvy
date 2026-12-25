@@ -1,19 +1,19 @@
 from __future__ import annotations
+
 import difflib
+import re
 from functools import lru_cache, partial
 from itertools import groupby, zip_longest
-import re
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import sublime
+
 from ..fns import accumulate, filter_, flatten
-from ..parse_diff import Hunk, SplittedDiff
+from ..parse_diff import Hunk, HunkLine, SplittedDiff
+from ..runtime import AWAIT_WORKER, HopperR, cooperative_thread_hopper
 from ..text_helper import Region
 from ..utils import eat_but_log_errors, line_indentation
-from ..runtime import cooperative_thread_hopper, AWAIT_WORKER, HopperR
 
-
-from typing import Callable, List, Tuple, Sequence, Optional
-from ..parse_diff import HunkLine
 Chunk = List[HunkLine]
 
 

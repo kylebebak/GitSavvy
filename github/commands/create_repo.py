@@ -1,15 +1,12 @@
-from functools import partial
 import os
+from functools import partial
 
 from GitSavvy.common import util
-from GitSavvy.core.base_commands import GsWindowCommand
-from GitSavvy.core.ui_mixins.input_panel import show_single_line_input_panel
-from GitSavvy.core.ui__quick_panel import show_quick_panel
+from GitSavvy.core.base_commands import Args, GsCommand, GsWindowCommand, Kont
 from GitSavvy.core.runtime import on_worker
+from GitSavvy.core.ui__quick_panel import show_quick_panel
+from GitSavvy.core.ui_mixins.input_panel import show_single_line_input_panel
 from GitSavvy.github import github
-
-from GitSavvy.core.base_commands import Args, GsCommand, Kont
-
 
 __all__ = (
     "gs_github_create_repo",

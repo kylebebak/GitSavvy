@@ -1,17 +1,18 @@
 from __future__ import annotations
+
 from itertools import chain
 
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..git_mixins import GithubRemotesMixin
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.git_mixins.branches import Branch
-from GitSavvy.core.ui_mixins.quick_panel import show_remote_panel
 from GitSavvy.core.ui__busy_panel import AnimatedText, show_busy_panel
 from GitSavvy.core.ui__quick_panel import show_noop_panel, show_quick_panel
+from GitSavvy.core.ui_mixins.quick_panel import show_remote_panel
 from GitSavvy.core.utils import hprint
 
+from ..git_mixins import GithubRemotesMixin
 
 __all__ = (
     "gs_github_configure_remote",

@@ -1,6 +1,6 @@
-from GitSavvy.core.commands.tag import smart_incremented_tag
-
 import unittest
+
+from GitSavvy.core.commands.tag import smart_incremented_tag
 
 
 class TestSmartTag(unittest.TestCase):

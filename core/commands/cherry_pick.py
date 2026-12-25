@@ -1,8 +1,8 @@
-from .log import gs_log_by_branch
-from ...common import util
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...common import util
+from .log import gs_log_by_branch
 
 __all__ = (
     "gs_cherry_pick",

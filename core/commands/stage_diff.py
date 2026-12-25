@@ -5,12 +5,11 @@ Implements a special view that displays an editable diff of unstaged changes.
 import os
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand
+from sublime_plugin import TextCommand, WindowCommand
 
+from ...common import util
 from ..git_command import GitCommand
 from ..view import replace_view_content
-from ...common import util
-
 
 TITLE = "STAGE-DIFF: {}"
 MESSAGE = "Press {}-Enter to apply the diff.  Close the window to cancel.".format(util.super_key)

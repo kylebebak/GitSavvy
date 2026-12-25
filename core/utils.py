@@ -1,29 +1,25 @@
 from __future__ import annotations
-from functools import wraps
-from collections import OrderedDict
-from contextlib import contextmanager
+
 import datetime
 import inspect
-from itertools import count
 import os
 import signal
 import subprocess
 import sys
-import time
 import threading
+import time
 import traceback
+from collections import OrderedDict
+from contextlib import contextmanager
+from functools import wraps
+from itertools import count
 from types import SimpleNamespace
+from typing import Any, Callable, Dict, Generator, Iterator, Optional, ParamSpec, Sequence, Tuple, Type, TypeVar
 
 import sublime
 
 from . import runtime
 
-
-from typing import (
-    Generator, Any, Callable, Dict, Iterator,
-    Optional, Sequence, Tuple, Type, TypeVar)
-
-from typing import ParamSpec
 P = ParamSpec('P')
 T = TypeVar('T')
 

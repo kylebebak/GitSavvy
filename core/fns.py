@@ -1,10 +1,12 @@
 from __future__ import annotations
+
+import inspect
 from collections import deque
 from functools import partial
-import inspect
-from itertools import accumulate as accumulate_, chain, islice, tee
-
+from itertools import accumulate as accumulate_
+from itertools import chain, islice, tee
 from typing import Any, Callable, Iterable, Iterator, List, Optional, Set, Tuple, TypeVar
+
 T = TypeVar('T')
 U = TypeVar('U')
 

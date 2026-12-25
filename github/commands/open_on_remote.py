@@ -4,14 +4,13 @@ from webbrowser import open as open_in_browser
 
 import sublime
 
-from ..github import construct_github_file_url, open_issues, open_repo
-
-from .. import git_mixins
-from ...core.ui_mixins.quick_panel import show_remote_panel
-from ...core.utils import flash, hprint
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...core.ui_mixins.quick_panel import show_remote_panel
+from ...core.utils import flash, hprint
+from .. import git_mixins
+from ..github import construct_github_file_url, open_issues, open_repo
 
 __all__ = (
     "gs_github_open_file_in_browser",

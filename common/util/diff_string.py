@@ -1,6 +1,6 @@
 import re
-from difflib import SequenceMatcher
 from collections import namedtuple
+from difflib import SequenceMatcher
 
 Change = namedtuple("Change", (
     "type",

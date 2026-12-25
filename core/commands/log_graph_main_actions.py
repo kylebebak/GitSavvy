@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from functools import partial
 import os
+from functools import partial
 from itertools import chain
 from typing import Callable, Dict, List, Optional, Tuple
 

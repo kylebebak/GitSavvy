@@ -1,28 +1,29 @@
 from __future__ import annotations
+
+import inspect
+import re
+import threading
 from contextlib import contextmanager
 from copy import deepcopy
 from functools import wraps
-import inspect
-import re
 from textwrap import dedent
-import threading
 from weakref import WeakKeyDictionary
 
 import sublime
 from sublime_plugin import TextCommand
 
-from . import util
-from .theme_generator import ThemeGenerator
-from ..core.commands import multi_selector
-from ..core.runtime import enqueue_on_worker, run_on_new_thread
-from ..core.settings import GitSavvySettings
-from ..core.utils import flash, focus_view
 from GitSavvy.core import store
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.fns import flatten
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.view import replace_view_content
 
+from ..core.commands import multi_selector
+from ..core.runtime import enqueue_on_worker, run_on_new_thread
+from ..core.settings import GitSavvySettings
+from ..core.utils import flash, focus_view
+from . import util
+from .theme_generator import ThemeGenerator
 
 __all__ = (
     "gs_new_content_and_regions",
@@ -37,9 +38,25 @@ __all__ = (
 
 
 from typing import (
-    Generator, AbstractSet, Callable, Dict, Generic, Iterable, Iterator, List, MutableMapping,
-    Protocol, Set, Tuple, Type, TypeVar, Union, cast, Optional
+    AbstractSet,
+    Callable,
+    Dict,
+    Generator,
+    Generic,
+    Iterable,
+    Iterator,
+    List,
+    MutableMapping,
+    Optional,
+    Protocol,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+    cast,
 )
+
 T = TypeVar("T")
 T_fn = TypeVar("T_fn", bound=Callable)
 T_state = TypeVar("T_state", Dict, MutableMapping)

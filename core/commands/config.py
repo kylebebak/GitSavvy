@@ -1,9 +1,8 @@
-import sublime_plugin
-
 import os
 
-from GitSavvy.core.git_command import GitCommand
+import sublime_plugin
 
+from GitSavvy.core.git_command import GitCommand
 
 __all__ = (
     "gs_open_repo_config",

@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import os
 import re
 
@@ -7,10 +8,10 @@ from sublime_plugin import WindowCommand
 
 from GitSavvy.core.fns import filter_, maybe
 from GitSavvy.core.runtime import enqueue_on_worker
-from ..git_command import GitCommand
-from ...common import util
-from ..ui_mixins.input_panel import show_single_line_input_panel
 
+from ...common import util
+from ..git_command import GitCommand
+from ..ui_mixins.input_panel import show_single_line_input_panel
 
 __all__ = (
     "gs_offer_init",

@@ -1,7 +1,9 @@
-import sublime
 import re
-from .log import gs_log_current_branch
+
+import sublime
+
 from ...common import util
+from .log import gs_log_current_branch
 
 fixup_command = re.compile("^fixup! (.*)")
 

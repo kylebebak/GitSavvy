@@ -5,13 +5,11 @@ from itertools import starmap
 import sublime
 import sublime_plugin
 
-from . import log_graph
-from . import multi_selector
 from ..fns import pairwise, peek, take
 from ..text_helper import Region, TextRange, line_from_pt
 from ..utils import flash, flash_regions
 from ..view import find_by_selector
-
+from . import log_graph, multi_selector
 
 __all__ = (
     "CopyIntercepterForGraph",

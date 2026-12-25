@@ -3,36 +3,41 @@ Implements a special view to visualize and stage pieces of a project's
 current diff.
 """
 from __future__ import annotations
-from collections import defaultdict
-from contextlib import contextmanager
+
 import difflib
-from functools import partial
-from itertools import chain, count, groupby, takewhile
 import os
 import re
+from collections import defaultdict
+from contextlib import contextmanager
+from functools import partial
+from itertools import chain, count, groupby, takewhile
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand, EventListener
+from sublime_plugin import EventListener, TextCommand, WindowCommand
 
-from . import inline_diff
-from . import intra_line_colorizer
-from . import multi_selector
-from . import stage_hunk
-from .navigate import GsNavigate
-from ..fns import head, filter_, flatten, pairwise, unique
-from ..parse_diff import SplittedDiff
-from ..git_command import GitCommand
-from ..runtime import ensure_on_ui, enqueue_on_worker, run_on_new_thread, throttled
-from ..settings import GitSavvySettings
-from ..ui_mixins.quick_panel import LogHelperMixin
-from ..ui__quick_panel import show_quick_panel
-from ..utils import flash, focus_view, hprint, line_indentation
-from ..view import (
-    capture_cur_position, clamp, replace_view_content, scroll_to_pt,
-    place_view, place_cursor_and_show, visible_views, y_offset, Position)
 from ...common import util
 from ...common.theme_generator import ThemeGenerator
-
+from ..fns import filter_, flatten, head, pairwise, unique
+from ..git_command import GitCommand
+from ..parse_diff import SplittedDiff
+from ..runtime import enqueue_on_worker, ensure_on_ui, run_on_new_thread, throttled
+from ..settings import GitSavvySettings
+from ..ui__quick_panel import show_quick_panel
+from ..ui_mixins.quick_panel import LogHelperMixin
+from ..utils import flash, focus_view, hprint, line_indentation
+from ..view import (
+    Position,
+    capture_cur_position,
+    clamp,
+    place_cursor_and_show,
+    place_view,
+    replace_view_content,
+    scroll_to_pt,
+    visible_views,
+    y_offset,
+)
+from . import inline_diff, intra_line_colorizer, multi_selector, stage_hunk
+from .navigate import GsNavigate
 
 __all__ = (
     "gs_diff",
@@ -54,15 +59,28 @@ __all__ = (
 
 
 from typing import (
-    Callable, Dict, Iterable, Iterator, Literal, List, NamedTuple, Optional, Sequence, Set,
-    Tuple, TypeVar, Union
+    Callable,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Literal,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+    TypeAlias,
+    TypeVar,
+    Union,
 )
-from typing import TypeAlias
-from ..parse_diff import FileHeader, Hunk, HunkLine
-from ..text_helper import TextRange
-from ..types import LineNo, ColNo
+
 from ..git_mixins.history import LogEntry
 from ..git_mixins.status import FileStatus
+from ..parse_diff import FileHeader, Hunk, HunkLine
+from ..text_helper import TextRange
+from ..types import ColNo, LineNo
+
 T = TypeVar('T')
 Point = int
 LineCol = Tuple[LineNo, ColNo]

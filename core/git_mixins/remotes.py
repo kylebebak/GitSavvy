@@ -1,16 +1,16 @@
 from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING, Dict, Optional
 
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.utils import cache_in_store_as, yes_no_switch
 
-
-from typing import Dict, TYPE_CHECKING, Optional
 name = str
 url = str
 
 if TYPE_CHECKING:
-    from GitSavvy.core.git_command import (BranchesMixin, StatusMixin, _GitCommand)
+    from GitSavvy.core.git_command import BranchesMixin, StatusMixin, _GitCommand
     class mixin_base(BranchesMixin, StatusMixin, _GitCommand): pass  # noqa: E701
 else:
     mixin_base = object

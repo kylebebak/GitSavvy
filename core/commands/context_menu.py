@@ -1,10 +1,10 @@
 from functools import lru_cache
+from typing import Callable, List, Optional, TypeVar
 
 import sublime
 
 from GitSavvy.core.base_commands import GsTextCommand
 
-from typing import Callable, List, Optional, TypeVar
 T = TypeVar("T")
 
 __all__ = (

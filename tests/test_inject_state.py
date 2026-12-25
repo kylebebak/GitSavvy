@@ -1,8 +1,8 @@
-from GitSavvy.common import ui
-
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
+
+from GitSavvy.common import ui
 from GitSavvy.tests.parameterized import param
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 class TestAutoInjectingState(DeferrableTestCase):

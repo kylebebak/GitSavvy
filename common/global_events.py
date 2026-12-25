@@ -1,13 +1,13 @@
 from __future__ import annotations
+
 import os
 
 import sublime
 from sublime_plugin import EventListener, WindowCommand
 
-from . import util
 from ..core.settings import SettingsMixin
 from ..core.utils import focus_view
-
+from . import util
 
 IGNORE_NEXT_ACTIVATE = False
 SEEN = set()

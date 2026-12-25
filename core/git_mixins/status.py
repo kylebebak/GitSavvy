@@ -1,14 +1,13 @@
 from __future__ import annotations
-from dataclasses import dataclass
-from itertools import dropwhile
+
 import os
 import re
 import string
+from dataclasses import dataclass
+from itertools import dropwhile
+from typing import TYPE_CHECKING, Iterable, List, NamedTuple, Optional, Set
 
 from GitSavvy.core.fns import tail
-
-
-from typing import Iterable, List, NamedTuple, Optional, Set, TYPE_CHECKING
 
 
 class HeadState(NamedTuple):
@@ -64,7 +63,7 @@ MERGE_CONFLICT_PORCELAIN_STATUSES = (
 
 
 if TYPE_CHECKING:
-    from GitSavvy.core.git_command import (HistoryMixin, _GitCommand)
+    from GitSavvy.core.git_command import HistoryMixin, _GitCommand
     class mixin_base(HistoryMixin, _GitCommand): pass  # noqa: E701
 else:
     mixin_base = object

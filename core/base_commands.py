@@ -1,16 +1,16 @@
 from __future__ import annotations
-from contextlib import contextmanager
-from functools import lru_cache
+
 import inspect
 import threading
+from contextlib import contextmanager
+from functools import lru_cache
+from typing import Any, Callable, Dict, Generator, List, Literal, Optional, Protocol, TypeVar, Union
 
 import sublime
 import sublime_plugin
 
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.ui_mixins.quick_panel import show_branch_panel
-
-from typing import Generator, Any, Callable, Dict, List, Literal, Optional, Protocol, TypeVar, Union
 
 
 class Kont(Protocol):

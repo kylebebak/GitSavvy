@@ -50,7 +50,7 @@ __all__ = (
 )
 
 
-from typing import Generator, Dict, Iterable, List, NamedTuple, Optional, TypedDict
+from typing import Dict, Generator, Iterable, List, NamedTuple, Optional, TypedDict
 
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch

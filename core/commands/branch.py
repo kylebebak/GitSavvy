@@ -1,17 +1,19 @@
 from __future__ import annotations
-from functools import lru_cache
+
 import inspect
 import re
+from functools import lru_cache
+
 import sublime
 
-from . import push
-from ..git_command import GitSavvyError
-from ..ui_mixins.input_panel import show_single_line_input_panel
-from ...common import util
-from GitSavvy.core.base_commands import ask_for_local_branch, GsWindowCommand
-from ..ui__quick_panel import noop, show_actions_panel
+from GitSavvy.core.base_commands import GsWindowCommand, ask_for_local_branch
 from GitSavvy.core.utils import uprint
 
+from ...common import util
+from ..git_command import GitSavvyError
+from ..ui__quick_panel import noop, show_actions_panel
+from ..ui_mixins.input_panel import show_single_line_input_panel
+from . import push
 
 __all__ = (
     "gs_create_branch",
@@ -21,8 +23,10 @@ __all__ = (
 )
 
 
-from typing import Callable, TypeVar, Optional
+from typing import Callable, Optional, TypeVar
+
 from GitSavvy.core.base_commands import Args, Kont
+
 T = TypeVar("T")
 
 

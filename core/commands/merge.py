@@ -1,8 +1,8 @@
-from ...common import util
-from GitSavvy.core.base_commands import ask_for_branch, GsWindowCommand
+from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
 from GitSavvy.core.runtime import on_worker
 from GitSavvy.core.ui__quick_panel import show_noop_panel, show_quick_panel
 
+from ...common import util
 
 __all__ = (
     "gs_merge",

@@ -3,11 +3,10 @@ import subprocess
 import tempfile
 
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import when, verify
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.git_mixins.history import EMPTY_TREE, HistoryMixin
-
+from GitSavvy.tests.mockito import verify, when
+from GitSavvy.tests.parameterized import parameterized as p
 
 examples = [
     ("from commit to working dir", "abc", None, ["abc", None]),

@@ -1,9 +1,10 @@
 from __future__ import annotations
-from ..runtime import on_worker
-from ...common import util
-from ..ui_mixins.quick_panel import show_remote_panel
-from GitSavvy.core.base_commands import ask_for_branch, GsWindowCommand
 
+from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
+
+from ...common import util
+from ..runtime import on_worker
+from ..ui_mixins.quick_panel import show_remote_panel
 
 __all__ = (
     "gs_fetch",

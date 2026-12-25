@@ -1,16 +1,16 @@
-import sublime
 from webbrowser import open as open_in_browser
 
-from .. import gitlab
-from .. import git_mixins
-from ...core.ui_mixins.quick_panel import show_paginated_panel
-from ...core.ui_mixins.input_panel import show_single_line_input_panel
-from ...core.view import replace_view_content
-from ...common import util
+import sublime
+
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
 from GitSavvy.core.ui__quick_panel import show_quick_panel
 
+from ...common import util
+from ...core.ui_mixins.input_panel import show_single_line_input_panel
+from ...core.ui_mixins.quick_panel import show_paginated_panel
+from ...core.view import replace_view_content
+from .. import git_mixins, gitlab
 
 __all__ = (
     "gs_gitlab_merge_request",

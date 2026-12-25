@@ -1,12 +1,13 @@
 from __future__ import annotations
-from ...common import util
+
+from typing import Callable, List, Optional, Sequence
+
 from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
 from GitSavvy.core.fns import flatten, unique
 from GitSavvy.core.runtime import on_worker
 
-from typing import Callable, List, Optional, Sequence
+from ...common import util
 from ..git_mixins.branches import Branch
-
 
 __all__ = (
     "gs_pull",

@@ -1,10 +1,9 @@
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
-from GitSavvy.core.fns import accumulate, unzip
 
 import GitSavvy.core.commands.diff as module
+from GitSavvy.core.fns import accumulate, unzip
 from GitSavvy.core.parse_diff import HunkHeader
-
+from GitSavvy.tests.parameterized import parameterized as p
 
 f1 = """\
 @@ -383,3 +383,3 @@ class gs_diff_zoom(TextCommand):

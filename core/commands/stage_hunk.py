@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from itertools import chain
 
 import sublime
@@ -9,13 +10,13 @@ from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..utils import flash
 
-
 __all__ = (
     "gs_stage_hunk",
 )
 
 
 from typing import Iterator, List, NamedTuple, Optional
+
 from ..parse_diff import Hunk as HunkText
 from ..types import LineNo
 

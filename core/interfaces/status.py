@@ -1,21 +1,21 @@
 from __future__ import annotations
-from functools import partial
-from contextlib import contextmanager
+
 import os
+from contextlib import contextmanager
+from functools import partial
 
 import sublime
 from sublime_plugin import EventListener, WindowCommand
 
-from ..git_mixins.status import FileStatus
-from ..git_mixins.active_branch import format_and_limit
-from ..commands import GsNavigate
-from ...common import ui
-from ..git_command import GitCommand, GitSavvyError
-from ...common import util
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.runtime import enqueue_on_worker
-from ..ui__quick_panel import noop, show_actions_panel
 
+from ...common import ui, util
+from ..commands import GsNavigate
+from ..git_command import GitCommand, GitSavvyError
+from ..git_mixins.active_branch import format_and_limit
+from ..git_mixins.status import FileStatus
+from ..ui__quick_panel import noop, show_actions_panel
 
 __all__ = (
     "gs_show_status",
@@ -44,6 +44,7 @@ __all__ = (
 
 
 from typing import Generator, Iterable, List, Optional, TypedDict
+
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
 from ..git_mixins.stash import Stash

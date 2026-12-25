@@ -1,26 +1,26 @@
 from __future__ import annotations
-from contextlib import contextmanager
-from functools import partial
+
 import os
 import re
+from contextlib import contextmanager
+from functools import partial
 from textwrap import indent
 from webbrowser import open as open_in_browser
 
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..commands import GsNavigate
-from ...common import ui
-from ..git_command import GitCommand, GitSavvyError
-from ..git_mixins.tags import TagList
-from ...common import util
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.runtime import enqueue_on_worker, on_worker, run_on_new_thread
-from GitSavvy.core.utils import flash, uprint
 from GitSavvy.core.ui_mixins.quick_panel import show_remote_panel
+from GitSavvy.core.utils import flash, uprint
 from GitSavvy.github import github
 from GitSavvy.github.git_mixins import GithubRemotesMixin
 
+from ...common import ui, util
+from ..commands import GsNavigate
+from ..git_command import GitCommand, GitSavvyError
+from ..git_mixins.tags import TagList
 
 __all__ = (
     "gs_show_tags",
@@ -36,7 +36,8 @@ __all__ = (
 )
 
 
-from typing import Generator, Dict, List, Literal, Optional, Set, Union, TypedDict
+from typing import Dict, Generator, List, Literal, Optional, Set, TypedDict, Union
+
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.tags import TagDetails
 

@@ -1,15 +1,14 @@
 from __future__ import annotations
-from functools import partial
-from itertools import chain
+
 import os
 import random
+from functools import partial
+from itertools import chain
 
 import sublime
 from sublime_plugin import TextCommand, WindowCommand
 
-from . import diff
-from . import inline_diff
-from .navigate import GsNavigate
+from ...common import util
 from ..fns import filter_, pairwise
 from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff
@@ -17,8 +16,8 @@ from ..runtime import run_on_new_thread
 from ..ui__busy_spinner import busy_indicator
 from ..utils import flash
 from ..view import clamp, replace_view_content
-from ...common import util
-
+from . import diff, inline_diff
+from .navigate import GsNavigate
 
 __all__ = (
     "gs_line_history",
@@ -29,8 +28,10 @@ __all__ = (
 )
 
 
-from typing import List, Tuple, Optional
+from typing import List, Optional, Tuple
+
 from ..types import LineNo
+
 LineRange = Tuple[LineNo, LineNo]
 
 

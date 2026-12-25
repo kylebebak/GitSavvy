@@ -1,6 +1,6 @@
 from sublime_plugin import TextCommand
-from ...core.git_command import GitCommand
 
+from ...core.git_command import GitCommand
 
 __all__ = (
     "gs_handle_vintageous",

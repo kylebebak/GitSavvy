@@ -1,10 +1,9 @@
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..git_command import GitCommand
 from ...common import util
+from ..git_command import GitCommand
 from ..ui_mixins.input_panel import show_single_line_input_panel
-
 
 COMMIT_MSG_PROMPT = "Commit message:"
 

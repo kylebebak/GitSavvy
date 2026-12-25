@@ -1,7 +1,9 @@
 from __future__ import annotations
+
+from typing import TYPE_CHECKING, Dict, Optional
+
 from GitSavvy.core.git_mixins.branches import Upstream
 
-from typing import Dict, Optional, TYPE_CHECKING
 name = str
 url = str
 

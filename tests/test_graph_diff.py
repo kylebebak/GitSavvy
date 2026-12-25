@@ -1,12 +1,19 @@
 
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
-
 
 from GitSavvy.core.commands.log_graph_renderer import (
-    diff, simplify, normalize_tokens, apply_diff, Ins, Del, Replace, Flush,
-    text_width, trunc_and_pad
+    Del,
+    Flush,
+    Ins,
+    Replace,
+    apply_diff,
+    diff,
+    normalize_tokens,
+    simplify,
+    text_width,
+    trunc_and_pad,
 )
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 def _(string):

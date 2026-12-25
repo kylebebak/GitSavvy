@@ -3,11 +3,10 @@ import os
 import sublime
 from sublime_plugin import WindowCommand
 
-from ..git_command import GitCommand
 from ...common import util
-from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..git_command import GitCommand
 from ..ui__quick_panel import show_noop_panel, show_quick_panel
-
+from ..ui_mixins.input_panel import show_single_line_input_panel
 
 IGNORE_PATTERN_PROMPT = "Enter pattern to ignore:"
 

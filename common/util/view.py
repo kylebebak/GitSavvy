@@ -1,13 +1,12 @@
 from __future__ import annotations
-from collections import ChainMap
+
 import bisect
-
-import sublime
-from ...core.settings import GitSavvySettings
-
-
+from collections import ChainMap
 from typing import Callable, Mapping, Optional
 
+import sublime
+
+from ...core.settings import GitSavvySettings
 
 ##############
 # DECORATORS #

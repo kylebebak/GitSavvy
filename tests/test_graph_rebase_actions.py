@@ -1,13 +1,18 @@
 from textwrap import dedent
 
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.commands.log_graph_rebase_actions import (
-    extract_commits, change_first_action, copy_commits, drop_commits, fixup_commits,
-    insert_commits, squash_commits, Commit
+    Commit,
+    change_first_action,
+    copy_commits,
+    drop_commits,
+    extract_commits,
+    fixup_commits,
+    insert_commits,
+    squash_commits,
 )
-
+from GitSavvy.tests.parameterized import parameterized as p
 
 fixup_examples = [
     (

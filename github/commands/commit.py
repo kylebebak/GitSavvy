@@ -6,13 +6,12 @@ import re
 
 import sublime
 
-from ...core.ui_mixins.quick_panel import show_paginated_panel
-from .. import github
-from .. import git_mixins
-from ...common import util
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.runtime import enqueue_on_worker, on_worker
 
+from ...common import util
+from ...core.ui_mixins.quick_panel import show_paginated_panel
+from .. import git_mixins, github
 
 __all__ = (
     "gs_github_show_issues",

@@ -11,15 +11,14 @@ a file with our additional rules, and don't have to switch the color scheme of
 the view.
 """
 from __future__ import annotations
+
 import os
 import re
+from typing import Dict, Iterable, List, Set, Tuple
 
 import sublime
 
 from GitSavvy.common import util
-
-from typing import Dict, Iterable, List, Set, Tuple
-
 
 ColorPair = Tuple[str, str]
 RULES_FOLDER = os.path.join("User", "GitSavvy")

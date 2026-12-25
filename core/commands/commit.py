@@ -1,26 +1,23 @@
 from __future__ import annotations
 
-from itertools import chain, takewhile
-import re
 import os
+import re
+from itertools import chain, takewhile
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand
-from sublime_plugin import EventListener, ViewEventListener
+from sublime_plugin import EventListener, TextCommand, ViewEventListener, WindowCommand
 
-from .diff import DECODE_ERROR_MESSAGE, compute_reference_document
-from . import intra_line_colorizer
-from . import multi_selector
-from ..git_command import GitCommand, GitSavvyError
+from ...common import util
+from ...common.theme_generator import ThemeGenerator
 from ..fns import flatten, head
+from ..git_command import GitCommand, GitSavvyError
 from ..runtime import enqueue_on_worker, run_on_new_thread, text_command
 from ..settings import GitSavvySettings, SettingsMixin
 from ..ui_mixins.quick_panel import LogHelperMixin
 from ..utils import focus_view
 from ..view import replace_view_content
-from ...common import util
-from ...common.theme_generator import ThemeGenerator
-
+from . import intra_line_colorizer, multi_selector
+from .diff import DECODE_ERROR_MESSAGE, compute_reference_document
 
 __all__ = (
     "gs_commit",
@@ -36,8 +33,8 @@ __all__ = (
 
 
 from typing import Dict, List, Optional, Tuple, Union
-from ..git_mixins.history import LogEntry
 
+from ..git_mixins.history import LogEntry
 
 COMMIT_HELP_TEXT_EXTRA = """##
 ## "<tab>"       at the very first char to see the recent log

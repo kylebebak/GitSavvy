@@ -1,14 +1,14 @@
 from __future__ import annotations
-from contextlib import contextmanager, ExitStack
+
+from contextlib import ExitStack, contextmanager
 from functools import lru_cache
+from typing import Callable, ContextManager, Generator, Iterator, List, NamedTuple, Optional, TypeVar
 
 import sublime
 
 from .runtime import text_command
+from .types import Col, Row
 
-
-from typing import Generator, Callable, ContextManager, Iterator, List, NamedTuple, Optional, TypeVar
-from .types import Row, Col
 WrapperFn = Callable[[sublime.View], ContextManager[None]]
 T_float = TypeVar("T_float", int, float)
 

@@ -1,21 +1,21 @@
 from __future__ import annotations
+
 import os
 import re
 
 import sublime
 from sublime_plugin import TextCommand, ViewEventListener
 
+from GitSavvy.core.git_command import GitCommand
+from GitSavvy.core.git_mixins.history import CommitInfo
+
+from ...common import util
 from ..base_commands import GsTextCommand, GsWindowCommand
 from ..fns import filter_
 from ..runtime import enqueue_on_worker, run_as_text_command, text_command, throttled
 from ..utils import flash, focus_view
-from ..view import apply_position, capture_cur_position, replace_view_content, Position
-from ...common import util
-from GitSavvy.core.git_command import GitCommand
-from GitSavvy.core.git_mixins.history import CommitInfo
-
+from ..view import Position, apply_position, capture_cur_position, replace_view_content
 from .log import LogMixin
-
 
 __all__ = (
     "gs_show_file_at_commit",
@@ -33,7 +33,6 @@ __all__ = (
 
 
 from typing import Dict, Optional, Set, Tuple
-
 
 SHOW_COMMIT_TITLE = "FILE: {}, {}"
 views_with_reference_document: Set[sublime.View] = set()

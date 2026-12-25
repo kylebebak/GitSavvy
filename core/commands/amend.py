@@ -2,7 +2,6 @@ from sublime_plugin import WindowCommand
 
 from ..git_command import GitCommand
 
-
 __all__ = (
     "gs_amend",
     "gs_quick_stage_current_file_and_amend",

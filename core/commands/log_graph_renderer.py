@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from collections import deque
-from functools import lru_cache, partial
-from itertools import chain, groupby, islice
-from queue import Empty
 import re
 import shlex
 import subprocess
 import textwrap
 import threading
 import unicodedata
+from collections import deque
+from functools import lru_cache, partial
+from itertools import chain, groupby, islice
+from queue import Empty
 from typing import (
+    TYPE_CHECKING,
     Callable,
     Deque,
     Dict,
@@ -25,7 +26,6 @@ from typing import (
     Tuple,
     TypeVar,
     Union,
-    TYPE_CHECKING,
 )
 
 import sublime

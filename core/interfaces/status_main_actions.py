@@ -9,7 +9,6 @@ from ..base_commands import GsWindowCommand
 from ..ui__quick_panel import SEPARATOR, show_quick_panel
 from ..utils import open_folder_in_new_window
 
-
 __all__ = (
     "gs_status_action_menu",
 )

@@ -1,8 +1,8 @@
 import sublime
 
-from ..ui_mixins.quick_panel import show_paginated_panel
 from GitSavvy.core.base_commands import GsWindowCommand
 
+from ..ui_mixins.quick_panel import show_paginated_panel
 
 __all__ = (
     "gs_ref_log",

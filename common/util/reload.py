@@ -1,21 +1,22 @@
 from __future__ import annotations
-import sublime
-import sublime_plugin
-import os
-import posixpath
-import threading
+
 import builtins
 import functools
 import importlib
+import os
+import posixpath
 import sys
+import threading
 import traceback
-from inspect import ismodule
 from contextlib import contextmanager
-from .debug import StackMeter
-
-
-from typing import Dict
+from inspect import ismodule
 from types import ModuleType
+from typing import Dict
+
+import sublime
+import sublime_plugin
+
+from .debug import StackMeter
 
 
 def reload_plugin(verbose=True, then=None):

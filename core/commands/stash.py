@@ -1,20 +1,19 @@
 from __future__ import annotations
+
 import re
+from typing import Optional, Union
 
 import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
-from ..runtime import enqueue_on_worker
+from ...common import util
 from ..git_command import GitCommand
-from ..ui_mixins.quick_panel import PanelCommandMixin
-from ..ui_mixins.quick_panel import show_stash_panel
+from ..runtime import enqueue_on_worker
 from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..ui_mixins.quick_panel import PanelCommandMixin, show_stash_panel
 from ..utils import flash, hprint, uprint
 from ..view import replace_view_content
-from ...common import util
 
-
-from typing import Optional, Union
 StashId = Union[int, str]
 
 

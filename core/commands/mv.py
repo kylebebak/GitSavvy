@@ -1,5 +1,6 @@
 import functools
 import os
+
 import sublime
 from sublime_plugin import WindowCommand
 

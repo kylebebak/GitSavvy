@@ -1,21 +1,19 @@
+import re
 from copy import deepcopy
 from functools import lru_cache, partial
 from itertools import islice
-import re
-
-from sublime_plugin import WindowCommand
-import sublime
-
-from ..git_command import GitCommand
-from ..ui_mixins.quick_panel import PanelActionMixin, PanelCommandMixin
-from ..ui_mixins.quick_panel import show_log_panel, show_branch_panel
-from ..ui__quick_panel import show_quick_panel
-from ..view import capture_cur_position, Position
-from ...common import util
-from GitSavvy.core.fns import chain
-
 from typing import Callable, Union
 
+import sublime
+from sublime_plugin import WindowCommand
+
+from GitSavvy.core.fns import chain
+
+from ...common import util
+from ..git_command import GitCommand
+from ..ui__quick_panel import show_quick_panel
+from ..ui_mixins.quick_panel import PanelActionMixin, PanelCommandMixin, show_branch_panel, show_log_panel
+from ..view import Position, capture_cur_position
 
 __all__ = (
     "gs_log_current_branch",

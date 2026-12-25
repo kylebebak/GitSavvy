@@ -1,25 +1,30 @@
 from __future__ import annotations
-from itertools import groupby, takewhile
+
 import os
 from contextlib import contextmanager
+from itertools import groupby, takewhile
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand, EventListener
+from sublime_plugin import EventListener, TextCommand, WindowCommand
 
-from . import diff
-from . import show_file_at_commit
-from .navigate import GsNavigate
+from ...common import util
 from ..git_command import GitCommand
 from ..git_mixins.history import EMPTY_TREE
-from ..inline_diff_colors import blend, ensure_rules, group_by_text_color, scope_for, ColorPair
+from ..inline_diff_colors import ColorPair, blend, ensure_rules, group_by_text_color, scope_for
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..runtime import enqueue_on_ui, enqueue_on_worker
 from ..utils import flash, focus_view
 from ..view import (
-    apply_position, capture_cur_position, other_visible_views, place_view,
-    replace_view_content, y_offset, Position)
-from ...common import util
-
+    Position,
+    apply_position,
+    capture_cur_position,
+    other_visible_views,
+    place_view,
+    replace_view_content,
+    y_offset,
+)
+from . import diff, show_file_at_commit
+from .navigate import GsNavigate
 
 __all__ = (
     "gs_inline_diff",
@@ -41,8 +46,10 @@ __all__ = (
 
 
 from typing import Dict, Iterable, List, Literal, NamedTuple, Optional, Tuple
-from ..types import LineNo, ColNo, Row
+
 from GitSavvy.common.util.parse_diff import Hunk as InlineDiff_Hunk
+
+from ..types import ColNo, LineNo, Row
 
 
 class HunkReference(NamedTuple):

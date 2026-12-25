@@ -1,36 +1,34 @@
 from __future__ import annotations
-from functools import lru_cache
-from itertools import chain, count
+
 import os
 import re
 import shlex
+from functools import lru_cache
+from itertools import chain, count
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand, EventListener
+from sublime_plugin import EventListener, TextCommand, WindowCommand
 
-from . import log_graph_colorizer as colorizer
-from . import multi_selector
-from . import show_commit_info
-from .log_graph_helper import (
-    COMMIT_LINE,
-    FIND_COMMIT_HASH,
-    COMMIT_NODE_CHARS,
-    GRAPH_HEIGHT,
-)
-from .log import gs_log
+from ...common import util
+from ...common.theme_generator import ThemeGenerator
 from ..base_commands import GsTextCommand
 from ..fns import filter_, flatten, pairwise, partition, take
 from ..git_command import GitCommand
-from ..text_helper import Region, TextRange, line_from_pt
-from ..settings import GitSavvySettings
 from ..runtime import (
+    HopperR,
     cooperative_thread_hopper,
     enqueue_on_ui,
     enqueue_on_worker,
     run_on_new_thread,
     text_command,
-    HopperR
 )
+from ..settings import GitSavvySettings
+from ..text_helper import Region, TextRange, line_from_pt
+from ..ui__quick_panel import show_quick_panel
+from ..ui__toast_popup import show_toast
+from ..ui_mixins.input_panel import show_single_line_input_panel
+from ..ui_mixins.quick_panel import show_branch_panel
+from ..utils import Cache, add_selection_to_jump_history, flash, focus_view
 from ..view import (
     find_by_selector,
     join_regions,
@@ -38,14 +36,15 @@ from ..view import (
     replace_view_content,
     show_region,
 )
-from ..ui_mixins.input_panel import show_single_line_input_panel
-from ..ui__quick_panel import show_quick_panel
-from ..ui__toast_popup import show_toast
-from ..ui_mixins.quick_panel import show_branch_panel
-from ..utils import add_selection_to_jump_history, flash, focus_view, Cache
-from ...common import util
-from ...common.theme_generator import ThemeGenerator
-
+from . import log_graph_colorizer as colorizer
+from . import multi_selector, show_commit_info
+from .log import gs_log
+from .log_graph_helper import (
+    COMMIT_LINE,
+    COMMIT_NODE_CHARS,
+    FIND_COMMIT_HASH,
+    GRAPH_HEIGHT,
+)
 
 __all__ = (
     "gs_graph",
@@ -75,10 +74,8 @@ __all__ = (
     "GsLogGraphCursorListener",
 )
 
-from typing import (
-    Callable, Dict, Iterable, Iterator, List, Optional, Set, Sequence, Tuple,
-    TypeVar, Union
-)
+from typing import Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, TypeVar, Union
+
 T = TypeVar('T')
 
 DOT_SCOPE = 'git_savvy.graph.dot'

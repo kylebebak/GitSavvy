@@ -1,13 +1,14 @@
 from __future__ import annotations
+
 from webbrowser import open as open_in_browser
 
 import sublime
 from sublime_plugin import EventListener, TextCommand
 
-from GitSavvy.core.utils import flash
 from GitSavvy.core.git_command import GitCommand
-from .. import github, git_mixins
+from GitSavvy.core.utils import flash
 
+from .. import git_mixins, github
 
 __all__ = (
     "gs_github_open_issue_at_cursor",

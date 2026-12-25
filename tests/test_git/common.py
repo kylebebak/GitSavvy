@@ -1,6 +1,7 @@
-import sublime
-import subprocess
 import os
+import subprocess
+
+import sublime
 from unittesting.helpers import TempDirectoryTestCase
 
 

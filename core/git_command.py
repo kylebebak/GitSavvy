@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """
 Define a base command class that:
   1) provides a consistent interface with `git`,
@@ -7,9 +8,6 @@ Define a base command class that:
      for Git operations.
 """
 
-from collections import deque, ChainMap
-from itertools import chain, repeat
-from functools import lru_cache, partial
 import locale
 import os
 import re
@@ -18,20 +16,21 @@ import stat
 import subprocess
 import time
 import traceback
+from collections import ChainMap, deque
+from functools import lru_cache, partial
+from itertools import chain, repeat
+from typing import IO, Callable, Deque, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, TypeVar, Union
 
 import sublime
 
-from ..common import util
-from .settings import SettingsMixin
-from .utils import try_kill_proc, paths_upwards, proc_has_been_killed, resolve_path, STARTUPINFO
 from GitSavvy.core import store
 from GitSavvy.core.fns import consume, filter_, pairwise
 from GitSavvy.core.runtime import auto_timeout, enqueue_on_worker, run_as_future
 
+from ..common import util
+from .settings import SettingsMixin
+from .utils import STARTUPINFO, paths_upwards, proc_has_been_killed, resolve_path, try_kill_proc
 
-from typing import (
-    Callable, Deque, Dict, IO, Iterable, Iterator, List, Optional, Sequence,
-    Tuple, TypeVar, Union)
 T = TypeVar("T")
 
 
@@ -783,20 +782,20 @@ class _GitCommand(SettingsMixin):
 mixin_base = _GitCommand
 
 
-from .git_mixins.status import StatusMixin
+from .exceptions import DetachedView, GitSavvyError
 from .git_mixins.active_branch import ActiveBranchMixin
 from .git_mixins.branches import BranchesMixin
-from .git_mixins.worktrees import WorktreesMixin
-from .git_mixins.stash import StashMixin
-from .git_mixins.stage_unstage import StageUnstageMixin
 from .git_mixins.checkout_discard import CheckoutDiscardMixin
-from .git_mixins.remotes import RemotesMixin
-from .git_mixins.ignore import IgnoreMixin
-from .git_mixins.tags import TagsMixin
 from .git_mixins.history import HistoryMixin
-from .git_mixins.rewrite import RewriteMixin
+from .git_mixins.ignore import IgnoreMixin
 from .git_mixins.merge import MergeMixin
-from .exceptions import DetachedView, GitSavvyError
+from .git_mixins.remotes import RemotesMixin
+from .git_mixins.rewrite import RewriteMixin
+from .git_mixins.stage_unstage import StageUnstageMixin
+from .git_mixins.stash import StashMixin
+from .git_mixins.status import StatusMixin
+from .git_mixins.tags import TagsMixin
+from .git_mixins.worktrees import WorktreesMixin
 
 
 class GitCommand(

@@ -1,13 +1,12 @@
 from textwrap import dedent
 
 from unittesting import DeferrableTestCase
-from GitSavvy.tests.mockito import unstub, when
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core import git_mixins
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.git_mixins import active_branch
-
+from GitSavvy.tests.mockito import unstub, when
+from GitSavvy.tests.parameterized import parameterized as p
 
 TestShortBranchStatusTestcases = [
     (

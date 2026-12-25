@@ -6,10 +6,9 @@ import re
 import webbrowser
 
 import sublime
-from sublime_plugin import WindowCommand, TextCommand
+from sublime_plugin import TextCommand, WindowCommand
 
 from ...common import util
-
 
 re_anchor = re.compile(r"^#+ .+", flags=re.MULTILINE)
 re_anchor_words = re.compile(r"[a-zA-Z0-9]+")

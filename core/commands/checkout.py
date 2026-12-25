@@ -1,20 +1,22 @@
 from __future__ import annotations
+
 from functools import partial
+from typing import Optional
 
 import sublime
 from sublime_plugin import WindowCommand
 
-from . import intra_line_colorizer
-from .branch import ask_for_name
-from .log import LogMixin
+from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
+
+from ...common import util
 from ..git_command import GitCommand, GitSavvyError
+from ..ui__quick_panel import noop, show_actions_panel
 from ..ui_mixins.quick_panel import show_branch_panel
 from ..utils import uprint
 from ..view import replace_view_content
-from ...common import util
-from GitSavvy.core.base_commands import ask_for_branch, GsWindowCommand
-from ..ui__quick_panel import noop, show_actions_panel
-from typing import Optional
+from . import intra_line_colorizer
+from .branch import ask_for_name
+from .log import LogMixin
 
 __all__ = (
     "gs_checkout_branch",

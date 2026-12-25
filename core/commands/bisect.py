@@ -1,8 +1,9 @@
 from __future__ import annotations
-from ...common import util
+
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...common import util
 
 __all__ = (
     "gs_bisect_start",

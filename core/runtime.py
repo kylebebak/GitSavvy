@@ -1,27 +1,38 @@
 from __future__ import annotations
-from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import contextmanager
-from functools import lru_cache, partial, wraps
+
 import inspect
 import os
 import sys
-import time
 import threading
+import time
 import traceback
 import uuid
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
+from functools import lru_cache, partial, wraps
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generator,
+    Literal,
+    Optional,
+    ParamSpec,
+    Sequence,
+    Tuple,
+    TypeAlias,
+    TypeVar,
+    Union,
+    overload,
+)
+from typing import Concatenate as Con
 
 import sublime
 import sublime_plugin
 
-
-from .exceptions import GitSavvyError
 from . import utils
+from .exceptions import GitSavvyError
 
-from typing import (
-    Any, Callable, Dict, Generator, Literal, Optional, Sequence, Tuple, TypeVar, Union,
-    overload)
-
-from typing import Concatenate as Con, ParamSpec, TypeAlias
 P = ParamSpec('P')
 T = TypeVar('T')
 F = TypeVar('F', bound=Callable[..., Any])

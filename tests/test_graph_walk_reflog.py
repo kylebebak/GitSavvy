@@ -1,12 +1,12 @@
-import sublime
 from typing import Final
 
+import sublime
 from mockito import unstub, when
 from unittesting import DeferrableTestCase
-from GitSavvy.core.git_command import GitCommand
-from GitSavvy.tests.parameterized import parameterized as p
 
 from GitSavvy.core.commands.log_graph_renderer import gs_log_graph_refresh
+from GitSavvy.core.git_command import GitCommand
+from GitSavvy.tests.parameterized import parameterized as p
 
 
 class _TestBase(DeferrableTestCase):

@@ -1,9 +1,10 @@
 from __future__ import annotations
-import sublime
-from ..common import util
-
 
 from typing import Optional, Sequence
+
+import sublime
+
+from ..common import util
 
 
 class GitSavvyError(Exception):

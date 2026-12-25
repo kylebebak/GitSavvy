@@ -1,12 +1,12 @@
 from __future__ import annotations
-from ..ui_mixins.input_panel import show_single_line_input_panel
-from ..ui__quick_panel import show_noop_panel, show_quick_panel
-from GitSavvy.core.base_commands import GsWindowCommand
-from GitSavvy.core.runtime import on_new_thread
-
 
 from typing import List
 
+from GitSavvy.core.base_commands import GsWindowCommand
+from GitSavvy.core.runtime import on_new_thread
+
+from ..ui__quick_panel import show_noop_panel, show_quick_panel
+from ..ui_mixins.input_panel import show_single_line_input_panel
 
 INIT_REQUIRED_MSG = "Please run `git: flow init` first."
 

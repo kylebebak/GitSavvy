@@ -1,12 +1,12 @@
 from __future__ import annotations
+
 import json
 import shlex
 import threading
+from typing import Dict, List, Optional, Sequence, Union
 
 from GitSavvy.core.fns import filter_
 
-
-from typing import Dict, List, Optional, Sequence, Union
 LogEntry = Dict
 
 

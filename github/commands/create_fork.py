@@ -1,10 +1,10 @@
 import sublime
 
-from ...common import util
-from .. import github, git_mixins
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_worker
 
+from ...common import util
+from .. import git_mixins, github
 
 START_CREATE_MESSAGE = "Forking {repo} ..."
 END_CREATE_MESSAGE = "Fork created successfully."
