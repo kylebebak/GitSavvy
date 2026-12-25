@@ -682,7 +682,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                     for line in view.split_by_newlines(sublime.Region(region.a, region.b - 1))
                 ],
                 scope=scope,
-                icon="Packages/GitSavvy/icons/gutter_bar.png",
+                icon=f"Packages/GitSavvy/icons/gutter_{type_}.png",
                 flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
             )
 

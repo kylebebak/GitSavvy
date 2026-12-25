@@ -238,7 +238,7 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 
 - **Syntax highlighting on changed lines.**  Added and removed lines keep their syntax colors, on a green or red background.  Changed characters get a stronger shade.  Previously all changed text was drawn in one color.
 - **Colors that work on dark and light backgrounds.**  The red and green are mixed into the background of your color scheme.  To change them, set `added` and `removed` under `colors` > `inline_diff` in the GitSavvy settings.
-- **Gutter markers.**  Green and red bars mark added and removed lines.  A blue dot marks added lines that are already staged.
+- **Gutter markers.**  A green plus marks added lines, and a red minus marks removed lines.  A blue dot marks added lines that are already staged.
 - **Staged and unstaged counts.**  The status bar shows both, for example "File has 1 staged and 2 unstaged hunks".
 - **No LSP diagnostics.**  The view mixes old and new code, so linting it only produces noise.
 
