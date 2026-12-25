@@ -1,6 +1,5 @@
 # GitSavvy
 
-[![tests](https://github.com/timbrel/GitSavvy/actions/workflows/lint.yml/badge.svg)](https://github.com/timbrel/GitSavvy/actions/workflows/lint.yml)
 [![License: MIT](https://img.shields.io/badge/-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 GitSavvy is a powerful and mature plugin for Sublime Text that brings most of Git's functionalities directly into the text editor.
@@ -246,7 +245,7 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 
 **Fixed in this fork**
 
-- Going to the previous or next commit works across file renames.  Previously it failed with a `git show` error.  This needs `"log_follow_rename": true`, which is off by default.
+- Going to the previous or next commit works across file renames.  Previously it failed with a `git show` error.
 - The first version of a file shows its actual content.  Previously it showed the current file, or failed on the first commit of the repository.
 
 **Keys**
