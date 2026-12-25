@@ -1,3 +1,4 @@
+from __future__ import annotations
 import difflib
 from functools import lru_cache, partial
 from itertools import groupby, zip_longest
@@ -17,8 +18,7 @@ Chunk = List[HunkLine]
 
 
 @eat_but_log_errors()
-def annotate_intra_line_differences(view, diff_text=None, offset=0):
-    # type: (sublime.View, str, int) -> None
+def annotate_intra_line_differences(view: sublime.View, diff_text: str = None, offset: int = 0) -> None:
     # import profile
     # profile.runctx('compute_intra_line_diffs(view)', globals(), locals(), sort='cumtime')
     if diff_text is None:
@@ -28,25 +28,24 @@ def annotate_intra_line_differences(view, diff_text=None, offset=0):
     compute_intra_line_diffs(view, diff)
 
 
-def view_has_changed_factory(view):
-    # type: (sublime.View) -> Callable[[], bool]
+def view_has_changed_factory(view: sublime.View) -> Callable[[], bool]:
     cc = view.change_count()
 
-    def view_has_changed():
-        # type: () -> bool
+    def view_has_changed() -> bool:
         return not view.is_valid() or view.change_count() != cc
 
     return view_has_changed
 
 
 @cooperative_thread_hopper
-def compute_intra_line_diffs(view, diff):
-    # type: (sublime.View, SplittedDiff) -> HopperR
+def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
     viewport = view.visible_region()
     view_has_changed = view_has_changed_factory(view)
 
     chunks = filter(is_modification_group, flatten(map(group_non_context_lines, diff.hunks)))
-    above_viewport, in_viewport, below_viewport = [], [], []  # type: Tuple[List[Chunk], List[Chunk], List[Chunk]]
+    above_viewport: List[Chunk] = []
+    in_viewport: List[Chunk] = []
+    below_viewport: List[Chunk] = []
     for chunk in chunks:
         chunk_region = compute_chunk_region(chunk)
         container = (
@@ -107,8 +106,7 @@ def _draw_intra_diff_regions(view, added_regions, removed_regions):
     )
 
 
-def group_non_context_lines(hunk):
-    # type: (Hunk) -> List[Chunk]
+def group_non_context_lines(hunk: Hunk) -> List[Chunk]:
     """Return groups of chunks(?) (without context) from a hunk."""
     # A hunk can contain many modifications interleaved
     # with context lines. Return just these modification
@@ -147,21 +145,18 @@ def group_non_context_lines(hunk):
     ))
 
 
-def is_modification_group(lines):
-    # type: (Chunk) -> bool
+def is_modification_group(lines: Chunk) -> bool:
     """Mark groups which have both + and - modes."""
     # Since these groups are always sorted in git, from a to b,
     # such a group starts with a "-" and ends with a "+".
     return lines[0].is_from_line() and lines[-1].is_to_line()
 
 
-def compute_chunk_region(lines):
-    # type: (Chunk) -> sublime.Region
+def compute_chunk_region(lines: Chunk) -> sublime.Region:
     return sublime.Region(lines[0].a, lines[-1].b)
 
 
-def intra_line_diff_for_chunk(group):
-    # type: (Chunk) -> Tuple[List[Region], List[Region]]
+def intra_line_diff_for_chunk(group: Chunk) -> Tuple[List[Region], List[Region]]:
     from_lines, to_lines = [
         list(lines)
         for mode, lines in groupby(group, key=lambda line: line.is_from_line())
@@ -176,8 +171,10 @@ def intra_line_diff_for_chunk(group):
 
 
 @lru_cache(maxsize=512)
-def match_sequences(a, b, is_junk=difflib.IS_CHARACTER_JUNK, max_token_length=250):
-    # type: (Sequence, Sequence, Callable[[str], bool], int) -> difflib.SequenceMatcher
+def match_sequences(a: Sequence,
+                    b: Sequence,
+                    is_junk: Callable[[str], bool] = difflib.IS_CHARACTER_JUNK,
+                    max_token_length: int = 250) -> difflib.SequenceMatcher:
     if (len(a) + len(b)) > max_token_length:
         return NullSequenceMatcher(is_junk, a='', b='')
     matches = difflib.SequenceMatcher(is_junk, a=a, b=b)
@@ -193,8 +190,8 @@ class NullSequenceMatcher(difflib.SequenceMatcher):
         return []
 
 
-def intra_diff_general_algorithm(from_lines, to_lines):
-    # type: (List[HunkLine], List[HunkLine]) -> Tuple[List[Region], List[Region]]
+def intra_diff_general_algorithm(from_lines: List[HunkLine],
+                                 to_lines: List[HunkLine]) -> Tuple[List[Region], List[Region]]:
     # Generally, if the two line chunks have different size, try to fit
     # the smaller one into the bigger, or try to find how and where the
     # smaller could be placed in the bigger one.
@@ -227,8 +224,7 @@ def intra_diff_general_algorithm(from_lines, to_lines):
         return [], []
 
 
-def find_best_slice(matcher, lines):
-    # type: (Callable[[str], difflib.SequenceMatcher], List[HunkLine]) -> slice
+def find_best_slice(matcher: Callable[[str], difflib.SequenceMatcher], lines: List[HunkLine]) -> slice:
     scores = []
     for n, line in enumerate(lines):
         matches = matcher(line.content)
@@ -244,8 +240,7 @@ def find_best_slice(matcher, lines):
     return slice(n, None)
 
 
-def intra_diff_line_by_line(from_lines, to_lines):
-    # type: (List[HunkLine], List[HunkLine]) -> Tuple[List[Region], List[Region]]
+def intra_diff_line_by_line(from_lines: List[HunkLine], to_lines: List[HunkLine]) -> Tuple[List[Region], List[Region]]:
     # Note: We have no guarantees here that from_lines and to_lines
     # have the same length, we use `zip` currently which produces
     # iterables of the shortest length of both!
@@ -298,8 +293,7 @@ OPERATOR_CHARS = '=!<>'
 COMPARISON_SENTINEL = object()
 
 
-def tokenize_string(input_str):
-    # type: (str) -> Sequence[str]
+def tokenize_string(input_str: str) -> Sequence[str]:
     # Usually a simple split on "\W" suffices, but here we join some
     # "operator" chars again.
     # About the "operator" chars: we want to treat e.g. "==" and "!="
@@ -322,8 +316,7 @@ def tokenize_string(input_str):
     )
 
 
-def is_fragmented_match(matches):
-    # type: (difflib.SequenceMatcher) -> bool
+def is_fragmented_match(matches: difflib.SequenceMatcher) -> bool:
     a_input, b_input = matches.a, matches.b  # type: ignore  # stub bug?
     return any(
         (

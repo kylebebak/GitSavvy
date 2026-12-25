@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os
 import re
 
@@ -113,8 +114,7 @@ HUBS = [
 ]
 
 
-def parse_url_from_clipboard(clip_content):
-    # type: (str) -> str
+def parse_url_from_clipboard(clip_content: str) -> str:
     if not clip_content:
         return ""
 
@@ -169,14 +169,12 @@ class gs_clone(WindowCommand, GitCommand):
             select_text=False
         )
 
-    def find_suggested_git_root(self, url):
-        # type: (str) -> str
+    def find_suggested_git_root(self, url: str) -> str:
         base_folder = self.guess_base_folder()
         project_name = project_name_from_url(url)
         return os.path.join(base_folder, project_name)
 
-    def guess_base_folder(self):
-        # type: () -> str
+    def guess_base_folder(self) -> str:
         return (
             maybe(lambda: os.path.dirname(self.window.folders()[0]))
             or self.default_project_root()
@@ -220,8 +218,7 @@ class gs_clone(WindowCommand, GitCommand):
         util.view.refresh_gitsavvy_interfaces(window, refresh_sidebar=True)
 
 
-def open_new_window():
-    # type: () -> sublime.Window
+def open_new_window() -> sublime.Window:
     sublime.run_command("new_window")
     return sublime.active_window()
 

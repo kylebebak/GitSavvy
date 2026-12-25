@@ -119,8 +119,7 @@ LINE_RE = r"^@@ [^+]*\+(\d+)"
 active_on_activated = True
 
 
-def compute_identifier_for_view(view):
-    # type: (sublime.View) -> Optional[Tuple]
+def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
     settings = view.settings()
     return (
         settings.get('git_savvy.repo_path'),
@@ -130,8 +129,7 @@ def compute_identifier_for_view(view):
     ) if settings.get('git_savvy.diff_view') else None
 
 
-def is_diff_view(view):
-    # type: (sublime.View) -> bool
+def is_diff_view(view: sublime.View) -> bool:
     return view.settings().get('git_savvy.diff_view')
 
 
@@ -159,7 +157,7 @@ class gs_diff(WindowCommand, GitCommand):
         self,
         repo_path=None,
         file_path=None,
-        in_cached_mode=None,  # type: Optional[bool]
+        in_cached_mode: Optional[bool] = None,
         current_file=False,
         base_commit=None,
         target_commit=None,
@@ -167,8 +165,7 @@ class gs_diff(WindowCommand, GitCommand):
         title=None,
         ignore_whitespace=False,
         context_lines=3
-    ):
-        # type: (...) -> None
+    ) -> None:
         if repo_path is None:
             repo_path = self.repo_path
         assert repo_path
@@ -276,8 +273,7 @@ class gs_diff(WindowCommand, GitCommand):
         })
 
 
-def augment_color_scheme(view):
-    # type: (sublime.View) -> None
+def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
     colors = settings.get('colors').get('diff')
     if not colors:
@@ -647,8 +643,7 @@ def _compute_reference_document_monolithic(a: str, b: str) -> str:
     return a_
 
 
-def find_header_for_filename(headers, filename):
-    # type: (Iterable[FileHeader], RelFileName) -> Optional[FileHeader]
+def find_header_for_filename(headers: Iterable[FileHeader], filename: RelFileName) -> Optional[FileHeader]:
     for header in headers:
         if header.to_filename() == filename:
             return header
@@ -656,8 +651,7 @@ def find_header_for_filename(headers, filename):
         return None
 
 
-def find_hunk_for_line(hunks, row):
-    # type: (Iterable[Hunk], int) -> Optional[Hunk]
+def find_hunk_for_line(hunks: Iterable[Hunk], row: int) -> Optional[Hunk]:
     for hunk in hunks:
         start, length = hunk.header().safely_parse_metadata()[-1]
         if start <= row <= start + length:
@@ -795,8 +789,11 @@ class gs_diff_toggle_all(TextCommand, GitCommand):
 
 
 class gs_diff_switch_files(TextCommand, GitCommand):
-    def run(self, edit, recursed=False, auto_close=False, forward=None):
-        # type: (sublime.Edit, bool, bool | Literal["slow"], Optional[bool]) -> None
+    def run(self,
+            edit: sublime.Edit,
+            recursed: bool = False,
+            auto_close: bool | Literal["slow"] = False,
+            forward: Optional[bool] = None) -> None:
         view = self.view
         window = view.window()
         assert window
@@ -1036,8 +1033,7 @@ class gs_diff_zoom(TextCommand):
     Update the number of context lines the diff shows by given `amount`
     and refresh the view.
     """
-    def run(self, edit, amount):
-        # type: (sublime.Edit, int) -> None
+    def run(self, edit: sublime.Edit, amount: int) -> None:
         settings = self.view.settings()
         current = settings.get('git_savvy.diff_view.context_lines')
 
@@ -1111,8 +1107,7 @@ HunkLineWithLineNumbers = Tuple[HunkLine, LineId]
 HunkLineWithLineId = Tuple[TextRange, LineId]
 
 
-def compute_line_ids_for_hunk(hunk):
-    # type: (Hunk) -> Iterator[HunkLineWithLineId]
+def compute_line_ids_for_hunk(hunk: Hunk) -> Iterator[HunkLineWithLineId]:
     # Use `safely_parse_metadata` to not throw on combined diffs.
     # In that case, the computed line numbers can only be used as identifiers,
     # really counting lines from a combined diff is not implemented here!
@@ -1122,8 +1117,7 @@ def compute_line_ids_for_hunk(hunk):
     yield from __recount_lines(hunk.content().lines(), a_start, b_start)
 
 
-def find_line_in_diff(diff, head_line, wanted_line_id):
-    # type: (SplittedDiff, str, LineId) -> Optional[sublime.Region]
+def find_line_in_diff(diff: SplittedDiff, head_line: str, wanted_line_id: LineId) -> Optional[sublime.Region]:
     header = next((h for h in diff.headers if h.first_line() == head_line), None)
     if header:
         for hunk in diff.hunks_for_head(header):
@@ -1183,8 +1177,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
     # the view and the repo state get out of sync and e.g. hitting 'h' very fast will
     # result in errors.
 
-    def run(self, edit, reset=False, whole_file=False):
-        # type: (sublime.Edit, bool, bool) -> None
+    def run(self, edit: sublime.Edit, reset: bool = False, whole_file: bool = False) -> None:
         ignore_whitespace = self.view.settings().get("git_savvy.diff_view.ignore_whitespace")
         if ignore_whitespace:
             sublime.error_message("Staging is not supported while ignoring [w]hitespace is on.")
@@ -1224,10 +1217,10 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
             else:
                 self.stage_file(*files)
                 history = self.view.settings().get("git_savvy.diff_view.history")
-                patches = flatten(
+                patches: Iterable[TextRange] = flatten(
                     chain([head], diff.hunks_for_head(head))
                     for head in headers
-                )  # type: Iterable[TextRange]
+                )
                 patch = ''.join(part.text for part in patches)
                 history.append((["add", files], patch, cursor_pts, in_cached_mode))
                 self.view.settings().set("git_savvy.diff_view.history", history)
@@ -1314,12 +1307,11 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
         else:
             flash(self.view, "Not within a hunk")
 
-    def apply_patch(self, patch, pts, reset, zero_diff):
-        # type: (str, List[int], bool, bool) -> None
+    def apply_patch(self, patch: str, pts: List[int], reset: bool, zero_diff: bool) -> None:
         in_cached_mode = self.view.settings().get("git_savvy.diff_view.in_cached_mode")
 
         # ATT: Undo expects always the same args length and order!
-        args = ["apply"]  # type: List[Optional[str]]
+        args: List[Optional[str]] = ["apply"]
         if reset:
             args += ["-R", None]        # discard
         elif in_cached_mode:
@@ -1381,19 +1373,16 @@ def move_to_hunk(view: sublime.View, hunk_idx: int) -> None:
     set_and_show_cursor(view, next_cursor)
 
 
-def selected_line_starts(view, sel):
-    # type: (sublime.View, List[sublime.Region]) -> Set[int]
+def selected_line_starts(view: sublime.View, sel: List[sublime.Region]) -> Set[int]:
     selected_lines = flatten(map(view.lines, sel))
     return set(line.a for line in selected_lines)
 
 
-def chunkby(it, predicate):
-    # type: (Iterable[T], Callable[[T], bool]) -> Iterator[List[T]]
+def chunkby(it: Iterable[T], predicate: Callable[[T], bool]) -> Iterator[List[T]]:
     return (list(items) for selected, items in groupby(it, key=predicate) if selected)
 
 
-def compute_patch_for_sel(diff, line_starts, reverse):
-    # type: (SplittedDiff, Set[int], bool) -> str
+def compute_patch_for_sel(diff: SplittedDiff, line_starts: Set[int], reverse: bool) -> str:
     hunks = unique(filter_(diff.hunk_for_pt(pt) for pt in sorted(line_starts)))
 
     def not_context(line_ab):
@@ -1404,7 +1393,7 @@ def compute_patch_for_sel(diff, line_starts, reverse):
         line, _ = line_ab
         return line.a in line_starts
 
-    patches = defaultdict(list)  # type: Dict[FileHeader, List[stage_hunk.Hunk]]
+    patches: Dict[FileHeader, List[stage_hunk.Hunk]] = defaultdict(list)
     for hunk in hunks:
         header = diff.head_for_hunk(hunk)
         for chunk in chunkby(recount_lines(hunk), not_context):
@@ -1419,8 +1408,7 @@ def compute_patch_for_sel(diff, line_starts, reverse):
     return whole_patch
 
 
-def form_patch(lines):
-    # type: (List[HunkLineWithLineNumbers]) -> stage_hunk.Hunk
+def form_patch(lines: List[HunkLineWithLineNumbers]) -> stage_hunk.Hunk:
     first_line, (a_start, b_start) = lines[0]
     last_line, _ = lines[-1]
     if first_line.is_from_line() and last_line.is_to_line():
@@ -1437,15 +1425,13 @@ class gs_initiate_fixup_commit(TextCommand, LogHelperMixin):
         window = view.window()
         assert window
 
-        def action(entry):
-            # type: (LogEntry) -> None
+        def action(entry: LogEntry) -> None:
             commit_message = entry.summary
             window.run_command("gs_commit", {
                 "initial_text": "fixup! {}".format(commit_message)
             })
 
-        def preselected_commit(items):
-            # type: (List[LogEntry]) -> int
+        def preselected_commit(items: List[LogEntry]) -> int:
             return next(chain(
                 head(
                     idx for idx, item in enumerate(items)
@@ -1474,12 +1460,10 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
     and open the file at that hunk in a separate view.
     """
 
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
 
-        def first_per_file(items):
-            # type: (Iterable[JumpTo]) -> Iterator[JumpTo]
-            seen = set()  # type: Set[str]
+        def first_per_file(items: Iterable[JumpTo]) -> Iterator[JumpTo]:
+            seen: Set[str] = set()
             for item in items:
                 if item.filename not in seen:
                     seen.add(item.filename)
@@ -1511,8 +1495,7 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
             for jp in jump_positions:
                 self.load_file_at_line(*jp)
 
-    def load_file_at_line(self, commit_hash, filename, line, col):
-        # type: (Optional[str], str, LineNo, ColNo) -> None
+    def load_file_at_line(self, commit_hash: Optional[str], filename: str, line: LineNo, col: ColNo) -> None:
         """
         Show file at target commit if `git_savvy.diff_view.target_commit` is non-empty.
         Otherwise, open the file directly.
@@ -1549,24 +1532,21 @@ def effective_target_commit(view: sublime.View) -> str | None:
     return target_commit
 
 
-def jump_position_to_file(view, diff, pt):
-    # type: (sublime.View, SplittedDiff, int) -> Optional[JumpTo]
+def jump_position_to_file(view: sublime.View, diff: SplittedDiff, pt: int) -> Optional[JumpTo]:
     hunk = diff.hunk_for_pt(pt)
     if not hunk:
         return None
     return _jump_position_from_hunk(view, diff, hunk, pt)
 
 
-def first_jump_position_in_view(view, diff, pt):
-    # type: (sublime.View, SplittedDiff, int) -> Optional[JumpTo]
+def first_jump_position_in_view(view: sublime.View, diff: SplittedDiff, pt: int) -> Optional[JumpTo]:
     hunk = diff.first_hunk_after_pt(pt)
     if not hunk:
         return None
     return _jump_position_from_hunk(view, diff, hunk, pt)
 
 
-def _jump_position_from_hunk(view, diff, hunk, pt):
-    # type: (sublime.View, SplittedDiff, Hunk, int) -> Optional[JumpTo]
+def _jump_position_from_hunk(view: sublime.View, diff: SplittedDiff, hunk: Hunk, pt: int) -> Optional[JumpTo]:
     header = diff.head_for_hunk(hunk)
     line, col = real_linecol_in_hunk(hunk, *row_offset_and_col_in_hunk(view, hunk, pt))
     filename = header.to_filename()
@@ -1578,8 +1558,7 @@ def _jump_position_from_hunk(view, diff, hunk, pt):
     return JumpTo(commit_hash, filename, line, col)
 
 
-def row_offset_and_col_in_hunk(view, hunk, pt):
-    # type: (sublime.View, Hunk, Point) -> Tuple[int, ColNo]
+def row_offset_and_col_in_hunk(view: sublime.View, hunk: Hunk, pt: Point) -> Tuple[int, ColNo]:
     """Return row offset of `pt` relative to hunk start and its column
 
     Note that the column is already 1-based t.i. a `ColNo`
@@ -1595,8 +1574,7 @@ def row_offset_and_col_in_hunk(view, hunk, pt):
     return pt_row - head_row, max(col - hunk.mode_len() + 1, 1)
 
 
-def real_linecol_in_hunk(hunk, row_offset, col):
-    # type: (Hunk, int, ColNo) -> LineCol
+def real_linecol_in_hunk(hunk: Hunk, row_offset: int, col: ColNo) -> LineCol:
     """Translate relative to absolute line, col pair"""
     hunk_lines = list(recount_lines_for_jump_to_file(hunk))
     row_offset = clamp(0, len(hunk_lines), row_offset)
@@ -1638,8 +1616,7 @@ def real_linecol_in_hunk(hunk, row_offset, col):
         return b, 1
 
 
-def recount_lines_for_jump_to_file(hunk):
-    # type: (Hunk) -> Iterator[HunkLineWithB]
+def recount_lines_for_jump_to_file(hunk: Hunk) -> Iterator[HunkLineWithB]:
     """Recount lines for the jump-to-file feature.
 
     Only computes b values and handles deletions weird, e.g. for
@@ -1665,14 +1642,12 @@ def recount_lines_for_jump_to_file(hunk):
             b_start += 1
 
 
-def recount_lines(hunk):
-    # type: (Hunk) -> Iterator[HunkLineWithLineNumbers]
+def recount_lines(hunk: Hunk) -> Iterator[HunkLineWithLineNumbers]:
     a_start, _, b_start, _ = hunk.header().parse()
     yield from __recount_lines(hunk.content().lines(), a_start, b_start)
 
 
-def __recount_lines(hunk_lines, a_start, b_start):
-    # type: (Iterable[HunkLine], int, int) -> Iterator[HunkLineWithLineNumbers]
+def __recount_lines(hunk_lines: Iterable[HunkLine], a_start: int, b_start: int) -> Iterator[HunkLineWithLineNumbers]:
     it = iter(hunk_lines)
     try:
         line = next(it)
@@ -1791,8 +1766,7 @@ class gs_diff_undo(TextCommand, GitCommand):
             set_and_show_cursor(self.view, cursors)
 
 
-def find_hunk_in_view(view, patch):
-    # type: (sublime.View, str) -> Optional[sublime.Region]
+def find_hunk_in_view(view: sublime.View, patch: str) -> Optional[sublime.Region]:
     """Given a patch, search for its first hunk in the view
 
     Returns the region of the first line of the hunk (the one starting
@@ -1810,8 +1784,7 @@ def find_hunk_in_view(view, patch):
     )
 
 
-def fuzzy_search_hunk_content_in_view(view, lines):
-    # type: (sublime.View, List[str]) -> Optional[sublime.Region]
+def fuzzy_search_hunk_content_in_view(view: sublime.View, lines: List[str]) -> Optional[sublime.Region]:
     """Fuzzy search the hunk content in the view
 
     Note that hunk content does not include the starting line, the one
@@ -1835,8 +1808,7 @@ def fuzzy_search_hunk_content_in_view(view, lines):
     return None
 
 
-def shrink_list_sym(list):
-    # type: (List[T]) -> Iterator[List[T]]
+def shrink_list_sym(list: List[T]) -> Iterator[List[T]]:
     while list:
         yield list
         list = list[1:-1]

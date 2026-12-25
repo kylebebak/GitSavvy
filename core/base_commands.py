@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager
 from functools import lru_cache
 import inspect
@@ -23,7 +24,7 @@ ArgProvider = Callable[[CommandT, Args, Kont], None]
 
 
 class WithProvideWindow(sublime_plugin.TextCommand):
-    window = None  # type: sublime.Window
+    window: sublime.Window = None
 
     def run_(self, edit_token, args):
         # Sublime instantiates `TextCommand`s for each view once.  Moving
@@ -47,7 +48,7 @@ class WithProvideWindow(sublime_plugin.TextCommand):
 
 
 class WithInputHandlers(sublime_plugin.Command):
-    defaults = {}  # type: Dict[str, ArgProvider]
+    defaults: Dict[str, ArgProvider] = {}
 
     def run_(self, edit_token, args):
         if not self.defaults:
@@ -79,8 +80,7 @@ class WithInputHandlers(sublime_plugin.Command):
             return super().run_(edit_token, args_with_defaults)
 
 
-def ordered_positional_args(fn):
-    # type: (Callable) -> List[str]
+def ordered_positional_args(fn: Callable) -> List[str]:
     return [
         name
         for name, parameter in _signature(fn).parameters.items()
@@ -88,8 +88,7 @@ def ordered_positional_args(fn):
     ]
 
 
-def default_args(fn):
-    # type: (Callable) -> Dict[str, object]
+def default_args(fn: Callable) -> Dict[str, object]:
     return {
         name: parameter.default
         for name, parameter in _signature(fn).parameters.items()
@@ -98,8 +97,7 @@ def default_args(fn):
 
 
 @lru_cache()
-def _signature(fn):
-    # type: (Callable) -> inspect.Signature
+def _signature(fn: Callable) -> inspect.Signature:
     return inspect.signature(fn)
 
 
@@ -108,16 +106,14 @@ class Flag:
         self._event = threading.Event()
 
     @contextmanager
-    def set(self):
-        # type: () -> Iterator[None]
+    def set(self) -> Iterator[None]:
         self._event.set()
         try:
             yield
         finally:
             self._event.clear()
 
-    def __bool__(self):
-        # type: () -> bool
+    def __bool__(self) -> bool:
         return self._event.is_set()
 
 
@@ -131,13 +127,11 @@ def make_on_done_fn(kont, args, name):
     return on_done
 
 
-def run_command(cmd, args):
-    # type: (sublime_plugin.Command, Args) -> None
+def run_command(cmd: sublime_plugin.Command, args: Args) -> None:
     _get_run_command(cmd)(cmd.name(), args)
 
 
-def _get_run_command(cmd):
-    # type: (sublime_plugin.Command) -> Callable[[str, Dict], None]
+def _get_run_command(cmd: sublime_plugin.Command) -> Callable[[str, Dict], None]:
     if isinstance(cmd, sublime_plugin.TextCommand):
         return cmd.view.run_command
     elif isinstance(cmd, sublime_plugin.WindowCommand):
@@ -172,10 +166,8 @@ GsCommand = Union[GsTextCommand, GsWindowCommand]
 KnownKeys = Literal["last_branch_used_to_pull_from", "last_branch_used_to_rebase_from"]
 
 
-def ask_for_branch(memorize_key=None, **kw):
-    # type: (KnownKeys, Any) -> ArgProvider
-    def handler(self, args, done):
-        # type: (GsCommand, Args, Kont) -> None
+def ask_for_branch(memorize_key: KnownKeys = None, **kw: Any) -> ArgProvider:
+    def handler(self: GsCommand, args: Args, done: Kont) -> None:
         def on_done(branch):
             if memorize_key:
                 self.update_store({memorize_key: branch})  # type: ignore[misc]

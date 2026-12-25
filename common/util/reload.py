@@ -1,3 +1,4 @@
+from __future__ import annotations
 import sublime
 import sublime_plugin
 import os
@@ -36,8 +37,7 @@ def path_contains(a, b):
     return a == b or b.startswith(a + os.sep)
 
 
-def get_package_modules(pkg_name):
-    # type: (str) -> Dict[str, ModuleType]
+def get_package_modules(pkg_name: str) -> Dict[str, ModuleType]:
     in_installed_path = functools.partial(
         path_contains,
         os.path.join(

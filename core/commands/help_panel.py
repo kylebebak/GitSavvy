@@ -60,13 +60,11 @@ def hide_panel(window: sublime.Window, name: str = PANEL_NAME) -> None:
     window.run_command("hide_panel", {"panel": "output.{}".format(PANEL_NAME)})
 
 
-def panel_is_visible(window, name=PANEL_NAME):
-    # type: (sublime.Window, str) -> bool
+def panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> bool:
     return window.active_panel() == "output.{}".format(name)
 
 
-def ensure_panel_is_visible(window, name=PANEL_NAME):
-    # type: (sublime.Window, str) -> None
+def ensure_panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> None:
     if not panel_is_visible(window, name):
         window.run_command("show_panel", {"panel": "output.{}".format(name)})
 

@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Parse and process output from `git diff` command.
 """
@@ -25,8 +26,7 @@ class Hunk(NamedTuple):
     saved_length: int
 
 
-def parse_diff(diff_str):
-    # type: (str) -> List[Hunk]
+def parse_diff(diff_str: str) -> List[Hunk]:
     """
     Given the string output from a `git diff` command, parse the string into
     hunks and, more granularly, meta-data and change information for each of
@@ -52,8 +52,7 @@ def parse_diff(diff_str):
     return hunks
 
 
-def _get_changes(hunk_lines, head_start, saved_start):
-    # type: (List[HunkLine], LineNo, LineNo) -> Iterator[Change]
+def _get_changes(hunk_lines: List[HunkLine], head_start: LineNo, saved_start: LineNo) -> Iterator[Change]:
     """
     Transform a list of `+` or `-` lines from a `git diff` output
     into tuples with the original raw line, the type of the change,

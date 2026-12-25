@@ -1,3 +1,4 @@
+from __future__ import annotations
 from itertools import chain
 
 import sublime
@@ -28,8 +29,7 @@ class Hunk(NamedTuple):
 
 
 class gs_stage_hunk(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
         view = self.view
         file_path = view.file_name()
         if not file_path:
@@ -70,8 +70,7 @@ class gs_stage_hunk(TextCommand, GitCommand):
         flash(view, "Staged {} {}.".format(hunk_count, pluralize("hunk", hunk_count)))
 
 
-def hunks_touching_selection(diff, view):
-    # type: (SplittedDiff, sublime.View) -> List[Hunk]
+def hunks_touching_selection(diff: SplittedDiff, view: sublime.View) -> List[Hunk]:
     lines = unique(
         view.rowcol(line.begin())[0] + 1
         for region in view.sel()
@@ -81,13 +80,11 @@ def hunks_touching_selection(diff, view):
     return list(unique(filter_(hunk_containing_line(hunks, line) for line in lines)))
 
 
-def parse_hunk(hunk):
-    # type: (HunkText) -> Hunk
+def parse_hunk(hunk: HunkText) -> Hunk:
     return Hunk(*hunk.header().parse(), content=hunk.content().text)
 
 
-def hunk_containing_line(hunks, line):
-    # type: (List[Hunk], LineNo) -> Optional[Hunk]
+def hunk_containing_line(hunks: List[Hunk], line: LineNo) -> Optional[Hunk]:
     # Assumes `hunks` are sorted
     for hunk in hunks:
         if line < hunk.b_start:
@@ -112,14 +109,12 @@ def hunk_containing_line(hunks, line):
     return None
 
 
-def hunk_with_no_newline_marker(hunk):
-    # type: (Hunk) -> bool
+def hunk_with_no_newline_marker(hunk: Hunk) -> bool:
     # Avoid looking for "No newline..." which depends on the locale setting
     return "\n\\ " in hunk.content
 
 
-def format_patch(header, hunks, reverse=False):
-    # type: (str, List[Hunk], bool) -> str
+def format_patch(header: str, hunks: List[Hunk], reverse: bool = False) -> str:
     rewrite = rewrite_hunks_for_reverse_apply if reverse else rewrite_hunks
     return ''.join(chain(
         [header],
@@ -127,13 +122,11 @@ def format_patch(header, hunks, reverse=False):
     ))
 
 
-def format_hunk(hunk):
-    # type: (Hunk) -> str
+def format_hunk(hunk: Hunk) -> str:
     return "@@ -{},{} +{},{} @@\n{}".format(*hunk)
 
 
-def rewrite_hunks(hunks):
-    # type: (List[Hunk]) -> Iterator[Hunk]
+def rewrite_hunks(hunks: List[Hunk]) -> Iterator[Hunk]:
     # Assumes `hunks` are sorted, and from the same file
     deltas = (hunk.b_length - hunk.a_length for hunk in hunks)
     offsets = accumulate(deltas, initial=0)
@@ -146,8 +139,7 @@ def rewrite_hunks(hunks):
         yield hunk._replace(b_start=new_b)
 
 
-def rewrite_hunks_for_reverse_apply(hunks):
-    # type: (List[Hunk]) -> Iterator[Hunk]
+def rewrite_hunks_for_reverse_apply(hunks: List[Hunk]) -> Iterator[Hunk]:
     # Assumes `hunks` are sorted, and from the same file
     deltas = (hunk.b_length - hunk.a_length for hunk in hunks)
     offsets = accumulate(deltas, initial=0)
@@ -160,18 +152,15 @@ def rewrite_hunks_for_reverse_apply(hunks):
         yield hunk._replace(a_start=new_a)
 
 
-def hunk_of_additions_only(hunk):
-    # type: (Hunk) -> bool
+def hunk_of_additions_only(hunk: Hunk) -> bool:
     # Note that this can only ever be true for zero context diffs
     return hunk.a_length == 0 and hunk.b_length > 0
 
 
-def hunk_of_removals_only(hunk):
-    # type: (Hunk) -> bool
+def hunk_of_removals_only(hunk: Hunk) -> bool:
     # Note that this can only ever be true for zero context diffs
     return hunk.b_length == 0 and hunk.a_length > 0
 
 
-def pluralize(word, count):
-    # type: (str, int) -> str
+def pluralize(word: str, count: int) -> str:
     return word if count == 1 else word + "s"

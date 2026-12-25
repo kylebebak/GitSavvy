@@ -1,3 +1,4 @@
+from __future__ import annotations
 import sublime
 from sublime_plugin import TextCommand
 
@@ -67,26 +68,26 @@ class GsNavigate(TextCommand, GitCommand):
             else:
                 show_region(self.view, wanted_section, context=2)
 
-    def get_available_regions(self):
-        # type: () -> Sequence[sublime.Region]
+    def get_available_regions(self) -> Sequence[sublime.Region]:
         raise NotImplementedError()
 
-    def next_region(self, current_position, regions):
-        # type: (sublime.Point, Sequence[sublime.Region]) -> Optional[sublime.Region]
+    def next_region(self,
+                    current_position: sublime.Point,
+                    regions: Sequence[sublime.Region]) -> Optional[sublime.Region]:
         for region in regions:
             if region.a > current_position:
                 return region
 
         return regions[0] if self._wrap_around_now() else None
 
-    def previous_region(self, current_position, regions):
-        # type: (sublime.Point, Sequence[sublime.Region]) -> Optional[sublime.Region]
+    def previous_region(self,
+                        current_position: sublime.Point,
+                        regions: Sequence[sublime.Region]) -> Optional[sublime.Region]:
         for region in reversed(regions):
             if min(region.a + self.offset, region.b) < current_position:
                 return region
 
         return regions[-1] if self._wrap_around_now() else None
 
-    def _wrap_around_now(self):
-        # type: () -> bool
+    def _wrap_around_now(self) -> bool:
         return self.wrap and (not self.wrap_with_force or self._just_jumped == 0)

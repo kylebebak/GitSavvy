@@ -1,3 +1,4 @@
+from __future__ import annotations
 from webbrowser import open as open_in_browser
 
 import sublime
@@ -61,8 +62,7 @@ class gs_github_open_issue_at_cursor(TextCommand, git_mixins.GithubRemotesMixin,
 
 
 class gs_github_hover_on_issues_controller(EventListener):
-    def on_hover(self, view, point, hover_zone):
-        # type: (sublime.View, int, int) -> None
+    def on_hover(self, view: sublime.View, point: int, hover_zone: int) -> None:
         if (
             hover_zone == sublime.HOVER_TEXT
             and view.match_selector(point, ISSUE_SCOPES)

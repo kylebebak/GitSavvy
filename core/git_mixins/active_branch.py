@@ -1,3 +1,4 @@
+from __future__ import annotations
 from GitSavvy.core.git_command import mixin_base
 from GitSavvy.core.git_mixins.tags import is_semver_tag
 from GitSavvy.core.utils import cache_in_store_as
@@ -42,8 +43,7 @@ class ActiveBranchMixin(mixin_base):
         return stdout or "No commits yet."
 
     @cache_in_store_as("recent_commits")
-    def get_latest_commits(self):
-        # type: () -> List[Commit]
+    def get_latest_commits(self) -> List[Commit]:
         commits = [
             Commit(*line.split("%00"))
             for line in self.git(
@@ -65,8 +65,10 @@ class ActiveBranchMixin(mixin_base):
         return commits
 
 
-def format_and_limit(commits, max_items, current_upstream=None, branches=[]):
-    # type: (List[Commit], int, Optional[str], Iterable[Branch]) -> Iterator[str]
+def format_and_limit(commits: List[Commit],
+                     max_items: int,
+                     current_upstream: Optional[str] = None,
+                     branches: Iterable[Branch] = []) -> Iterator[str]:
     remote_to_local_names = {
         b.upstream.canonical_name: b.canonical_name
         for b in branches

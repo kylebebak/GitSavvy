@@ -1,3 +1,4 @@
+from __future__ import annotations
 from collections import ChainMap
 import bisect
 
@@ -46,8 +47,7 @@ SUBLIME_HAS_NEW_VIEW_PLACEMENT_BUG = int(sublime.version()) < 4144
 NO_DEFAULT = object()
 
 
-def create_scratch_view(window, typ, options={}):
-    # type: (sublime.Window, str, Mapping[str, object]) -> sublime.View
+def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, object] = {}) -> sublime.View:
     """
     Create a new view.  By default "read_only" and "scratch" is set.
 
@@ -82,14 +82,13 @@ def create_scratch_view(window, typ, options={}):
     return view
 
 
-def update_view(view, options):
-    # type: (sublime.View, Mapping[str, object]) -> None
-    special_setters = {
+def update_view(view: sublime.View, options: Mapping[str, object]) -> None:
+    special_setters: Mapping[str, Callable] = {
         "syntax": view.set_syntax_file,
         "title": view.set_name,
         "scratch": view.set_scratch,
         "read_only": view.set_read_only,
-    }  # type: Mapping[str, Callable]
+    }
     settings = view.settings()
     for k, v in options.items():
         if k in special_setters:
@@ -110,11 +109,10 @@ def get_is_view_of_type(view, typ):
 ##########
 
 def refresh_gitsavvy_interfaces(
-    window,
-    refresh_sidebar=False,
-    refresh_status_bar=True,
-):
-    # type: (Optional[sublime.Window], bool, bool) -> None
+    window: Optional[sublime.Window],
+    refresh_sidebar: bool = False,
+    refresh_status_bar: bool = True,
+) -> None:
     """
     Looks for GitSavvy interface views in the current window and refresh them.
 
@@ -144,11 +142,10 @@ def refresh_gitsavvy_interfaces(
 
 
 def refresh_gitsavvy(
-    view,
-    refresh_sidebar=False,
-    refresh_status_bar=True,
-):
-    # type: (Optional[sublime.View], bool, bool) -> None
+    view: Optional[sublime.View],
+    refresh_sidebar: bool = False,
+    refresh_status_bar: bool = True,
+) -> None:
     """
     Called after GitSavvy action was taken that may have effected the
     state of the Git repo.
@@ -170,8 +167,7 @@ def refresh_gitsavvy(
         window.run_command("refresh_folder_list")
 
 
-def handle_closed_view(view):
-    # type: (sublime.View) -> None
+def handle_closed_view(view: sublime.View) -> None:
     if view.settings().get("git_savvy.interface") is not None:
         view.run_command("gs_interface_close")
     if view.settings().get("git_savvy.edit_view"):

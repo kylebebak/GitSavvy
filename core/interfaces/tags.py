@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager
 from functools import partial
 import os
@@ -150,12 +151,10 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             'remote_tags_info': {}
         }
 
-    def title(self):
-        # type: () -> str
+    def title(self) -> str:
         return "TAGS: {}".format(os.path.basename(self.repo_path))
 
-    def refresh_view_state(self):
-        # type: () -> None
+    def refresh_view_state(self) -> None:
         enqueue_on_worker(self.get_local_tags)
         enqueue_on_worker(self.get_latest_commits)
         enqueue_on_worker(self.get_remotes)
@@ -176,14 +175,16 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         })
 
     @ui.inject_state()
-    def maybe_populate_remote_tags(self, remotes, remotes_with_no_tags_set, remote_tags_info):
-        # type: (Dict[str, str], Set[str], RemoteTagsInfo) -> None
+    def maybe_populate_remote_tags(self,
+                                   remotes: Dict[str, str],
+                                   remotes_with_no_tags_set: Set[str],
+                                   remote_tags_info: RemoteTagsInfo) -> None:
         def do_tags_fetch(remote_name):
             try:
-                new_state = {
+                new_state: FetchStateMachine = {
                     "state": "succeeded",
                     "tags": list(self.get_remote_tags(remote_name).all)
-                }  # type: FetchStateMachine
+                }
             except GitSavvyError as e:
                 new_state = {
                     "state": "erred",
@@ -211,8 +212,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             }
 
     @contextmanager
-    def keep_cursor_on_something(self):
-        # type: () -> Iterator[None]
+    def keep_cursor_on_something(self) -> Iterator[None]:
         on_special_symbol = partial(
             self.cursor_is_on_something,
             "meta.git-savvy.tags.tag"
@@ -224,26 +224,25 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             self.view.run_command("gs_tags_navigate_to_next_tag")
 
     @ui.section("branch_status")
-    def render_branch_status(self, long_status):
-        # type: (str) -> ui.RenderFnReturnType
+    def render_branch_status(self, long_status: str) -> ui.RenderFnReturnType:
         return long_status
 
     @ui.section("git_root")
-    def render_git_root(self, git_root):
-        # type: (str) -> ui.RenderFnReturnType
+    def render_git_root(self, git_root: str) -> ui.RenderFnReturnType:
         return git_root
 
     @ui.section("head")
-    def render_head(self, recent_commits):
-        # type: (List[Commit]) -> ui.RenderFnReturnType
+    def render_head(self, recent_commits: List[Commit]) -> ui.RenderFnReturnType:
         if not recent_commits:
             return "No commits yet."
 
         return "{0.hash} {0.message}".format(recent_commits[0])
 
     @ui.section("local_tags")
-    def render_local_tags(self, local_tags, max_items, remote_tags_info):
-        # type: (TagList, int, RemoteTagsInfo) -> ui.RenderFnReturnType
+    def render_local_tags(self,
+                          local_tags: TagList,
+                          max_items: int,
+                          remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
         if not any(local_tags.all):
             return NO_LOCAL_TAGS_MESSAGE
 
@@ -292,8 +291,10 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         )
 
     @ui.section("remote_tags")
-    def render_remote_tags(self, remotes, show_remotes, remote_tags_info):
-        # type: (Dict[str, str], bool, RemoteTagsInfo) -> ui.RenderFnReturnType
+    def render_remote_tags(self,
+                           remotes: Dict[str, str],
+                           show_remotes: bool,
+                           remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
         if not remotes:
             return "\n"
 
@@ -320,15 +321,17 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return output_tmpl, render_fns
 
     @ui.section("help")
-    def render_help(self, show_help):
-        # type: (bool) -> ui.RenderFnReturnType
+    def render_help(self, show_help: bool) -> ui.RenderFnReturnType:
         if not show_help:
             return ""
         return self.template_help
 
     @ui.inject_state()
-    def get_remote_tags_list(self, remote_name, remote_info, local_tags, max_items):
-        # type: (str, FetchStateMachine, TagList, int) -> str
+    def get_remote_tags_list(self,
+                             remote_name: str,
+                             remote_info: FetchStateMachine,
+                             local_tags: TagList,
+                             max_items: int) -> str:
         if remote_info["state"] == "succeeded":
             if remote_info["tags"]:
                 seen = {(tag.sha, tag.tag) for tag in local_tags.all}
@@ -356,8 +359,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             remote_tags_list=msg
         )
 
-    def render_remote_tags_off(self):
-        # type: () -> str
+    def render_remote_tags_off(self) -> str:
         return "\n  ** Press [e] to toggle display of remote branches. **\n"
 
 
@@ -368,28 +370,23 @@ SHA_SELECTOR = "constant.other.git-savvy.tags.sha1"
 class TagsInterfaceCommand(ui.InterfaceCommand):
     interface: TagsInterface
 
-    def selected_local_tags(self):
-        # type: () -> List[str]
+    def selected_local_tags(self) -> List[str]:
         return ui.extract_by_selector(
             self.view, TAGS_SELECTOR, self.region_name_for("local_tags"))
 
-    def selected_local_commits(self):
-        # type: () -> List[str]
+    def selected_local_commits(self) -> List[str]:
         return ui.extract_by_selector(
             self.view, SHA_SELECTOR, self.region_name_for("local_tags"))
 
-    def selected_remote_tags(self, remote_name):
-        # type: (str) -> List[str]
+    def selected_remote_tags(self, remote_name: str) -> List[str]:
         return ui.extract_by_selector(
             self.view, TAGS_SELECTOR, self.remote_section_name_for(remote_name))
 
-    def selected_remote_commits(self, remote_name):
-        # type: (str) -> List[str]
+    def selected_remote_commits(self, remote_name: str) -> List[str]:
         return ui.extract_by_selector(
             self.view, SHA_SELECTOR, self.remote_section_name_for(remote_name))
 
-    def remote_section_name_for(self, remote_name):
-        # type: (str) -> str
+    def remote_section_name_for(self, remote_name: str) -> str:
         return self.region_name_for("remote_tags_list_" + remote_name)
 
 
@@ -437,8 +434,7 @@ class gs_tags_delete(TagsInterfaceCommand):
     """
 
     @on_worker
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
         local_tags = self.delete_local()
         remote_tags = self.delete_remote()
         if local_tags or remote_tags:
@@ -447,8 +443,7 @@ class gs_tags_delete(TagsInterfaceCommand):
                 self.interface.state["remote_tags_info"] = {}
             util.view.refresh_gitsavvy(self.view)
 
-    def delete_local(self):
-        # type: () -> List[str]
+    def delete_local(self) -> List[str]:
         tags_to_delete = self.selected_local_tags()
         for tag in tags_to_delete:
             rv = self.git("tag", "-d", tag)
@@ -459,8 +454,7 @@ class gs_tags_delete(TagsInterfaceCommand):
 
         return tags_to_delete
 
-    def delete_remote(self):
-        # type: () -> List[str]
+    def delete_remote(self) -> List[str]:
         all_deleted_tags = []
         for remote_name in self.interface.state["remotes"]:
             tags_to_delete = self.selected_remote_tags(remote_name)

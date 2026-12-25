@@ -39,8 +39,7 @@ PROPERTY_TEMPLATE = """
 """
 
 
-def generator_for_scheme(color_scheme, name):
-    # type: (str, str) -> AbstractThemeGenerator
+def generator_for_scheme(color_scheme: str, name: str) -> AbstractThemeGenerator:
     if color_scheme.endswith(".tmTheme"):
         return XMLThemeGenerator(color_scheme, name)
     else:
@@ -49,16 +48,14 @@ def generator_for_scheme(color_scheme, name):
 
 class ThemeGenerator():
     @classmethod
-    def for_view(cls, view):
-        # type: (sublime.View) -> ThemeGenerator
+    def for_view(cls, view: sublime.View) -> ThemeGenerator:
         settings = view.settings()
         color_scheme = settings.get("color_scheme")
         if not color_scheme:
             return cls([])
 
         if color_scheme == "auto":
-            def generator_for_key(name):
-                # type: (str) -> AbstractThemeGenerator | None
+            def generator_for_key(name: str) -> AbstractThemeGenerator | None:
                 color_scheme = settings.get(name)
                 return generator_for_scheme(color_scheme, name) if color_scheme else None
 
@@ -69,17 +66,14 @@ class ThemeGenerator():
 
         return cls([generator_for_scheme(color_scheme, "color_scheme")])
 
-    def __init__(self, generators):
-        # type: (Sequence[AbstractThemeGenerator]) -> None
+    def __init__(self, generators: Sequence[AbstractThemeGenerator]) -> None:
         self._generators = generators
 
-    def add_scoped_style(self, name, scope, **kwargs):
-        # type: (str, str, object) -> None
+    def add_scoped_style(self, name: str, scope: str, **kwargs: object) -> None:
         for g in self._generators:
             g.add_scoped_style(name, scope, **kwargs)
 
-    def apply_new_theme(self, name, target_view):
-        # type: (str, sublime.View) -> None
+    def apply_new_theme(self, name: str, target_view: sublime.View) -> None:
         for g in self._generators:
             g.apply_new_theme(name, target_view)
 
@@ -90,10 +84,9 @@ class AbstractThemeGenerator:
     on the data, save it, and apply the transformed theme to a view.
     """
 
-    hidden_theme_extension = None  # type: str
+    hidden_theme_extension: str = None
 
-    def __init__(self, original_color_scheme, setting_name):
-        # type: (str, str) -> None
+    def __init__(self, original_color_scheme: str, setting_name: str) -> None:
         self.setting_name = setting_name
         self._dirty = False
         try:
@@ -114,8 +107,7 @@ class AbstractThemeGenerator:
                     break
             self.color_scheme_string = sublime.load_resource(paths[0])
 
-    def add_scoped_style(self, name, scope, **kwargs):
-        # type: (str, str, object) -> None
+    def add_scoped_style(self, name: str, scope: str, **kwargs: object) -> None:
         """
         Add scope-specific styles to the theme.  A unique name should be provided
         as well as a scope corresponding to regions of text.  Any keyword arguments
@@ -130,15 +122,13 @@ class AbstractThemeGenerator:
     def _add_scoped_style(self, name, scope, **kwargs):
         raise NotImplementedError
 
-    def _write_new_theme(self, path):
-        # type: (str) -> None
+    def _write_new_theme(self, path: str) -> None:
         """
         Write the new theme on disk.
         """
         raise NotImplementedError
 
-    def apply_new_theme(self, name, target_view):
-        # type: (str, sublime.View) -> None
+    def apply_new_theme(self, name: str, target_view: sublime.View) -> None:
         """
         Apply the transformed theme to the specified target view.
         """
@@ -172,8 +162,7 @@ class XMLThemeGenerator(AbstractThemeGenerator):
 
     hidden_theme_extension = "hidden-tmTheme"
 
-    def __init__(self, original_color_scheme, setting_name="color_scheme"):
-        # type: (str, str) -> None
+    def __init__(self, original_color_scheme: str, setting_name: str = "color_scheme") -> None:
         super().__init__(original_color_scheme, setting_name)
         self.plist = ElementTree.XML(self.color_scheme_string)
         styles = self.plist.find("./dict/array")
@@ -185,8 +174,7 @@ class XMLThemeGenerator(AbstractThemeGenerator):
         new_style = STYLE_TEMPLATE.format(name=name, scope=scope, properties=properties)
         self.styles.append(ElementTree.XML(new_style))
 
-    def _write_new_theme(self, path):
-        # type: (str) -> None
+    def _write_new_theme(self, path: str) -> None:
         with util.file.safe_open(path, "wb", buffering=0) as out_f:
             out_f.write(STYLES_HEADER.encode("utf-8"))
             out_f.write(ElementTree.tostring(self.plist, encoding="utf-8"))
@@ -199,8 +187,7 @@ class JSONThemeGenerator(AbstractThemeGenerator):
 
     hidden_theme_extension = "hidden-color-scheme"
 
-    def __init__(self, original_color_scheme, setting_name="color_scheme"):
-        # type: (str, str) -> None
+    def __init__(self, original_color_scheme: str, setting_name: str = "color_scheme") -> None:
         super().__init__(original_color_scheme, setting_name)
         self.dict = OrderedDict(sublime.decode_value(self.color_scheme_string))
 
@@ -210,14 +197,12 @@ class JSONThemeGenerator(AbstractThemeGenerator):
             new_rule[k] = v
         self.dict["rules"].insert(0, new_rule)
 
-    def _write_new_theme(self, path):
-        # type: (str) -> None
+    def _write_new_theme(self, path: str) -> None:
         with util.file.safe_open(path, "wb", buffering=0) as out_f:
             out_f.write(sublime.encode_value(self.dict, pretty=True).encode("utf-8"))
 
 
-def try_apply_theme(view, setting_name, theme_path, tries=0):
-    # type: (sublime.View, str, str, int) -> None
+def try_apply_theme(view: sublime.View, setting_name: str, theme_path: str, tries: int = 0) -> None:
     """ Safely apply new theme as color_scheme. """
     try:
         sublime.load_resource(theme_path)

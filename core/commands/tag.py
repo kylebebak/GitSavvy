@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 from sublime_plugin import TextCommand
 
@@ -41,8 +42,7 @@ GitSavvy: Re-created tag '{0}', in case you want to undo, run:
 VERSION_ZERO = "v0.0.0"
 
 
-def smart_incremented_tag(tag, release_type):
-    # type: (str, ReleaseTypes) -> Optional[str]
+def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> Optional[str]:
     """
     Automatic increment of a given tag depending on the type of release.
     """
@@ -86,8 +86,7 @@ class gs_tag_create(GsTextCommand):
     Through a series of panels, allow the user to add a tag and message.
     """
 
-    def run(self, edit, tag_name="", target_commit=None):
-        # type: (object, str, str) -> None
+    def run(self, edit: object, tag_name: str = "", target_commit: str = None) -> None:
         window = self.view.window()
         if not window:
             return
@@ -95,8 +94,7 @@ class gs_tag_create(GsTextCommand):
         self.target_commit = target_commit
         show_single_line_input_panel(TAG_CREATE_PROMPT, tag_name, self.on_entered_name)
 
-    def on_entered_name(self, tag_name):
-        # type: (str) -> None
+    def on_entered_name(self, tag_name: str) -> None:
         """
         After the user has entered a tag name, validate the tag name and prompt for
         a tag message.
@@ -129,8 +127,7 @@ class gs_tag_create(GsTextCommand):
         else:
             self.on_entered_message()
 
-    def on_entered_message(self, message=None, force=False):
-        # type: (str, bool) -> None
+    def on_entered_message(self, message: str = None, force: bool = False) -> None:
         """
         Create a tag with the specified tag name and message.
         """
@@ -182,8 +179,7 @@ class gs_smart_tag(PanelActionMixin, TextCommand):
         ["smart_tag", "premajor", ("premajor", )],
     ]
 
-    def smart_tag(self, release_type):
-        # type: (ReleaseTypes) -> None
+    def smart_tag(self, release_type: ReleaseTypes) -> None:
         last_tag_name = self.get_last_local_semver_tag() or VERSION_ZERO
         tag_name = smart_incremented_tag(last_tag_name, release_type) or last_tag_name
         self.view.run_command("gs_tag_create", {"tag_name": tag_name})

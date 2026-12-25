@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import partial
 
 import sublime
@@ -28,8 +29,7 @@ CONFIRM_FORCE_PUSH = ("You are about to `git push {}`. Would you  "
 
 
 class PushMixin(GsWindowCommand):
-    def guess_remote_to_push_to(self, available_remotes):
-        # type: (Sequence[str]) -> str
+    def guess_remote_to_push_to(self, available_remotes: Sequence[str]) -> str:
         if len(available_remotes) == 0:
             raise RuntimeError("")
         if len(available_remotes) == 1:
@@ -39,7 +39,7 @@ class PushMixin(GsWindowCommand):
         if last_remote_used in available_remotes:
             return last_remote_used  # type: ignore[return-value]
 
-        defaults = dict(
+        defaults: Dict[str, str] = dict(
             (key[:-12], val)  # strip trailing ".pushdefault" from key
             for key, val in (
                 line.split()
@@ -50,7 +50,7 @@ class PushMixin(GsWindowCommand):
                     throw_on_error=False
                 ).splitlines()
             )
-        )  # type: Dict[str, str]
+        )
         for key in (defaults.get("gitsavvy"), defaults.get("remote"), "fork", "origin"):
             if key in available_remotes:
                 return key  # type: ignore[return-value]
@@ -58,14 +58,13 @@ class PushMixin(GsWindowCommand):
 
     def do_push(
         self,
-        remote,
-        branch,
-        force=False,
-        force_with_lease=False,
-        remote_branch=None,
-        set_upstream=False
-    ):
-        # type: (str, str, bool, bool, str, bool) -> None
+        remote: str,
+        branch: str,
+        force: bool = False,
+        force_with_lease: bool = False,
+        remote_branch: str = None,
+        set_upstream: bool = False
+    ) -> None:
         """
         Perform `git push remote branch`.
         """
@@ -95,8 +94,7 @@ class gs_push(PushMixin):
     Push current branch.
     """
 
-    def run(self, local_branch_name=None, force=False, force_with_lease=False):
-        # type: (str, bool, bool) -> None
+    def run(self, local_branch_name: str = None, force: bool = False, force_with_lease: bool = False) -> None:
         if local_branch_name:
             local_branch = self.get_local_branch_by_name(local_branch_name)
             if not local_branch:
@@ -144,8 +142,7 @@ class gs_push(PushMixin):
             })
 
 
-def take_current_branch_name(cmd, args, done):
-    # type: (GsWindowCommand, Args, Kont) -> None
+def take_current_branch_name(cmd: GsWindowCommand, args: Args, done: Kont) -> None:
     current_branch_name = cmd.get_current_branch_name()
     if current_branch_name:
         done(current_branch_name)
@@ -153,8 +150,7 @@ def take_current_branch_name(cmd, args, done):
         cmd.window.status_message("Can't push a detached HEAD.")
 
 
-def ask_for_remote(cmd, args, done):
-    # type: (PushMixin, Args, Kont) -> None
+def ask_for_remote(cmd: PushMixin, args: Args, done: Kont) -> None:
     available_remotes = list(cmd.get_remotes())
     if len(available_remotes) == 0:
         show_actions_panel(cmd.window, [noop("There are no remotes available.")])
@@ -187,8 +183,7 @@ def ask_for_remote(cmd, args, done):
 
 
 def ask_for_branch_name(caption, initial_text):
-    def handler(cmd, args, done):
-        # type: (GsCommand, Args, Kont) -> None
+    def handler(cmd: GsCommand, args: Args, done: Kont) -> None:
         show_single_line_input_panel(
             caption(args),
             initial_text(args),
@@ -197,8 +192,7 @@ def ask_for_branch_name(caption, initial_text):
     return handler
 
 
-def ask_for_remote_branch(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def ask_for_remote_branch(self: GsCommand, args: Args, done: Kont) -> None:
     show_branch_panel(done, ask_remote_first=True)
 
 
@@ -217,15 +211,14 @@ class gs_push_to_branch_name(PushMixin):
 
     def run(
         self,
-        local_branch_name,
-        remote,
-        branch_name,
-        set_upstream=False,
-        force=False,
-        force_with_lease=False,
-        remember_used_remote=False,
-    ):
-        # type: (str, str, str, bool, bool, bool, bool) -> None
+        local_branch_name: str,
+        remote: str,
+        branch_name: str,
+        set_upstream: bool = False,
+        force: bool = False,
+        force_with_lease: bool = False,
+        remember_used_remote: bool = False,
+    ) -> None:
         if remember_used_remote:
             run_on_new_thread(self.git, "config", "--local", "gitsavvy.pushdefault", remote)
             self.update_store({"last_remote_used_for_push": remote})
@@ -250,8 +243,7 @@ class gs_push_to_branch(PushMixin):
         "remote_branch": ask_for_remote_branch
     }
 
-    def run(self, local_branch_name, remote_branch):
-        # type: (str, str) -> None
+    def run(self, local_branch_name: str, remote_branch: str) -> None:
         remote, branch_name = remote_branch.split("/", 1)
         enqueue_on_worker(
             self.do_push,

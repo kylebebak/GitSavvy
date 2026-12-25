@@ -74,11 +74,11 @@ class gs_log_graph_action(WindowCommand, GitCommand):
     def _get_file_path(self, view: sublime.View) -> Optional[str]:
         settings = view.settings()
         apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        paths = (
+        paths: List[str] = (
             settings.get("git_savvy.log_graph_view.paths", [])
             if apply_filters
             else []
-        )  # type: List[str]
+        )
         if len(paths) == 1:
             return os.path.normcase(os.path.join(self.repo_path, paths[0]))
 

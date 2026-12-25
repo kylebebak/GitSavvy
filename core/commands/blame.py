@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 from collections import namedtuple, defaultdict
 from itertools import groupby
@@ -184,7 +185,7 @@ class gs_blame_refresh(BlameMixin):
 
         settings = self.view.settings()
         file_path = settings.get("git_savvy.file_path")
-        commit_hash = settings.get("git_savvy.commit_hash", None)  # type: Optional[str]
+        commit_hash: Optional[str] = settings.get("git_savvy.commit_hash", None)
 
         self.view.set_name(
             BLAME_TITLE.format(
@@ -281,7 +282,7 @@ class gs_blame_refresh(BlameMixin):
         lines_iter = iter(blame_porcelain)
 
         blamed_lines = []
-        commits = defaultdict(lambda: defaultdict(str))  # type: DefaultDict[str, DefaultDict[str, str]]
+        commits: DefaultDict[str, DefaultDict[str, str]] = defaultdict(lambda: defaultdict(str))
 
         for line in lines_iter:
             match = re.match(r"([0-9a-f]{40}) (\d+) (\d+)( \d+)?", line)
@@ -314,8 +315,7 @@ class gs_blame_refresh(BlameMixin):
 
         return blamed_lines, commits
 
-    def group_consecutive_lines(self, blamed_lines):
-        # type: (List[BlamedLine]) -> Iterator[List[BlamedLine]]
+    def group_consecutive_lines(self, blamed_lines: List[BlamedLine]) -> Iterator[List[BlamedLine]]:
         for _, lines in groupby(blamed_lines, lambda line: line.commit_hash):
             yield list(lines)
 
@@ -377,7 +377,7 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
     the index. Goto Default.sublime-keymap under section BLAME VIEW to see
     more details on it which.
     """
-    default_actions = [
+    default_actions: List[List] = [
         ["show_commit", "Show Commit"],
         ["blame_neighbor", "Blame a commit before this line's commit", (),
             {'position': "older", 'selected': True}],
@@ -386,7 +386,7 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
         ["pick_new_commit", "Pick another commit to blame"],
         ["show_file_at_commit", "Show file at current commit"],
         ["show_file_at_commit", "Show file at selected commit", (), {"from_line": True}],
-    ]  # type: List[List]
+    ]
 
     def update_actions(self):
         # a deepcopy
@@ -475,8 +475,7 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
 
 
 class gs_blame_open_graph_context(BlameMixin):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         commit_hash = self.find_selected_commit_hash()
         self.window.run_command("gs_graph", {
             "all": True,

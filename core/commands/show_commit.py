@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager
 import os
 import re
@@ -52,8 +53,7 @@ SUBLIME_SUPPORTS_REGION_ANNOTATIONS = int(sublime.version()) >= 4050
 SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 
 
-def compute_identifier_for_view(view):
-    # type: (sublime.View) -> Optional[Tuple]
+def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
     settings = view.settings()
     return (
         settings.get('git_savvy.repo_path'),
@@ -97,7 +97,7 @@ class gs_show_commit(WindowCommand, GitCommand):
             view.run_command("gs_handle_vintageous")
 
 
-url_cache = Cache()  # type: Dict[str, str]
+url_cache: Dict[str, str] = Cache()
 
 
 class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
@@ -132,8 +132,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         title = SHOW_COMMIT_TITLE.format(message)
         self.view.set_name(title)
 
-    def annotate_with_github_link(self, commit):
-        # type: (str) -> None
+    def annotate_with_github_link(self, commit: str) -> None:
         try:
             remote_url = self.get_integrated_remote_url()
         except ValueError:
@@ -157,8 +156,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
             url_cache.pop(commit, None)
             ensure_on_ui(sink, None)
 
-    def update_annotation_link(self, url):
-        # type: (Optional[str]) -> None
+    def update_annotation_link(self, url: Optional[str]) -> None:
         key = "link_to_github"
         regions = [sublime.Region(0)]
         annotations = [
@@ -243,8 +241,7 @@ class gs_show_commit_initiate_fixup_commit(TextCommand):
             flash(view, "Could not extract commit message subject")
 
 
-def extract_commit_hash(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def extract_commit_hash(self: GsCommand, args: Args, done: Kont) -> None:
     view = log_graph_rebase_actions.get_view_for_command(self)
     if not view:
         return
@@ -313,8 +310,7 @@ class gs_show_commit_toggle_setting(TextCommand):
 
 
 class gs_show_commit_open_previous_commit(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         view = self.view
         window = view.window()
         if window:
@@ -341,8 +337,7 @@ class gs_show_commit_open_previous_commit(TextCommand, GitCommand):
 
 
 class gs_show_commit_open_next_commit(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         view = self.view
         window = view.window()
         if window:
@@ -379,8 +374,7 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
     and open the file at that hunk in a separate view.
     """
 
-    def load_file_at_line(self, commit_hash, filename, line, col):
-        # type: (Optional[str], str, LineNo, ColNo) -> None
+    def load_file_at_line(self, commit_hash: Optional[str], filename: str, line: LineNo, col: ColNo) -> None:
         """
         Show file at target commit if `git_savvy.diff_view.target_commit` is non-empty.
         Otherwise, open the file directly.
@@ -401,8 +395,7 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
 
 
 class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):
-    def load_file_at_line(self, commit_hash, filename, line, col):
-        # type: (Optional[str], str, LineNo, ColNo) -> None
+    def load_file_at_line(self, commit_hash: Optional[str], filename: str, line: LineNo, col: ColNo) -> None:
         if not commit_hash:
             flash(self.view, "Could not parse commit for its commit hash")
             return
@@ -452,8 +445,7 @@ def force_remember_commit_info_panel_focus_state(window):
 
 
 class gs_show_commit_open_graph_context(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         window = self.view.window()
         if not window:
             return
@@ -473,8 +465,7 @@ class gs_show_commit_open_graph_context(TextCommand, GitCommand):
 
 
 class GsShowCommitCopyCommitMessageHelper(EventListener):
-    def on_text_command(self, view, command_name, args):
-        # type: (sublime.View, str, Dict) -> Union[None, str]
+    def on_text_command(self, view: sublime.View, command_name: str, args: Dict) -> Union[None, str]:
         if command_name != "copy":
             return None
 
@@ -508,7 +499,6 @@ class GsShowCommitCopyCommitMessageHelper(EventListener):
         return "noop"
 
 
-def set_clipboard_and_flash(view, text, regions):
-    # type: (sublime.View, str, Sequence[sublime.Region]) -> None
+def set_clipboard_and_flash(view: sublime.View, text: str, regions: Sequence[sublime.Region]) -> None:
     sublime.set_clipboard(text)
     flash_regions(view, regions)

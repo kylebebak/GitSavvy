@@ -1,3 +1,4 @@
+from __future__ import annotations
 from collections import deque
 
 import sublime
@@ -49,14 +50,12 @@ class Char:
 
 
     """
-    def __init__(self, view, pt):
-        # type: (View, Point) -> None
-        self.view = view  # type: Final[View]
-        self.pt = pt  # type: Final[Point]
-        self._hash_val = hash((view.id(), view.change_count(), pt))  # type: Final[int]
+    def __init__(self, view: View, pt: Point) -> None:
+        self.view: Final[View] = view
+        self.pt: Final[Point] = pt
+        self._hash_val: Final[int] = hash((view.id(), view.change_count(), pt))
 
-    def go(self, rel_rowcol):
-        # type: (RowCol) -> Char
+    def go(self, rel_rowcol: RowCol) -> Char:
         row, col = self.view.rowcol(self.pt)
         drow, dcol = rel_rowcol
         next_row, next_col = row + drow, col + dcol
@@ -66,27 +65,22 @@ class Char:
 
         return Char(self.view, next_pt)
 
-    def region(self):
-        # type: () -> Region
+    def region(self) -> Region:
         return sublime.Region(self.pt, self.pt + 1)
 
-    def char(self):
-        # type: () -> str
+    def char(self) -> str:
         return self.view.substr(self.region())
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         return self.char()
 
     def __repr__(self):
         return "Char({})".format(self.pt)
 
-    def __hash__(self):
-        # type: () -> int
+    def __hash__(self) -> int:
         return self._hash_val
 
-    def __eq__(self, rhs):
-        # type: (object) -> bool
+    def __eq__(self, rhs: object) -> bool:
         if isinstance(rhs, self.__class__):
             return hash(self) == hash(rhs)
         if isinstance(rhs, str):
@@ -94,58 +88,48 @@ class Char:
         return NotImplemented
 
     @property
-    def n(self):
-        # type: () -> Char
+    def n(self) -> Char:
         return self.go((-1, 0))
 
     @property
-    def e(self):
-        # type: () -> Char
+    def e(self) -> Char:
         return self.go((0, 1))
 
     @property
-    def se(self):
-        # type: () -> Char
+    def se(self) -> Char:
         return self.go((1, 1))
 
     @property
-    def s(self):
-        # type: () -> Char
+    def s(self) -> Char:
         return self.go((1, 0))
 
     @property
-    def sw(self):
-        # type: () -> Char
+    def sw(self) -> Char:
         return self.go((1, -1))
 
     @property
-    def w(self):
-        # type: () -> Char
+    def w(self) -> Char:
         return self.go((0, -1))
 
 
 class NullChar_(Char):
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         ...
 
-    def __hash__(self):
-        # type: () -> int
+    def __hash__(self) -> int:
         return hash(None)
 
-    def char(self):
-        # type: () -> str
+    def char(self) -> str:
         return ' '
 
-    def go(self, rowcol):
-        # type: (RowCol) -> NullChar_
+    def go(self, rowcol: RowCol) -> NullChar_:
         return self
 
 
 NullChar = NullChar_()
-down_handlers = {}  # type: Dict[str, NextFn]
-up_handlers = {}  # type: Dict[str, NextFn]
-PATH_CACHE = Cache()  # type: MutableMapping[Tuple[Char, Direction], List[Char]]
+down_handlers: Dict[str, NextFn] = {}
+up_handlers: Dict[str, NextFn] = {}
+PATH_CACHE: MutableMapping[Tuple[Char, Direction], List[Char]] = Cache()
 
 
 # Notes:
@@ -160,10 +144,8 @@ PATH_CACHE = Cache()  # type: MutableMapping[Tuple[Char, Direction], List[Char]]
 # code is straight forward, and you basically have to look at some
 # graphs (turn block cursor on in Sublime!) and peek around.
 
-def follow(chars, direction):
-    # type: (str, Direction) -> Callable[[NextFn], NextFn]
-    def decorator(fn):
-        # type: (NextFn) -> NextFn
+def follow(chars: str, direction: Direction) -> Callable[[NextFn], NextFn]:
+    def decorator(fn: NextFn) -> NextFn:
         for ch in chars:
             registry = down_handlers if direction == "down" else up_handlers
             if ch in registry:
@@ -174,18 +156,15 @@ def follow(chars, direction):
     return decorator
 
 
-def follow_path_down(dot):
-    # type: (Char) -> Iterator[Char]
+def follow_path_down(dot: Char) -> Iterator[Char]:
     return follow_path(dot, "down")
 
 
-def follow_path_up(dot):
-    # type: (Char) -> Iterator[Char]
+def follow_path_up(dot: Char) -> Iterator[Char]:
     return follow_path(dot, "up")
 
 
-def follow_path_if_cached(dot, direction):
-    # type: (Char, Direction) -> List[Char]
+def follow_path_if_cached(dot: Char, direction: Direction) -> List[Char]:
     cache_key = (dot, direction)
     try:
         return PATH_CACHE[cache_key]
@@ -193,8 +172,7 @@ def follow_path_if_cached(dot, direction):
         raise ValueError from None
 
 
-def follow_path(dot, direction):
-    # type: (Char, Direction) -> Iterator[Char]
+def follow_path(dot: Char, direction: Direction) -> Iterator[Char]:
     cache_key = (dot, direction)
     try:
         yield from PATH_CACHE[cache_key]
@@ -206,8 +184,7 @@ def follow_path(dot, direction):
         PATH_CACHE[cache_key] = values
 
 
-def __follow_path(dot, direction):
-    # type: (Char, Direction) -> Iterator[Char]
+def __follow_path(dot: Char, direction: Direction) -> Iterator[Char]:
     stack = deque(follow_char(dot, direction))
     while stack:
         c = stack.popleft()
@@ -216,22 +193,19 @@ def __follow_path(dot, direction):
             stack.extendleft(reversed(list(follow_char(c, direction))))
 
 
-def follow_char(char, direction):
-    # type: (Char, Direction) -> Iterator[Char]
+def follow_char(char: Char, direction: Direction) -> Iterator[Char]:
     registry = down_handlers if direction == "down" else up_handlers
     fn = registry.get(char.char(), follow_none)
     yield from fn(char)
 
 
-def contains(next_char, test):
-    # type: (Char, str) -> Iterator[Char]
+def contains(next_char: Char, test: str) -> Iterator[Char]:
     if str(next_char) in test:
         yield next_char
 
 
 @follow(COMMIT_NODE_CHARS, "down")
-def after_dot(char):
-    # type: (Char) -> Iterator[Char]
+def after_dot(char: Char) -> Iterator[Char]:
     yield from contains(char.sw, '/')
     yield from contains(char.s, '|' + COMMIT_NODE_CHARS)
     yield from contains(char.se, '\\')
@@ -239,8 +213,7 @@ def after_dot(char):
 
 
 @follow(COMMIT_NODE_CHARS, "up")
-def before_dot(char):
-    # type: (Char) -> Iterator[Char]
+def before_dot(char: Char) -> Iterator[Char]:
     yield from contains(char.w, '-')
     yield from contains(char.n, '|' + COMMIT_NODE_CHARS)
     yield from contains(char.n.e, '/')
@@ -248,8 +221,7 @@ def before_dot(char):
 
 
 @follow('|', "down")
-def after_vertical_bar(char):
-    # type: (Char) -> Iterator[Char]
+def after_vertical_bar(char: Char) -> Iterator[Char]:
     yield from contains(char.s, '|/' + COMMIT_NODE_CHARS)
 
     # Check crossing line before following '/'
@@ -265,8 +237,7 @@ def after_vertical_bar(char):
 
 
 @follow('|', "up")
-def before_vertical_bar(char):
-    # type: (Char) -> Iterator[Char]
+def before_vertical_bar(char: Char) -> Iterator[Char]:
     yield from contains(char.n, '|' + COMMIT_NODE_CHARS)
     if char.w != '/' and char.n.w != '_':
         yield from contains(char.n.e, '/')
@@ -274,15 +245,13 @@ def before_vertical_bar(char):
 
 
 @follow('\\', "down")
-def after_backslash(char):
-    # type: (Char) -> Iterator[Char]
+def after_backslash(char: Char) -> Iterator[Char]:
     yield from contains(char.s, '/')
     yield from contains(char.se, '\\|' + COMMIT_NODE_CHARS)
 
 
 @follow('\\', "up")
-def before_backslash(char):
-    # type: (Char) -> Iterator[Char]
+def before_backslash(char: Char) -> Iterator[Char]:
     # Don't forget multi merge octopoi
     # *---.
     # | \  \
@@ -290,8 +259,7 @@ def before_backslash(char):
 
 
 @follow('/', "down")
-def after_forwardslash(char):
-    # type: (Char) -> Iterator[Char]
+def after_forwardslash(char: Char) -> Iterator[Char]:
     yield from contains(char.w, '_')
 
     # Crossing lines
@@ -311,8 +279,7 @@ def after_forwardslash(char):
 
 
 @follow('/', "up")
-def before_forwardslash(char):
-    # type: (Char) -> Iterator[Char]
+def before_forwardslash(char: Char) -> Iterator[Char]:
     yield from contains(char.n.e.e, '_')
     yield from contains(char.n.e.e, '/')
     if char.n.e.e != '_' and char.n.e.e != '/':
@@ -321,8 +288,7 @@ def before_forwardslash(char):
 
 
 @follow('_', "down")
-def after_underscore(char):
-    # type: (Char) -> Iterator[Char]
+def after_underscore(char: Char) -> Iterator[Char]:
     yield from contains(char.w, '_')
     if char.w == '|':
         # Crossing lines
@@ -344,15 +310,13 @@ def after_underscore(char):
 
 
 @follow('_', "up")
-def before_underscore(char):
-    # type: (Char) -> Iterator[Char]
+def before_underscore(char: Char) -> Iterator[Char]:
     yield from contains(char.e.e, '_')
     yield from contains(char.e.e, '/')
 
 
 @follow('-', "down")
-def after_horizontal_bar(char):
-    # type: (Char) -> Iterator[Char]
+def after_horizontal_bar(char: Char) -> Iterator[Char]:
     # Multi merge octopoi
     # *---.
     # | \  \
@@ -366,19 +330,16 @@ def before_horizontal_bar(char):
 
 
 @follow('.', "down")
-def after_point(char):
-    # type: (Char) -> Iterator[Char]
+def after_point(char: Char) -> Iterator[Char]:
     yield from contains(char.se, '\\')
 
 
 @follow('.', "up")
-def before_point(char):
-    # type: (Char) -> Iterator[Char]
+def before_point(char: Char) -> Iterator[Char]:
     yield from contains(char.w, '-')
 
 
 @follow(' ', "down")
 @follow(' ', "up")
-def follow_none(char):
-    # type: (Char) -> Iterator[Char]
+def follow_none(char: Char) -> Iterator[Char]:
     return iter([])

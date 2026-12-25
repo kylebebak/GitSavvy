@@ -1,3 +1,4 @@
+from __future__ import annotations
 from itertools import groupby, takewhile
 import os
 from contextlib import contextmanager
@@ -72,18 +73,16 @@ DIFF_HEADER = """diff --git a/{path} b/{path}
 +++ b/{path}
 """
 
-diff_view_hunks = {}  # type: Dict[sublime.ViewId, List[HunkReference]]
+diff_view_hunks: Dict[sublime.ViewId, List[HunkReference]] = {}
 active_on_activated = True
 
 
-def translate_row_to_inline_diff(diff_view, row):
-    # type: (sublime.View, Row) -> Row
+def translate_row_to_inline_diff(diff_view: sublime.View, row: Row) -> Row:
     hunks = diff_view_hunks[diff_view.id()]
     return row + count_deleted_lines_before_line(hunks, row + 1)
 
 
-def count_deleted_lines_before_line(hunks, line):
-    # type: (Iterable[HunkReference], LineNo) -> int
+def count_deleted_lines_before_line(hunks: Iterable[HunkReference], line: LineNo) -> int:
     return sum(
         hunk.head_length
         for hunk in takewhile(
@@ -104,8 +103,7 @@ def hunk_of_removals_only(hunk):
     return hunk.saved_length == 0 and hunk.head_length > 0
 
 
-def rows_of_staged_lines(staged, unstaged):
-    # type: (List[InlineDiff_Hunk], List[InlineDiff_Hunk]) -> List[Row]
+def rows_of_staged_lines(staged: List[InlineDiff_Hunk], unstaged: List[InlineDiff_Hunk]) -> List[Row]:
     """
     Return the rows of staged additions in a view showing the unstaged diff.
 
@@ -126,8 +124,7 @@ def rows_of_staged_lines(staged, unstaged):
     return rows
 
 
-def compute_identifier_for_view(view):
-    # type: (sublime.View) -> Optional[Tuple]
+def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
     settings = view.settings()
     return (
         settings.get("git_savvy.repo_path"),
@@ -137,13 +134,11 @@ def compute_identifier_for_view(view):
     ) if settings.get("git_savvy.inline_diff_view") else None
 
 
-def is_inline_diff_view(view):
-    # type: (sublime.View) -> bool
+def is_inline_diff_view(view: sublime.View) -> bool:
     return view.settings().get('git_savvy.inline_diff_view')
 
 
-def is_interactive_diff(view):
-    # type: (sublime.View) -> bool
+def is_interactive_diff(view: sublime.View) -> bool:
     settings = view.settings()
     return (
         not settings.get("git_savvy.inline_diff_view.base_commit")
@@ -159,8 +154,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
     hunks or individual lines, and to navigate between hunks.
     """
 
-    def run(self, cached=None, match_current_position="<SENTINEL>"):
-        # type: (Optional[bool], object) -> None
+    def run(self, cached: Optional[bool] = None, match_current_position: object = "<SENTINEL>") -> None:
         if match_current_position != "<SENTINEL>":
             print(
                 'GitSavvy: Argument "match_current_position" to "gs_inline_diff" is deprecated '
@@ -213,8 +207,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
                 "match_position": cur_pos
             })
 
-    def open_from_diff_view(self, view):
-        # type: (sublime.View) -> None
+    def open_from_diff_view(self, view: sublime.View) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         cached = settings.get("git_savvy.diff_view.in_cached_mode")
@@ -271,8 +264,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
             "target_commit": self.resolve_commitish(target_commit) if target_commit else None
         })
 
-    def open_from_show_file_at_commit_view(self, view):
-        # type: (sublime.View) -> None
+    def open_from_show_file_at_commit_view(self, view: sublime.View) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         file_path = settings.get("git_savvy.file_path")
@@ -289,8 +281,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
             "target_commit": target_commit
         })
 
-    def open_from_commit_info(self, view):
-        # type: (sublime.View) -> None
+    def open_from_commit_info(self, view: sublime.View) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         cursor = view.sel()[0].b
@@ -341,15 +332,14 @@ def disabled_on_activated():
 class gs_inline_diff_open(WindowCommand, GitCommand):
     def run(
         self,
-        repo_path,
-        file_path,
-        syntax,
-        cached=False,
-        match_position=None,
-        base_commit=None,
-        target_commit=None
-    ):
-        # type: (str, str, str, bool, Position, str, str) -> None
+        repo_path: str,
+        file_path: str,
+        syntax: str,
+        cached: bool = False,
+        match_position: Position = None,
+        base_commit: str = None,
+        target_commit: str = None
+    ) -> None:
         active_view = self.window.active_view()
         this_id = (repo_path, file_path, base_commit, target_commit)
         for view in self.window.views():
@@ -406,15 +396,17 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
     are not supported in `cached` mode.
     """
 
-    def run(self, edit, sync=True, match_position=None, raw_diff=None):
-        # type: (sublime.Edit, bool, Optional[Position], Optional[str]) -> None
+    def run(self,
+            edit: sublime.Edit,
+            sync: bool = True,
+            match_position: Optional[Position] = None,
+            raw_diff: Optional[str] = None) -> None:
         if sync:
             self._run(sync, match_position, raw_diff)
         else:
             sublime.set_timeout_async(lambda: self._run(sync, match_position, raw_diff))
 
-    def _run(self, runs_on_ui_thread, match_position, raw_diff):
-        # type: (bool, Optional[Position], Optional[str]) -> None
+    def _run(self, runs_on_ui_thread: bool, match_position: Optional[Position], raw_diff: Optional[str]) -> None:
         settings = self.view.settings()
         file_path = settings.get("git_savvy.file_path")
         in_cached_mode = settings.get("git_savvy.inline_diff_view.in_cached_mode")
@@ -461,7 +453,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             self.view.close()
             return
 
-        staged_rows = []  # type: List[Row]
+        staged_rows: List[Row] = []
         if is_interactive_diff(self.view):
             other_diff = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
             staged, unstaged = (diff, other_diff) if in_cached_mode else (other_diff, diff)
@@ -504,8 +496,10 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             enqueue_on_ui(
                 self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
 
-    def get_other_side_of_index(self, file_path, in_cached_mode, ignore_eol_ws):
-        # type: (str, bool, bool) -> List[InlineDiff_Hunk]
+    def get_other_side_of_index(self,
+                                file_path: str,
+                                in_cached_mode: bool,
+                                ignore_eol_ws: bool) -> List[InlineDiff_Hunk]:
         """Return the unstaged hunks in cached mode, otherwise the staged ones."""
         try:
             return util.parse_diff(self.git(
@@ -547,8 +541,9 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN
             )
 
-    def get_inline_diff_contents(self, original_contents, diff):
-        # type: (str, List[InlineDiff_Hunk]) -> Tuple[str, List[HunkReference]]
+    def get_inline_diff_contents(self,
+                                 original_contents: str,
+                                 diff: List[InlineDiff_Hunk]) -> Tuple[str, List[HunkReference]]:
         """
         Given a file's original contents and an array of hunks that could be
         applied to it, return a string with the diff lines inserted inline.
@@ -561,7 +556,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         action in the view.
         """
         lines = original_contents.splitlines(keepends=True)
-        hunks = []  # type: List[HunkReference]
+        hunks: List[HunkReference] = []
         adjustment = 0
 
         for hunk in diff:
@@ -593,17 +588,16 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         diff_view_hunks[self.view.id()] = hunks
         return "".join(lines), hunks
 
-    def highlight_regions(self, replaced_lines):
-        # type: (List[HunkReference]) -> None
+    def highlight_regions(self, replaced_lines: List[HunkReference]) -> None:
         """
         Given an array of tuples, where each tuple contains the start and end
         of an inlined diff hunk as well as an array of line-types (add/remove)
         for the lines in that hunk, highlight the added regions in green and
         the removed regions in red.
         """
-        add_regions = []  # type: List[sublime.Region]
+        add_regions: List[sublime.Region] = []
         add_bold_regions = []
-        remove_regions = []  # type: List[sublime.Region]
+        remove_regions: List[sublime.Region] = []
         remove_bold_regions = []
 
         for section_start, section_end, hunk, line_types, raw_lines in replaced_lines:
@@ -655,15 +649,14 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             "removed": (remove_regions, remove_bold_regions)
         })
 
-    def draw_regions(self, regions_by_type):
-        # type: (Dict[str, Tuple[List[sublime.Region], List[sublime.Region]]]) -> None
+    def draw_regions(self, regions_by_type: Dict[str, Tuple[List[sublime.Region], List[sublime.Region]]]) -> None:
         view = self.view
         settings = view.settings()
         style = view.style()
         text_color = style["foreground"][:7]
         colors = {**DEFAULT_COLORS, **(self.savvy_settings.get("colors", {}).get("inline_diff") or {})}
 
-        to_draw = []  # type: List[Tuple[str, List[sublime.Region], ColorPair]]
+        to_draw: List[Tuple[str, List[sublime.Region], ColorPair]] = []
         for type_, (lines, chars) in regions_by_type.items():
             for name, regions_, opacity in (
                 ("lines", lines, LINE_OPACITY),
@@ -675,7 +668,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 ))
 
         # Draw the syntax colors last, i.e. on top.
-        syntax_regions = []  # type: List[Tuple[str, List[sublime.Region], ColorPair]]
+        syntax_regions: List[Tuple[str, List[sublime.Region], ColorPair]] = []
         for key, regions_, (_, background) in to_draw:
             if key.endswith("-lines"):
                 regions_ = subtract_regions(regions_, regions_by_type[key.split("-")[2]][1])
@@ -709,8 +702,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             )
 
 
-def subtract_regions(regions, holes):
-    # type: (Iterable[sublime.Region], List[sublime.Region]) -> List[sublime.Region]
+def subtract_regions(regions: Iterable[sublime.Region], holes: List[sublime.Region]) -> List[sublime.Region]:
     """Return `regions` without the parts covered by `holes`, both sorted."""
     rv = []
     for region in regions:
@@ -737,8 +729,7 @@ def reapply_possible_fold(view):
         view.run_command("gs_inline_diff_toggle_side", {"side": current_fold_mode})
 
 
-def fold_mode(view):
-    # type: (sublime.View) -> Literal["a", "b", "ab"]
+def fold_mode(view: sublime.View) -> Literal["a", "b", "ab"]:
     currently_folded = view.folded_regions()
     if not currently_folded:
         return "ab"
@@ -749,15 +740,13 @@ def fold_mode(view):
     return "ab"
 
 
-def regions(view, side):
-    # type: (sublime.View, Literal["a", "b"]) -> List[sublime.Region]
+def regions(view: sublime.View, side: Literal["a", "b"]) -> List[sublime.Region]:
     selector = "git-savvy-removed-lines" if side == "a" else "git-savvy-added-lines"
     return [sublime.Region(r.a, r.b - 1) for r in view.get_regions(selector)]
 
 
 class gs_inline_diff_toggle_side(TextCommand, GitCommand):
-    def run(self, edit, side):
-        # type: (sublime.Edit, Literal["a", "b"]) -> None
+    def run(self, edit: sublime.Edit, side: Literal["a", "b"]) -> None:
         view = self.view
         currently_folded = view.folded_regions()
 
@@ -856,8 +845,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
     def run(self, edit, **kwargs):
         enqueue_on_worker(self.run_async, **kwargs)
 
-    def run_async(self, reset=False):
-        # type: (bool) -> None
+    def run_async(self, reset: bool = False) -> None:
         in_cached_mode = self.view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
         if in_cached_mode and reset:
             flash(self.view, "Can't discard staged changes.  Unstage first.")
@@ -934,8 +922,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         history.append((args, full_diff, encoding))
         self.view.settings().set("git_savvy.inline_diff.history", history)
 
-    def get_diff_from_line(self, row, reset):
-        # type: (Row, bool) -> Optional[str]
+    def get_diff_from_line(self, row: Row, reset: bool) -> Optional[str]:
         raise NotImplementedError
 
 
@@ -948,8 +935,7 @@ class gs_inline_diff_stage_or_reset_line(gs_inline_diff_stage_or_reset_base):
     in HEAD).
     """
 
-    def get_diff_from_line(self, row, reset):
-        # type: (Row, bool) -> Optional[str]
+    def get_diff_from_line(self, row: Row, reset: bool) -> Optional[str]:
         hunks = diff_view_hunks[self.view.id()]
         add_length_earlier_in_diff = 0
         cur_hunk_begin_on_minus = 0
@@ -1042,8 +1028,7 @@ class gs_inline_diff_stage_or_reset_hunk(gs_inline_diff_stage_or_reset_base):
     apply the patch in reverse (reverting that hunk to the version in HEAD).
     """
 
-    def get_diff_from_line(self, row, reset):
-        # type: (Row, bool) -> Optional[str]
+    def get_diff_from_line(self, row: Row, reset: bool) -> Optional[str]:
         hunks = diff_view_hunks[self.view.id()]
         add_length_earlier_in_diff = 0
 
@@ -1079,8 +1064,7 @@ class gs_inline_diff_stage_or_reset_hunk(gs_inline_diff_stage_or_reset_base):
 
 
 class gs_inline_diff_previous_commit(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         view = self.view
         settings = view.settings()
         file_path = settings.get("git_savvy.file_path")
@@ -1187,8 +1171,7 @@ class gs_inline_diff_open_file(TextCommand, GitCommand):
             line_no = self.find_matching_lineno(target_commit, None, line_no, file_path)
         self.open_file(window, file_path, line_no, col_no)
 
-    def open_file(self, window, file_path, line_no, col_no):
-        # type: (sublime.Window, str, LineNo, ColNo) -> None
+    def open_file(self, window: sublime.Window, file_path: str, line_no: LineNo, col_no: ColNo) -> None:
         window.open_file(
             "{file}:{line_no}:{col_no}".format(
                 file=file_path,
@@ -1242,8 +1225,9 @@ class gs_inline_diff_open_graph_context(TextCommand, GitCommand):
         })
 
 
-def translate_pos_from_diff_view_to_file(view, line_no, col_no=1):
-    # type: (sublime.View, LineNo, ColNo) -> Tuple[LineNo, ColNo]
+def translate_pos_from_diff_view_to_file(view: sublime.View,
+                                         line_no: LineNo,
+                                         col_no: ColNo = 1) -> Tuple[LineNo, ColNo]:
     hunks = diff_view_hunks[view.id()]
     hunk_ref = closest_hunk_ref_before_line(hunks, line_no)
 
@@ -1266,8 +1250,7 @@ def translate_pos_from_diff_view_to_file(view, line_no, col_no=1):
         return hunk_end_in_saved + lines_after_hunk_end, col_no
 
 
-def closest_hunk_ref_before_line(hunks, line):
-    # type: (List[HunkReference], LineNo) -> Optional[HunkReference]
+def closest_hunk_ref_before_line(hunks: List[HunkReference], line: LineNo) -> Optional[HunkReference]:
     for hunk_ref in reversed(hunks):
         if hunk_ref.section_start < line:
             return hunk_ref

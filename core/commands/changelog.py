@@ -1,3 +1,4 @@
+from __future__ import annotations
 from collections import OrderedDict
 
 from ..ui_mixins.input_panel import show_single_line_input_panel
@@ -84,9 +85,8 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
         view.set_scratch(True)
         replace_view_content(view, changelog)
 
-    def get_message_groups(self, messages):
-        # type: (List[str]) -> OrderedDict[str, Iterable[str]]
-        grouped_msgs = OrderedDict()  # type: OrderedDict[str, List[str]]
+    def get_message_groups(self, messages: List[str]) -> OrderedDict[str, Iterable[str]]:
+        grouped_msgs: OrderedDict[str, List[str]] = OrderedDict()
         for message in messages:
             first_colon = message.find(":")
             first_space = message.find(" ")

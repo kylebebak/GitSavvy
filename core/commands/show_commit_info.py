@@ -1,3 +1,4 @@
+from __future__ import annotations
 from collections import defaultdict
 from contextlib import contextmanager
 
@@ -23,12 +24,13 @@ ViewportPosition = Tuple[float, float]
 Selection = List[sublime.Region]
 
 
-storage = defaultdict(dict)  # type: DefaultDict[sublime.View, Dict[str, Tuple[ViewportPosition, Selection]]]
+storage: DefaultDict[sublime.View, Dict[str, Tuple[ViewportPosition, Selection]]] = defaultdict(dict)
 PANEL_NAME = "show_commit_info"
 
 
-def ensure_panel(window, name=PANEL_NAME, syntax="Packages/GitSavvy/syntax/show_commit.sublime-syntax"):
-    # type: (sublime.Window, str, str) -> sublime.View
+def ensure_panel(window: sublime.Window,
+                 name: str = PANEL_NAME,
+                 syntax: str = "Packages/GitSavvy/syntax/show_commit.sublime-syntax") -> sublime.View:
     output_view = window.find_output_panel(name)
     if output_view:
         return output_view
@@ -45,18 +47,15 @@ def show_panel(window: sublime.Window, name: str = PANEL_NAME) -> None:
     window.run_command("show_panel", {"panel": "output.{}".format(PANEL_NAME)})
 
 
-def panel_is_visible(window, name=PANEL_NAME):
-    # type: (sublime.Window, str) -> bool
+def panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> bool:
     return window.active_panel() == "output.{}".format(name)
 
 
-def panel_belongs_to_graph(panel):
-    # type: (sublime.View) -> bool
+def panel_belongs_to_graph(panel: sublime.View) -> bool:
     return panel.settings().get("git_savvy.show_commit_view.belongs_to_a_graph", False)
 
 
-def ensure_panel_is_visible(window, name=PANEL_NAME):
-    # type: (sublime.Window, str) -> None
+def ensure_panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> None:
     if not panel_is_visible(window, name):
         window.run_command("show_panel", {"panel": "output.{}".format(name)})
 
@@ -103,8 +102,7 @@ class gs_show_commit_info(WindowCommand, GitCommand):
         ensure_on_ui(_draw, self.window, output_view, text, commit_hash, from_log_graph)
 
 
-def _draw(window, view, text, commit, from_log_graph):
-    # type: (sublime.Window, sublime.View, str, str, bool) -> None
+def _draw(window: sublime.Window, view: sublime.View, text: str, commit: str, from_log_graph: bool) -> None:
     with restore_viewport_position(view, commit):
         replace_view_content(view, text)
 
@@ -121,23 +119,20 @@ def _draw(window, view, text, commit, from_log_graph):
 
 
 @contextmanager
-def restore_viewport_position(view, next_commit):
-    # type: (sublime.View, str) -> Iterator
+def restore_viewport_position(view: sublime.View, next_commit: str) -> Iterator:
     remember_view_state(view)
     view.settings().set("git_savvy.show_commit_view.commit", next_commit)
     yield
     restore_view_state(view, next_commit)
 
 
-def remember_view_state(view):
-    # type: (sublime.View) -> None
+def remember_view_state(view: sublime.View) -> None:
     prev_commit = view.settings().get("git_savvy.show_commit_view.commit")
     if prev_commit:
         storage[view][prev_commit] = (view.viewport_position(), [r for r in view.sel()])
 
 
-def restore_view_state(view, next_commit):
-    # type: (sublime.View, str) -> None
+def restore_view_state(view: sublime.View, next_commit: str) -> None:
     prev_position, prev_sel = storage[view].get(next_commit, ((0, 0), [sublime.Region(0)]))
     view.set_viewport_position(prev_position, animate=False)
     view.sel().clear()

@@ -37,7 +37,7 @@ class PanelActionMixin(GitCommand):
         self.other_method(kwarg1='foo')
     """
     selected_index = 0      # Every instance gets it's own `selected_index`
-    default_actions = None  # type: List  # must be set by inheriting class
+    default_actions: List = None  # must be set by inheriting class
     async_action = False    # if True, executes action with set_timeout_async
 
     def run(self, *args, **kwargs):
@@ -121,15 +121,14 @@ class PanelCommandMixin(PanelActionMixin):
 
 
 def show_remote_panel(
-    on_done,  # type: Callable[[str], None]
+    on_done: Callable[[str], None],
     *,
-    on_cancel=lambda: None,  # type: Callable[[], None]
-    show_option_all=False,  # type: bool
-    allow_direct=False,  # type: bool
-    show_url=False,  # type: bool
-    remotes=None,  # type: Dict[str, str]
-):
-    # type: (...) -> RemotePanel
+    on_cancel: Callable[[], None] = lambda: None,
+    show_option_all: bool = False,
+    allow_direct: bool = False,
+    show_url: bool = False,
+    remotes: Dict[str, str] = None,
+) -> RemotePanel:
     """
     Show a quick panel with remotes. The callback `on_done(remote)` will
     be called when a remote is selected. If the panel is cancelled, `None`
@@ -155,14 +154,13 @@ class RemotePanel(GitCommand):
 
     def __init__(
         self,
-        on_done,  # type: Callable[[str], None]
-        on_cancel=lambda: None,  # type: Callable[[], None]
-        show_option_all=False,  # type: bool
-        allow_direct=False,  # type: bool
-        show_url=False,  # type: bool
-        remotes=None,  # type: Dict[str, str]
-    ):
-        # type: (...) -> None
+        on_done: Callable[[str], None],
+        on_cancel: Callable[[], None] = lambda: None,
+        show_option_all: bool = False,
+        allow_direct: bool = False,
+        show_url: bool = False,
+        remotes: Dict[str, str] = None,
+    ) -> None:
         if show_option_all and show_url:
             raise TypeError(
                 "'show_option_all' and 'show_url' are mutual exclusive. "
@@ -180,8 +178,7 @@ class RemotePanel(GitCommand):
         )
         self._remotes = remotes
 
-    def show(self):
-        # type: () -> None
+    def show(self) -> None:
         _remotes = self.get_remotes() if self._remotes is None else self._remotes
         self.remotes = list(_remotes.keys())
 
@@ -214,8 +211,7 @@ class RemotePanel(GitCommand):
             selected_index=pre_selected_index
         )
 
-    def on_remote_selection(self, index):
-        # type: (int) -> None
+    def on_remote_selection(self, index: int) -> None:
         if self.show_option_all and len(self.remotes) > 1 and index == 0:
             self.update_store({self.storage_key: "<ALL>"})  # type: ignore[misc]
             self.on_done("<ALL>")
@@ -403,12 +399,12 @@ class PaginatedPanel:
 
     flags = sublime.MONOSPACE_FONT | sublime.KEEP_OPEN_ON_FOCUS_LOST
     next_page_message: str | list[str] = ">>> NEXT PAGE >>>"
-    empty_page_message = None  # type: Optional[str]
+    empty_page_message: Optional[str] = None
     last_page_empty_message = ">>> LAST PAGE >>>"
-    status_message = None  # type: Optional[str]
+    status_message: Optional[str] = None
     limit = 6000
-    selected_index = None  # type: Union[Optional[int], Callable[[object], bool]]
-    on_highlight = None  # type: Optional[Callable[[Union[int|object]], None]]
+    selected_index: Union[Optional[int], Callable[[object], bool]] = None
+    on_highlight: Optional[Callable[[Union[int|object]], None]] = None
 
     def __init__(self, items, on_done, **kwargs):
         self._is_empty = True
@@ -422,7 +418,7 @@ class PaginatedPanel:
 
     def load_next_batch(self):
         self.display_list: list[str | list[str]] = []
-        self.ret_list = []  # type: List[object]
+        self.ret_list: List[object] = []
         for item in itertools.islice(self.item_generator, self.limit):
             self.extract_item(item)
         if self.ret_list and len(self.ret_list) != len(self.display_list):
@@ -594,8 +590,9 @@ class LogPanel(PaginatedPanel):
 
 
 class LogHelperMixin(GitCommand):
-    def show_log_panel(self, action, preselected_commit=lambda items: -1):
-        # type: (Callable[[LogEntry], None], Callable[[List[LogEntry]], int]) -> None
+    def show_log_panel(self,
+                       action: Callable[[LogEntry], None],
+                       preselected_commit: Callable[[List[LogEntry]], int] = lambda items: -1) -> None:
         window = self._current_window()
         if not window:
             return

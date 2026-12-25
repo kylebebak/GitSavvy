@@ -56,12 +56,12 @@ class RenderFn(Protocol[T_R]):
 
 
 class SectionFn(RenderFn[T_R]):
-    key = ''  # type: str
+    key: str = ''
 
 
-interfaces = {}  # type: Dict[sublime.ViewId, Interface]
+interfaces: Dict[sublime.ViewId, Interface] = {}
 edit_views = {}
-known_interface_types = {}  # type: Dict[str, Type[Interface]]
+known_interface_types: Dict[str, Type[Interface]] = {}
 
 EDIT_DEFAULT_HELP_TEXT = "## To finalize your edit, press {super_key}+Enter.  To cancel, close the view.\n"
 
@@ -88,8 +88,7 @@ class _PrepareInterface(type):
             known_interface_types[cls.interface_type] = cls
 
 
-def show_interface(window, repo_path, typ):
-    # type: (sublime.Window, str, str) -> None
+def show_interface(window: sublime.Window, repo_path: str, typ: str) -> None:
     for view in window.views():
         vset = view.settings()
         if (
@@ -103,13 +102,11 @@ def show_interface(window, repo_path, typ):
         create_interface(window, repo_path, typ)
 
 
-def create_interface(window, repo_path, typ):
-    # type: (sublime.Window, str, str) -> Interface
+def create_interface(window: sublime.Window, repo_path: str, typ: str) -> Interface:
     return klass_for_typ(typ).create_view(window, repo_path)
 
 
-def ensure_interface_object(view):
-    # type: (sublime.View) -> Interface
+def ensure_interface_object(view: sublime.View) -> Interface:
     vid = view.id()
     try:
         return interfaces[vid]
@@ -124,8 +121,7 @@ def ensure_interface_object(view):
         return interface
 
 
-def klass_for_typ(typ):
-    # type: (str) -> Type[Interface]
+def klass_for_typ(typ: str) -> Type[Interface]:
     try:
         return known_interface_types[typ]
     except KeyError:
@@ -139,17 +135,15 @@ class Interface(metaclass=_PrepareInterface):
     interface_type = ""
     syntax_file = ""
     template = ""
-    sections = []    # type: List[str]
+    sections: List[str] = []
 
-    def __init__(self, view):
-        # type: (sublime.View) -> None
+    def __init__(self, view: sublime.View) -> None:
         self.view = view
         interfaces[self.view.id()] = self
         self.on_create()
 
     @classmethod
-    def create_view(cls, window, repo_path):
-        # type: (sublime.Window, str) -> Interface
+    def create_view(cls, window: sublime.Window, repo_path: str) -> Interface:
         window = sublime.active_window()
         view = window.new_file()
 
@@ -172,8 +166,7 @@ class Interface(metaclass=_PrepareInterface):
         focus_view(view)
         return interface
 
-    def title(self):
-        # type: () -> str
+    def title(self) -> str:
         raise NotImplementedError
 
     def after_view_creation(self, view):
@@ -208,35 +201,30 @@ class Interface(metaclass=_PrepareInterface):
         self.pre_render()
         self.just_render()
 
-    def just_render(self):
-        # type: () -> None
+    def just_render(self) -> None:
         content, regions = self._render_template()
         with self.keep_cursor_on_something():
             self.draw(self.title(), content, regions)
 
     @contextmanager
-    def keep_cursor_on_something(self):
-        # type: () -> Iterator[None]
+    def keep_cursor_on_something(self) -> Iterator[None]:
         yield
 
-    def cursor_is_on_something(self, what):
-        # type: (str) -> bool
+    def cursor_is_on_something(self, what: str) -> bool:
         view = self.view
         return any(
             view.match_selector(s.begin(), what)
             for s in view.sel()
         )
 
-    def draw(self, title, content, regions):
-        # type: (str, str, SectionRegions) -> None
+    def draw(self, title: str, content: str, regions: SectionRegions) -> None:
         self.view.set_name(title)
         self.view.run_command("gs_new_content_and_regions", {
             "content": content,
             "regions": {key: region_as_tuple(region) for key, region in regions.items()}
         })
 
-    def _render_template(self):
-        # type: () -> Tuple[str, SectionRegions]
+    def _render_template(self) -> Tuple[str, SectionRegions]:
         """
         Generate new content for the view given the interface template
         and partial content.  As partial content is added to the rendered
@@ -244,7 +232,7 @@ class Interface(metaclass=_PrepareInterface):
         end of each partial.
         """
         rendered = self.template
-        regions = {}  # type: SectionRegions
+        regions: SectionRegions = {}
 
         for key, new_content in self._get_keyed_content():
             new_content_len = len(new_content)
@@ -267,8 +255,7 @@ class Interface(metaclass=_PrepareInterface):
 
         return rendered, regions
 
-    def _adjust_region_positions(self, regions, idx, orig_len, new_len):
-        # type: (SectionRegions, int, int, int) -> None
+    def _adjust_region_positions(self, regions: SectionRegions, idx: int, orig_len: int, new_len: int) -> None:
         """
         When interpolating template variables, update region ranges for previously-evaluated
         variables, that are situated later on in the output/template string.
@@ -281,9 +268,8 @@ class Interface(metaclass=_PrepareInterface):
             elif region.b > idx or region.a == idx:
                 region.b += shift
 
-    def _get_keyed_content(self):
-        # type: () -> Iterator[Tuple[str, str]]
-        render_fns = [getattr(self, name) for name in self.sections]  # type: List[SectionFn]
+    def _get_keyed_content(self) -> Iterator[Tuple[str, str]]:
+        render_fns: List[SectionFn] = [getattr(self, name) for name in self.sections]
         for fn in render_fns:
             result = fn()
             if isinstance(result, tuple):
@@ -298,8 +284,7 @@ class Interface(metaclass=_PrepareInterface):
         })
 
 
-def augment_color_scheme(view):
-    # type: (sublime.View) -> None
+def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
     colors = settings.get('colors').get('dashboard')
     if not colors:
@@ -317,7 +302,7 @@ def augment_color_scheme(view):
 
 def distinct_until_state_changed(just_render_fn):
     """Custom `lru_cache`-look-alike to minimize redraws."""
-    previous_states = WeakKeyDictionary()  # type: WeakKeyDictionary
+    previous_states: WeakKeyDictionary = WeakKeyDictionary()
 
     @wraps(just_render_fn)
     def wrapper(self, *args, **kwargs):
@@ -330,8 +315,7 @@ def distinct_until_state_changed(just_render_fn):
 
 
 @contextmanager
-def noop_context():
-    # type: () -> Iterator[None]
+def noop_context() -> Iterator[None]:
     yield
 
 
@@ -343,12 +327,10 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         self._lock = threading.Lock()
         super().__init__(*args, **kwargs)
 
-    def refresh_view_state(self):
-        # type: () -> None
+    def refresh_view_state(self) -> None:
         raise NotImplementedError
 
-    def update_state(self, data, then=None):
-        # type: (...) -> None
+    def update_state(self, data, then=None) -> None:
         """Update internal view state and maybe invoke a callback.
 
         `data` can be a mapping or a callable ("thunk") which returns
@@ -365,8 +347,7 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         if callable(then):
             then()
 
-    def render(self):
-        # type: () -> None
+    def render(self) -> None:
         """Refresh view state and render."""
         self.refresh_view_state()
         self.just_render()
@@ -374,8 +355,7 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
     # We check twice if a re-render is actually necessary because the state has grown
     # and invalidates when formatted relative dates change, t.i., too often.
     @distinct_until_state_changed                                             # <== 1st check data/state
-    def just_render(self, keep_cursor_on_something=True):
-        # type: (bool) -> None
+    def just_render(self, keep_cursor_on_something: bool = True) -> None:
         content, regions = self._render_template()
         if content == self.view.substr(sublime.Region(0, self.view.size())):  # <== 2nd check actual view content
             return
@@ -384,13 +364,11 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         with ctx:
             self.draw(self.title(), content, regions)
 
-    def initial_state(self):
-        # type: () -> Dict
+    def initial_state(self) -> Dict:
         """Return the initial state of the view."""
         return {}
 
-    def on_create(self):
-        # type: () -> None
+    def on_create(self) -> None:
         self.state = self.initial_state()
         self._unsubscribe = store.subscribe(
             self.repo_path,
@@ -401,12 +379,10 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         new_state = self._pick_subscribed_topics_from_store(state)
         self.update_state(new_state)
 
-    def on_close(self):
-        # type: () -> None
+    def on_close(self) -> None:
         self._unsubscribe()
 
-    def on_status_update(self, _repo_path, state):
-        # type: (...) -> None
+    def on_status_update(self, _repo_path, state) -> None:
         new_state = self._pick_subscribed_topics_from_store(state)
         self.update_state(new_state, then=self.just_render)
 
@@ -420,27 +396,22 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         return new_state
 
 
-def section(key):
-    # type: (str) -> Callable[[RenderFn[T_R]], SectionFn[T_R]]
-    def decorator(fn):
-        # type: (RenderFn) -> SectionFn
+def section(key: str) -> Callable[[RenderFn[T_R]], SectionFn[T_R]]:
+    def decorator(fn: RenderFn) -> SectionFn:
         fn.key = key  # type: ignore[attr-defined]
         return cast(SectionFn, inject_state()(fn))
     return decorator
 
 
-def inject_state():
-    # type: () -> Callable[[FunctionReturning[T]], FunctionReturning[Union[T, str]]]
-    def decorator(fn):
-        # type: (FunctionReturning[T]) -> FunctionReturning[Union[T, str]]
+def inject_state() -> Callable[[FunctionReturning[T]], FunctionReturning[Union[T, str]]]:
+    def decorator(fn: FunctionReturning[T]) -> FunctionReturning[Union[T, str]]:
         sig = inspect.signature(fn)
         keys = ordered_positional_args(sig)
         if "self" not in keys:
             return fn
 
         @wraps(fn)  # <- copies our key too! 🙏
-        def decorated(self, *args, **kwargs):
-            # type: (...) -> Union[T, str]
+        def decorated(self, *args, **kwargs) -> Union[T, str]:
             b = sig.bind_partial(self, *args, **kwargs)
             given_args = b.arguments.keys()
             try:
@@ -455,8 +426,7 @@ def inject_state():
     return decorator
 
 
-def ordered_positional_args(sig):
-    # type: (inspect.Signature) -> List[str]
+def ordered_positional_args(sig: inspect.Signature) -> List[str]:
     return [
         name
         for name, parameter in sig.parameters.items()
@@ -468,16 +438,14 @@ def indent_by_2(text):
     return "\n".join(line[2:] for line in text.split("\n"))
 
 
-def should_do_a_full_render(current, previous):
-    # type: (AbstractSet[str], AbstractSet[str]) -> bool
+def should_do_a_full_render(current: AbstractSet[str], previous: AbstractSet[str]) -> bool:
     return bool(current - previous) or not previous
 
 
 class gs_new_content_and_regions(TextCommand):
-    current_region_names = set()  # type: AbstractSet[str]
+    current_region_names: AbstractSet[str] = set()
 
-    def run(self, edit, content, regions):
-        # type: (object, str, Dict[str, Tuple[int, int]]) -> None
+    def run(self, edit: object, content: str, regions: Dict[str, Tuple[int, int]]) -> None:
         def region_key(key):
             return "git_savvy_interface." + key
 
@@ -536,8 +504,10 @@ class gs_update_region(TextCommand):
 
 
 class collect_pre_run_handlers(type):
-    def __init__(cls, cls_name, bases, attrs):  # type: ignore[misc]
-        # type: (Type[InterfaceCommand], str, Tuple[object, ...], Dict[str, object]) -> None
+    def __init__(cls: Type[InterfaceCommand],  # type: ignore[misc]
+                 cls_name: str,
+                 bases: Tuple[object, ...],
+                 attrs: Dict[str, object]) -> None:
         pre_run_handler = attrs.pop("pre_run", None)
         if pre_run_handler:
             cls._pre_run_handlers = [*cls._pre_run_handlers, pre_run_handler]  # type: ignore[has-type]
@@ -567,35 +537,29 @@ class InterfaceCommand(GsTextCommand, metaclass=collect_pre_run_handlers):
         """
         self.interface = ensure_interface_object(self.view)
 
-    def region_name_for(self, section):
-        # type: (str) -> str
+    def region_name_for(self, section: str) -> str:
         return "git_savvy_interface." + section
 
 
-def region_as_tuple(region):
-    # type: (sublime.Region) -> Tuple[int, int]
+def region_as_tuple(region: sublime.Region) -> Tuple[int, int]:
     return region.begin(), region.end()
 
 
-def region_from_tuple(tuple_):
-    # type: (Tuple[int, int]) -> sublime.Region
+def region_from_tuple(tuple_: Tuple[int, int]) -> sublime.Region:
     return sublime.Region(*tuple_)
 
 
-def unique_regions(regions):
-    # type: (Iterable[sublime.Region]) -> Iterator[sublime.Region]
+def unique_regions(regions: Iterable[sublime.Region]) -> Iterator[sublime.Region]:
     # Regions are not hashable so we unpack them to tuples,
     # then use set, finally pack them again
     return map(region_from_tuple, set(map(region_as_tuple, regions)))
 
 
-def unique_selected_lines(view):
-    # type: (sublime.View) -> List[sublime.Region]
+def unique_selected_lines(view: sublime.View) -> List[sublime.Region]:
     return list(unique_regions(flatten(view.lines(s) for s in multi_selector.get_selection(view))))
 
 
-def extract_by_selector(view, item_selector, within_section=None):
-    # type: (sublime.View, str, str) -> List[str]
+def extract_by_selector(view: sublime.View, item_selector: str, within_section: str = None) -> List[str]:
     selected_lines = unique_selected_lines(view)
     items = view.find_by_selector(item_selector)
     acceptable_sections = (
@@ -631,8 +595,7 @@ class gs_interface_refresh(TextCommand):
     Re-render GitSavvy interface view.
     """
 
-    def run(self, edit):
-        # type: (object) -> None
+    def run(self, edit: object) -> None:
         interface = ensure_interface_object(self.view)
         if self.view.settings().get("git_savvy.update_view_in_a_blocking_manner"):
             try:

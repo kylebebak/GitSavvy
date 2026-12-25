@@ -1,3 +1,4 @@
+from __future__ import annotations
 import sublime
 from ..common import util
 
@@ -6,8 +7,14 @@ from typing import Optional, Sequence
 
 
 class GitSavvyError(Exception):
-    def __init__(self, msg, *, cmd=None, stdout="", stderr="", show_panel=True, window=None):
-        # type: (str, Sequence[str], str, str, bool, Optional[sublime.Window]) -> None
+    def __init__(self,
+                 msg: str,
+                 *,
+                 cmd: Sequence[str] = None,
+                 stdout: str = "",
+                 stderr: str = "",
+                 show_panel: bool = True,
+                 window: Optional[sublime.Window] = None) -> None:
         super(GitSavvyError, self).__init__(msg)
         self.message = msg
         self.cmd = cmd

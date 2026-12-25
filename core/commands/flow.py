@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ..ui_mixins.input_panel import show_single_line_input_panel
 from ..ui__quick_panel import show_noop_panel, show_quick_panel
 from GitSavvy.core.base_commands import GsWindowCommand
@@ -71,7 +72,7 @@ class FlowMixin(GsWindowCommand):
 
 
 class GsGitFlowInitCommand(FlowMixin):
-    branches = []  # type: List[str]
+    branches: List[str] = []
     """
     Through a series of panels, allow the user to initialize git-flow.
     """
@@ -169,10 +170,10 @@ class CompleteMixin(FlowMixin):
     These are the final methods called after setup, which call the actual
     git-flow command and display a `status_message` update.
     """
-    command = None  # type: str
-    flow = None  # type: str
-    prefix_setting = None  # type: str
-    query = None  # type: str
+    command: str = None
+    flow: str = None
+    prefix_setting: str = None
+    query: str = None
 
     @on_new_thread
     def complete_flow(self, name=None):
@@ -203,7 +204,7 @@ class GenericSelectTargetBranch(CompleteMixin):
     A useful helper class to prompt for confirmation (if on a branch
     belonging to flow) or prompt to select a branch if not.
     """
-    name_prompt = None  # type: str
+    name_prompt: str = None
 
     def run(self, name=None, **kwargs):
         super(GenericSelectTargetBranch, self).run(**kwargs)

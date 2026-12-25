@@ -95,8 +95,7 @@ else:
     Flush = object()
 
 
-def diff(a, b):
-    # type: (Sequence[str], Iterable[str]) -> Iterator[Union[Ins, Del, FlushT]]
+def diff(a: Sequence[str], b: Iterable[str]) -> Iterator[Union[Ins, Del, FlushT]]:
     budget_exhausted = time_budget(100)
     a_index = 0
     b_index = -1  # init in case b is empty
@@ -131,9 +130,8 @@ def diff(a, b):
         yield Del(b_index + 1, len_a)
 
 
-def simplify(diff, max_size):
-    # type: (Iterable[Union[Ins, Del, FlushT]], int) -> Iterator[Union[Ins, Del, Replace]]
-    previous = None  # type: Union[Ins, Del, Replace, None]
+def simplify(diff: Iterable[Union[Ins, Del, FlushT]], max_size: int) -> Iterator[Union[Ins, Del, Replace]]:
+    previous: Union[Ins, Del, Replace, None] = None
     for token in diff:
         if token is Flush:
             if previous is not None:
@@ -178,8 +176,7 @@ def simplify(diff, max_size):
         yield previous
 
 
-def normalize_tokens(tokens):
-    # type: (Iterator[Union[Ins, Del, Replace]]) -> Iterator[Replace]
+def normalize_tokens(tokens: Iterator[Union[Ins, Del, Replace]]) -> Iterator[Replace]:
     for token in tokens:
         if isinstance(token, Ins):
             yield Replace(token.idx, token.idx, [token.line])
@@ -189,8 +186,7 @@ def normalize_tokens(tokens):
             yield token
 
 
-def apply_diff(a, diff):
-    # type: (List[str], Iterable[Union[Ins, Del, Replace]]) -> List[str]
+def apply_diff(a: List[str], diff: Iterable[Union[Ins, Del, Replace]]) -> List[str]:
     a = a[:]
     for token in diff:
         if isinstance(token, Replace):
@@ -205,15 +201,15 @@ def apply_diff(a, diff):
 ShouldAbort = Callable[[], bool]
 Runners = Dict["sublime.BufferId", ShouldAbort]
 runners_lock = threading.Lock()
-REFRESH_RUNNERS = {}  # type: Runners
+REFRESH_RUNNERS: Runners = {}
 
 
-def make_aborter(view, store=REFRESH_RUNNERS, _lock=runners_lock):
-    # type: (sublime.View, Runners, threading.Lock) -> ShouldAbort
+def make_aborter(view: sublime.View,
+                 store: Runners = REFRESH_RUNNERS,
+                 _lock: threading.Lock = runners_lock) -> ShouldAbort:
     bid = view.buffer_id()
 
-    def should_abort():
-        # type: () -> bool
+    def should_abort() -> bool:
         if not view.is_valid():
             return True
 
@@ -227,8 +223,7 @@ def make_aborter(view, store=REFRESH_RUNNERS, _lock=runners_lock):
     return should_abort
 
 
-def wait_for_first_item(it):
-    # type: (Iterable[T]) -> Iterator[T]
+def wait_for_first_item(it: Iterable[T]) -> Iterator[T]:
     iterable = iter(it)
     head = take(1, iterable)
     return chain(head, iterable)
@@ -275,8 +270,7 @@ class GraphLine(NamedTuple):
     parents: str
 
 
-def selection_is_before_region(view, region):
-    # type: (sublime.View, sublime.Region) -> bool
+def selection_is_before_region(view: sublime.View, region: sublime.Region) -> bool:
     try:
         return view.sel()[-1].end() <= region.end()
     except IndexError:
@@ -284,11 +278,11 @@ def selection_is_before_region(view, region):
 
 
 class PaintingStateMachine:
-    _states = {
+    _states: Dict[str, Set[str]] = {
         "initial": {"navigated"},
         "navigated": {"viewport_readied"},
         "viewport_readied": set()
-    }  # type: Dict[str, Set[str]]
+    }
 
     def __init__(self):
         self._current_state = "initial"
@@ -296,14 +290,12 @@ class PaintingStateMachine:
     def __repr__(self):
         return "PaintingStateMachine({})".format(self._current_state)
 
-    def __eq__(self, other):
-        # type: (object) -> bool
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, str):
             return NotImplemented
         return self._current_state == other
 
-    def set(self, other):
-        # type: (str) -> None
+    def set(self, other: str) -> None:
         if other not in self._states:
             raise RuntimeError("{} is not a valid state".format(other))
         if other not in self._states[self._current_state]:
@@ -314,24 +306,22 @@ class PaintingStateMachine:
         self._current_state = other
 
 
-caret_styles = {}  # type: Dict[sublime.View, str]
-block_caret_statuses = {}  # type: Dict[sublime.View, bool]
-drawn_graph_statuses = {}  # type: Dict[sublime.View, bool]
-head_commit_seen = {}  # type: Dict[sublime.View, bool]
+caret_styles: Dict[sublime.View, str] = {}
+block_caret_statuses: Dict[sublime.View, bool] = {}
+drawn_graph_statuses: Dict[sublime.View, bool] = {}
+head_commit_seen: Dict[sublime.View, bool] = {}
 LEFT_COLUMN_WIDTH = 82
 SHOW_ALL_DECORATED_COMMITS = False
 
 
-def set_caret_style(view, caret_style="smooth"):
-    # type: (sublime.View, str) -> None
+def set_caret_style(view: sublime.View, caret_style: str = "smooth") -> None:
     start_busy_indicator(view)
     if view not in caret_styles:
         caret_styles[view] = view.settings().get("caret_style")
     view.settings().set("caret_style", caret_style)
 
 
-def reset_caret_style(view):
-    # type: (sublime.View) -> None
+def reset_caret_style(view: sublime.View) -> None:
     try:
         original_setting = caret_styles[view]
     except KeyError:
@@ -340,16 +330,14 @@ def reset_caret_style(view):
         view.settings().set("caret_style", original_setting)
 
 
-def set_block_caret(view):
-    # type: (sublime.View) -> None
+def set_block_caret(view: sublime.View) -> None:
     start_busy_indicator(view)
     if view not in block_caret_statuses:
         block_caret_statuses[view] = view.settings().get("block_caret")
     view.settings().set("block_caret", True)
 
 
-def reset_block_caret(view):
-    # type: (sublime.View) -> None
+def reset_block_caret(view: sublime.View) -> None:
     stop_busy_indicator(view)
     try:
         original_setting = block_caret_statuses[view]
@@ -359,33 +347,28 @@ def reset_block_caret(view):
         view.settings().set("block_caret", original_setting)
 
 
-def is_repo_dirty(state):
-    # type: (store.RepoStore) -> Optional[bool]
+def is_repo_dirty(state: store.RepoStore) -> Optional[bool]:
     head_state = state.get("head")
     return not head_state.clean if head_state else None
 
 
-def remember_drawn_repo_status(view, repo_is_dirty):
-    # type: (sublime.View, bool) -> None
+def remember_drawn_repo_status(view: sublime.View, repo_is_dirty: bool) -> None:
     global drawn_graph_statuses
     drawn_graph_statuses[view] = repo_is_dirty
 
 
-def we_have_seen_the_head_commit(view, seen):
-    # type: (sublime.View, bool) -> None
+def we_have_seen_the_head_commit(view: sublime.View, seen: bool) -> None:
     global head_commit_seen
     head_commit_seen[view] = seen
 
 
-def on_status_update(repo_path, state):
-    # type: (str, store.RepoStore) -> None
+def on_status_update(repo_path: str, state: store.RepoStore) -> None:
     repo_is_dirty = is_repo_dirty(state)
     on_status_update_(repo_path, repo_is_dirty)
 
 
 @lru_cache(1)
-def on_status_update_(repo_path, repo_is_dirty):
-    # type: (str, Optional[bool]) -> None
+def on_status_update_(repo_path: str, repo_is_dirty: Optional[bool]) -> None:
     global drawn_graph_statuses, head_commit_seen
     for view in visible_views():
         if not head_commit_seen.get(view):
@@ -407,8 +390,7 @@ def on_status_update_(repo_path, repo_is_dirty):
 store.subscribe("*", {"head"}, on_status_update)
 
 
-def resolve_commit_to_follow_after_rebase(self, commitish):
-    # type: (GsTextCommand, str) -> None
+def resolve_commit_to_follow_after_rebase(self: GsTextCommand, commitish: str) -> None:
     """Resolve a commit after a rebase changed its hash and set to `follow`"""
     # Typically the "commitish" a rebase begins with refers a parent commit
     # and its first child is the actual commit the user is interested in.
@@ -437,8 +419,7 @@ class gs_log_graph_refresh(GsTextCommand):
     Refresh the current graph view with the latest commits.
     """
 
-    def run(self, edit, assume_complete_redraw=False):
-        # type: (object, bool) -> None
+    def run(self, edit: object, assume_complete_redraw: bool = False) -> None:
         # Edge case: If you restore a workspace/project, the view might still be
         # loading and hence not ready for refresh calls.
         if self.view.is_loading():
@@ -473,12 +454,11 @@ class gs_log_graph_refresh(GsTextCommand):
 
     def run_impl(
         self,
-        initial_draw,
-        assume_complete_redraw,
-        prelude_text,
-        should_abort,
-    ):
-        # type: (bool, bool, str, ShouldAbort) -> None
+        initial_draw: bool,
+        assume_complete_redraw: bool,
+        prelude_text: str,
+        should_abort: ShouldAbort,
+    ) -> None:
         settings = self.view.settings()
         try:
             # In case of `assume_complete_redraw` we later clear the graph content
@@ -492,12 +472,11 @@ class gs_log_graph_refresh(GsTextCommand):
         else:
             current_graph_splitted = current_graph.splitlines(keepends=True)
 
-        token_queue = SimpleFiniteQueue()  # type: SimpleFiniteQueue[Replace]
+        token_queue: SimpleFiniteQueue[Replace] = SimpleFiniteQueue()
         current_proc = None
         graph_offset = len(prelude_text)
 
-        def remember_proc(proc):
-            # type: (subprocess.Popen) -> None
+        def remember_proc(proc: subprocess.Popen) -> None:
             nonlocal current_proc
             current_proc = proc
 
@@ -509,15 +488,13 @@ class gs_log_graph_refresh(GsTextCommand):
                     return fn(*args, **kwargs)
             return decorated
 
-        def split_up_line(line):
-            # type: (str) -> Union[str, GraphLine]
+        def split_up_line(line: str) -> Union[str, GraphLine]:
             try:
                 return GraphLine(*line.rstrip().split("%00"))
             except TypeError:
                 return line
 
-        def line_matches(needle, line):
-            # type: (str, Union[str, GraphLine]) -> bool
+        def line_matches(needle: str, line: Union[str, GraphLine]) -> bool:
             if isinstance(line, str):
                 return False
             if needle == "HEAD":
@@ -532,8 +509,7 @@ class gs_log_graph_refresh(GsTextCommand):
                 or f"{needle}," in line.decoration
             )
 
-        def process_graph(lines):
-            # type: (Iterable[Union[str, GraphLine]]) -> Iterator[Union[str, GraphLine]]
+        def process_graph(lines: Iterable[Union[str, GraphLine]]) -> Iterator[Union[str, GraphLine]]:
             """
             Generally limit number of commits we show.
 
@@ -557,13 +533,13 @@ class gs_log_graph_refresh(GsTextCommand):
                 yield from islice(lines, default_number_of_commits_to_show)
                 return
 
-            stop_after_idx = None  # type: Optional[int]
+            stop_after_idx: Optional[int] = None
             """The `Optional` in `stop_after_idx` holds our state-machine.
             `None` denotes we're still searching for `follow`, `not None`
             that we have found it.  The `int` type then tells us at which line
             we stop the graph.
             """
-            queued_lines = []  # type: List[Union[str, GraphLine]]
+            queued_lines: List[Union[str, GraphLine]] = []
             """Holds all lines we cannot immediately draw because they're after
             `default_number_of_commits_to_show`.  We need to remember them
             in case we still find `follow`.
@@ -601,8 +577,7 @@ class gs_log_graph_refresh(GsTextCommand):
                     if isinstance(line, str) or not line.decoration:
                         yield "...\n"
 
-        def resolve_refs_from_the_logs():
-            # type: () -> Dict[str, str]
+        def resolve_refs_from_the_logs() -> Dict[str, str]:
             # git does not decorate refs from the reflogs, e.g. "branch@{2}", so we resolve
             # them manually.
             all_branches = settings.get("git_savvy.log_graph_view.all_branches")
@@ -642,8 +617,7 @@ class gs_log_graph_refresh(GsTextCommand):
         awaiting_head_commit = True
         additional_decorations = resolve_refs_from_the_logs()
 
-        def simplify_decoration(decoration):
-            # type: (str) -> str
+        def simplify_decoration(decoration: str) -> str:
             """Simplify decoration by omitting remote branches if they match
             local branches.
             """
@@ -658,8 +632,7 @@ class gs_log_graph_refresh(GsTextCommand):
                 if "/" not in d or d[d.index("/") + 1:] not in decoration_parts_
             )
 
-        def format_line(line):
-            # type: (Union[str, GraphLine]) -> str
+        def format_line(line: Union[str, GraphLine]) -> str:
             nonlocal awaiting_head_commit
             if isinstance(line, str):
                 if len(line) > ASCII_ART_LENGHT_LIMIT:
@@ -706,8 +679,7 @@ class gs_log_graph_refresh(GsTextCommand):
             left_width = len(left) if left.isascii() else text_width(left)
             return f"{left} {trunc_and_pad(subject, max(2, LEFT_COLUMN_WIDTH - left_width))} \u200b {info}\n"
 
-        def filter_consecutive_continuation_lines(lines):
-            # type: (Iterator[str]) -> Iterator[str]
+        def filter_consecutive_continuation_lines(lines: Iterator[str]) -> Iterator[str]:
             for left, right in pairwise(chain([""], lines)):
                 if right == SHORTENED_ASCII_ART and left == right:
                     continue
@@ -829,8 +801,11 @@ class gs_log_graph_refresh(GsTextCommand):
         # `on_selection_modified` runs *once* even if we painted multiple times.
         @ensure_not_aborted
         @text_command
-        def drain_and_draw_queue(view, painter_state, follow, col_range, visible_selection):
-            # type: (sublime.View, PaintingStateMachine, Optional[str], Optional[Tuple[int, int]], bool) -> None
+        def drain_and_draw_queue(view: sublime.View,
+                                 painter_state: PaintingStateMachine,
+                                 follow: Optional[str],
+                                 col_range: Optional[Tuple[int, int]],
+                                 visible_selection: bool) -> None:
             call_again = partial(
                 drain_and_draw_queue,
                 view,
@@ -902,8 +877,7 @@ class gs_log_graph_refresh(GsTextCommand):
             reset_caret_style(view)
             enqueue_on_worker(view.clear_undo_stack)
 
-        def apply_token(view, token, offset):
-            # type: (sublime.View, Replace, int) -> sublime.Region
+        def apply_token(view: sublime.View, token: Replace, offset: int) -> sublime.Region:
             nonlocal current_graph_splitted
             start, end, text_ = token
             text = ''.join(text_)
@@ -924,8 +898,7 @@ class gs_log_graph_refresh(GsTextCommand):
 
         run_on_new_thread(reader)
 
-    def read_graph(self, got_proc=None):
-        # type: (Callable[[subprocess.Popen], None]) -> Iterator[str]
+    def read_graph(self, got_proc: Callable[[subprocess.Popen], None] = None) -> Iterator[str]:
         args = self.build_git_command()
         yield from self.git_streaming(*args, got_proc=got_proc)
 
@@ -966,7 +939,7 @@ class gs_log_graph_refresh(GsTextCommand):
         follow = self.savvy_settings.get("log_follow_rename")
         all_branches = settings.get("git_savvy.log_graph_view.all_branches")
         branches = settings.get("git_savvy.log_graph_view.branches")
-        paths = settings.get("git_savvy.log_graph_view.paths", [])  # type: List[str]
+        paths: List[str] = settings.get("git_savvy.log_graph_view.paths", [])
         date_format = (
             "human"
             if self.git_version >= GIT_SUPPORTS_HUMAN_DATE_FORMAT
@@ -1012,8 +985,7 @@ class gs_log_graph_refresh(GsTextCommand):
         return args
 
 
-def prelude(view):
-    # type: (sublime.View) -> str
+def prelude(view: sublime.View) -> str:
     settings = view.settings()
     all_branches = settings.get("git_savvy.log_graph_view.all_branches") or False
     apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
@@ -1073,14 +1045,12 @@ def prelude(view):
     return prelude + "\n\n"
 
 
-def get_column_range(view, region):
-    # type: (sublime.View, sublime.Region) -> Tuple[int, int]
+def get_column_range(view: sublime.View, region: sublime.Region) -> Tuple[int, int]:
     line_start = view.line(region).begin()
     return (region.begin() - line_start, region.end() - line_start)
 
 
-def is_sel_in_viewport(view):
-    # type: (sublime.View) -> bool
+def is_sel_in_viewport(view: sublime.View) -> bool:
     viewport = view.visible_region()
     return all(viewport.contains(s) or viewport.intersects(s) for s in view.sel())
 

@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Define a base command class that:
   1) provides a consistent interface with `git`,
@@ -39,13 +40,13 @@ def map_(it: Iterable[T], k: Callable[[T], object]):
 
 
 #: A mapping from a git binary to its version
-git_binaries = {}  # type: Dict[str, Tuple[int, int, int]]
+git_binaries: Dict[str, Tuple[int, int, int]] = {}
 binary_not_found_message_displayed, git_too_old_message_displayed = False, False
 
-repo_paths = {}  # type: Dict[str, str]
+repo_paths: Dict[str, str] = {}
 #: A mapping from a repo_path to the actual ".git" path
 #: Typically this *is* "{repo_path}/.git"
-git_dirs = {}  # type: Dict[str, str]
+git_dirs: Dict[str, str] = {}
 
 DECODE_ERROR_MESSAGE = """
 The Git command returned data that is unparsable.  This may happen
@@ -95,8 +96,10 @@ def timer(timeout: Optional[float]) -> TimeoutManager:
     return TimeoutManager(timeout) if timeout else NeverTimeout
 
 
-def communicate_and_log(proc, stdin, log, timeout=None):
-    # type: (subprocess.Popen, bytes, Callable[[bytes], None], Optional[float]) -> Tuple[bytes, bytes]
+def communicate_and_log(proc: subprocess.Popen,
+                        stdin: bytes,
+                        log: Callable[[bytes], None],
+                        timeout: Optional[float] = None) -> Tuple[bytes, bytes]:
     """
     Emulates Popen.communicate
     Writes stdin (if provided)
@@ -121,13 +124,12 @@ def communicate_and_log(proc, stdin, log, timeout=None):
     return stdout, stderr
 
 
-def stream_stdout_and_err(proc, timeout):
-    # type: (subprocess.Popen[bytes], Optional[float]) -> Iterator[bytes]
+def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: Optional[float]) -> Iterator[bytes]:
     assert proc.stdout
     assert proc.stderr
 
     timeout_manager = timer(timeout)
-    container = deque()  # type: Deque[bytes]
+    container: Deque[bytes] = deque()
 
     def on_line(line: bytes,
                 tag: Callable[[bytes], bytes] = bytes,
@@ -193,8 +195,7 @@ def _group_bytes_to_lines(bytewise: Iterator[bytes]) -> Iterator[bytes]:
         yield line
 
 
-def log_git_runtime(fn):
-    # type: (Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]]
+def log_git_runtime(fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]]:
     """A specialized log decorator for `git_streaming`."""
     def decorated(self, *args, **kwargs):
         start_time = time.perf_counter()
@@ -213,8 +214,7 @@ def log_git_runtime(fn):
     return decorated
 
 
-def __search_for_git(folder):
-    # type: (str) -> Optional[str]
+def __search_for_git(folder: str) -> Optional[str]:
     for p in paths_upwards(folder):
         if is_git_directory(os.path.join(p, ".git")):
             return p
@@ -223,8 +223,7 @@ def __search_for_git(folder):
     return None
 
 
-def is_git_directory(suspect):
-    # type: (str) -> bool
+def is_git_directory(suspect: str) -> bool:
     try:
         st = os.stat(suspect)
     except (OSError, ValueError):
@@ -239,8 +238,7 @@ def is_git_directory(suspect):
     return ok
 
 
-def search_for_git(folder):
-    # type: (str) -> Optional[str]
+def search_for_git(folder: str) -> Optional[str]:
     util.debug.dprint("searching .git repo starting at ", folder)
     try:
         return __search_for_git(folder)
@@ -249,8 +247,7 @@ def search_for_git(folder):
         return None
 
 
-def search_for_git_toplevel(start_folder):
-    # type: (str) -> Optional[str]
+def search_for_git_toplevel(start_folder: str) -> Optional[str]:
     real_start_folder = resolve_path(start_folder)
     real_repo_path = search_for_git(real_start_folder)
     if real_start_folder == start_folder:
@@ -265,13 +262,11 @@ def search_for_git_toplevel(start_folder):
 
 
 @lru_cache(1)
-def which_git():
-    # type: () -> Optional[str]
+def which_git() -> Optional[str]:
     return shutil.which("git")
 
 
-def git_version_from_path(git_path):
-    # type: (str) -> Tuple[int, int, int]
+def git_version_from_path(git_path: str) -> Tuple[int, int, int]:
     try:
         stdout = subprocess.check_output(
             [git_path, "--version"],
@@ -296,8 +291,7 @@ def git_version_from_path(git_path):
         return MIN_GIT_VERSION
 
 
-def is_subpath(topfolder, path):
-    # type: (str, str) -> bool
+def is_subpath(topfolder: str, path: str) -> bool:
     return os.path.commonprefix([topfolder, path]) == topfolder
 
 
@@ -313,7 +307,7 @@ class _GitCommand(SettingsMixin):
     def git(
         self,
         git_cmd,
-        *args,  # type: Optional[str]
+        *args: Optional[str],
         stdin=None,
         working_dir=None,
         show_panel=None,
@@ -490,8 +484,12 @@ class _GitCommand(SettingsMixin):
         )
 
     @log_git_runtime
-    def git_streaming(self, *args, show_panel_on_error=True, throw_on_error=True, got_proc=None, **kwargs):
-        # type: (...) -> Iterator[str]
+    def git_streaming(self,
+                      *args,
+                      show_panel_on_error=True,
+                      throw_on_error=True,
+                      got_proc=None,
+                      **kwargs) -> Iterator[str]:
         decode = partial(self.lax_decode_, self.get_encoding_candidates())
         proc = self.git(*args, just_the_proc=True, **kwargs)
         if got_proc:
@@ -519,32 +517,27 @@ class _GitCommand(SettingsMixin):
                 window=self.some_window(),
             )
 
-    def get_encoding_candidates(self):
-        # type: () -> Sequence[str]
+    def get_encoding_candidates(self) -> Sequence[str]:
         return [
             'utf-8',
             locale.getpreferredencoding(),
             self.savvy_settings.get("fallback_encoding")
         ]
 
-    def strict_decode(self, input):
-        # type: (bytes) -> str
+    def strict_decode(self, input: bytes) -> str:
         encodings = self.get_encoding_candidates()
         decoded, _ = self.try_decode(input, encodings)
         return decoded
 
-    def ensure_decoded(self, input):
-        # type: (Union[str, bytes]) -> str
+    def ensure_decoded(self, input: Union[str, bytes]) -> str:
         if isinstance(input, str):
             return input
         return self.lax_decode(input)
 
-    def lax_decode(self, input):
-        # type: (bytes) -> str
+    def lax_decode(self, input: bytes) -> str:
         return self.lax_decode_(self.get_encoding_candidates(), input)
 
-    def lax_decode_(self, encodings, input):
-        # type: (Sequence[str], bytes) -> str
+    def lax_decode_(self, encodings: Sequence[str], input: bytes) -> str:
         for encoding in encodings:
             try:
                 return input.decode(encoding)
@@ -552,8 +545,7 @@ class _GitCommand(SettingsMixin):
                 pass
         return input.decode('utf8', errors='replace')
 
-    def try_decode(self, input, encodings):
-        # type: (bytes, Sequence[str]) -> Tuple[str, str]
+    def try_decode(self, input: bytes, encodings: Sequence[str]) -> Tuple[str, str]:
         for n, encoding in enumerate(encodings, start=1):
             try:
                 return input.decode(encoding), encoding
@@ -563,8 +555,7 @@ class _GitCommand(SettingsMixin):
         assert False  # no silent fall-through
 
     @property
-    def git_binary_path(self):
-        # type: () -> str
+    def git_binary_path(self) -> str:
         """
         Return the path to the available `git` binary.
         """
@@ -610,35 +601,29 @@ class _GitCommand(SettingsMixin):
         return git_path
 
     @property
-    def git_version(self):
-        # type: () -> Tuple[int, int, int]
+    def git_version(self) -> Tuple[int, int, int]:
         return git_binaries[self.git_binary_path]
 
-    def _current_window(self):
-        # type: () -> Optional[sublime.Window]
+    def _current_window(self) -> Optional[sublime.Window]:
         try:
             return self.window  # type: ignore[attr-defined]
         except AttributeError:
             return self.view.window()  # type: ignore[attr-defined]
 
-    def _current_view(self):
-        # type: () -> Optional[sublime.View]
+    def _current_view(self) -> Optional[sublime.View]:
         try:
             return self.view  # type: ignore[attr-defined]
         except AttributeError:
             return self.window.active_view()  # type: ignore[attr-defined]
 
-    def _current_filename(self):
-        # type: () -> Optional[str]
+    def _current_filename(self) -> Optional[str]:
         try:
             return self.view.file_name()  # type: ignore[attr-defined]
         except AttributeError:
             return self.window.extract_variables().get("file")  # type: ignore[attr-defined]
 
-    def _search_paths(self):
-        # type: () -> Iterator[str]
-        def __search_paths():
-            # type: () -> Iterator[str]
+    def _search_paths(self) -> Iterator[str]:
+        def __search_paths() -> Iterator[str]:
             file_name = self._current_filename()
             if file_name and not os.path.isfile(file_name):
                 file_name = None
@@ -663,8 +648,7 @@ class _GitCommand(SettingsMixin):
 
         return filter(os.path.isdir, __search_paths())
 
-    def find_repo_path(self):
-        # type: () -> Optional[str]
+    def find_repo_path(self) -> Optional[str]:
         view = self._current_view()
         repo_path = view.settings().get("git_savvy.repo_path") if view else None
         if repo_path and os.path.exists(repo_path):
@@ -672,8 +656,7 @@ class _GitCommand(SettingsMixin):
 
         return next(filter_(map(self._find_git_toplevel, self._search_paths())), None)
 
-    def _find_git_toplevel(self, folder):
-        # type: (str) -> Optional[str]
+    def _find_git_toplevel(self, folder: str) -> Optional[str]:
         try:
             return repo_paths[folder]
         except KeyError:
@@ -695,8 +678,7 @@ class _GitCommand(SettingsMixin):
                 util.debug.dprint("found no .git path for {}".format(folder))
             return repo_path
 
-    def get_repo_path(self):
-        # type: () -> str
+    def get_repo_path(self) -> str:
         repo_path = self.find_repo_path()
         if repo_path:
             return repo_path
@@ -710,8 +692,7 @@ class _GitCommand(SettingsMixin):
         raise ValueError("Not a git repository.")
 
     @property
-    def repo_path(self):
-        # type: () -> str
+    def repo_path(self) -> str:
         """
         Return the absolute path to the git repo that contains the file that this
         view interacts with.  Like `file_path`, this can be overridden by setting
@@ -726,17 +707,14 @@ class _GitCommand(SettingsMixin):
         else:
             return self.repo_path
 
-    def update_store(self, partial_state):
-        # type: (store.RepoStore) -> None
+    def update_store(self, partial_state: store.RepoStore) -> None:
         store.update_state(self.repo_path, partial_state)
 
-    def current_state(self):
-        # type: () -> store.RepoStore
+    def current_state(self) -> store.RepoStore:
         return store.current_state(self.repo_path)
 
     @property
-    def git_dir(self):
-        # type: () -> str
+    def git_dir(self) -> str:
         repo_path = self.repo_path
         try:
             return git_dirs[repo_path]
@@ -755,8 +733,7 @@ class _GitCommand(SettingsMixin):
             return gitdir
 
     @property
-    def file_path(self):
-        # type: () -> Optional[str]
+    def file_path(self) -> Optional[str]:
         """
         Return the absolute path to the file this view interacts with. In most
         cases, this will be the open file.  However, for views with special
@@ -769,8 +746,7 @@ class _GitCommand(SettingsMixin):
 
         return view.settings().get("git_savvy.file_path") or view.file_name()
 
-    def get_rel_path(self, abs_path=NOT_SET):
-        # type: (str) -> str
+    def get_rel_path(self, abs_path: str = NOT_SET) -> str:
         """
         Return the file path relative to the repo root.
         """
@@ -794,8 +770,7 @@ class _GitCommand(SettingsMixin):
             return self.get_rel_path(p)
         return p.replace(NORM_HOME, "~")
 
-    def _add_global_flags(self, git_cmd, args):
-        # type: (str, List[Optional[str]]) -> List[str]
+    def _add_global_flags(self, git_cmd: str, args: List[Optional[str]]) -> List[str]:
         """
         Transforms the Git command arguments with flags indicated in the
         global GitSavvy settings.

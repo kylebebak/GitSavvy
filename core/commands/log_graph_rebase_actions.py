@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager
 from functools import lru_cache, partial
 from itertools import chain
@@ -74,8 +75,7 @@ QuickAction = Callable[[str], str]
 VERSION_WITH_UPDATE_REFS = (2, 38, 0)
 
 
-def commitish_from_info(info):
-    # type: (LineInfo) -> str
+def commitish_from_info(info: LineInfo) -> str:
     commit_hash = info["commit"]
     head = info.get("HEAD")
     on_a_branch = head != commit_hash
@@ -89,8 +89,7 @@ def commitish_from_info(info):
     )
 
 
-def extract_symbol_from_graph(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def extract_symbol_from_graph(self: GsCommand, args: Args, done: Kont) -> None:
     view = get_view_for_command(self)
     if not view:
         return
@@ -109,13 +108,11 @@ def extract_symbol_from_graph(self, args, done):
     done(symbol)
 
 
-def extract_parent_symbol_from_graph(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def extract_parent_symbol_from_graph(self: GsCommand, args: Args, done: Kont) -> None:
     extract_symbol_from_graph(self, args, lambda val, **kw: done("{}^".format(val)))
 
 
-def extract_commit_hash_from_graph(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def extract_commit_hash_from_graph(self: GsCommand, args: Args, done: Kont) -> None:
     view = get_view_for_command(self)
     if not view:
         return
@@ -141,8 +138,7 @@ ask_for_branch_ = ask_for_branch(
 )
 
 
-def ask_for_ref(self, args, done, initial_text=""):
-    # type: (GsTextCommand, Args, Kont, str) -> None
+def ask_for_ref(self: GsTextCommand, args: Args, done: Kont, initial_text: str = "") -> None:
     def on_done(ref):
         ref = ref.strip().replace(" ", "-")
         if not ref:
@@ -197,8 +193,7 @@ def ask_for_ref(self, args, done, initial_text=""):
     )
 
 
-def take_current_branch_name(cmd, args, done):
-    # type: (GsTextCommand, Args, Kont) -> None
+def take_current_branch_name(cmd: GsTextCommand, args: Args, done: Kont) -> None:
     current_branch_name = cmd.get_current_branch_name()
     if current_branch_name:
         done(current_branch_name)
@@ -206,8 +201,7 @@ def take_current_branch_name(cmd, args, done):
         cmd.window.status_message("Not in detached state.")
 
 
-def get_view_for_command(cmd):
-    # type: (sublime_plugin.Command) -> Optional[sublime.View]
+def get_view_for_command(cmd: sublime_plugin.Command) -> Optional[sublime.View]:
     if isinstance(cmd, sublime_plugin.TextCommand):
         return cmd.view
     elif isinstance(cmd, sublime_plugin.WindowCommand):
@@ -219,8 +213,7 @@ def get_view_for_command(cmd):
 class gs_rebase_action(GsWindowCommand):
     selected_index = 0
 
-    def run(self):
-        # type: () -> None
+    def run(self) -> None:
         view = self.window.active_view()
         if not view:
             return
@@ -238,7 +231,7 @@ class gs_rebase_action(GsWindowCommand):
             return
 
         def multi_commits_actions():
-            actions = []  # type: List[Tuple[str, Callable[[], None]]]
+            actions: List[Tuple[str, Callable[[], None]]] = []
 
             commit_hashes = list(reversed([
                 info["commit"]
@@ -277,7 +270,7 @@ class gs_rebase_action(GsWindowCommand):
             parent_commitish = "{}^".format(commitish)
             commit_message = commit_message_from_line(view, line)
             on_head = "HEAD" in info
-            actions = []  # type: List[Tuple[str, Callable[[], None]]]
+            actions: List[Tuple[str, Callable[[], None]]] = []
 
             if commit_message:
                 if log_graph.is_fixup_or_squash_message(commit_message):
@@ -699,8 +692,7 @@ class gs_log_graph_remove_previous_tip(GsTextCommand):
         view.run_command("gs_log_graph_refresh")
 
 
-def commit_message_from_line(view, line):
-    # type: (sublime.View, TextRange) -> Optional[str]
+def commit_message_from_line(view: sublime.View, line: TextRange) -> Optional[str]:
     line_span = line.region()
     for r in log_graph.extract_message_regions(view):
         if line_span.contains(r):
@@ -709,14 +701,12 @@ def commit_message_from_line(view, line):
         return None
 
 
-def commit_hash_from_dot(view, dot):
-    # type: (sublime.View, log_graph.colorizer.Char) -> str
+def commit_hash_from_dot(view: sublime.View, dot: log_graph.colorizer.Char) -> str:
     line = line_from_pt(view, dot.pt)
     return log_graph.extract_commit_hash(line.text)
 
 
-def find_base_commit_for_fixup(view, commit_line, commit_message):
-    # type: (sublime.View, TextRange, str) -> Optional[str]
+def find_base_commit_for_fixup(view: sublime.View, commit_line: TextRange, commit_message: str) -> Optional[str]:
     dot = log_graph.dot_from_line(view, commit_line)
     if not dot:
         return None
@@ -731,8 +721,7 @@ def find_base_commit_for_fixup(view, commit_line, commit_message):
     return target_commit_hash
 
 
-def is_fixup(commit):
-    # type: (Commit) -> bool
+def is_fixup(commit: Commit) -> bool:
     return commit.commit_message.startswith("fixup")
 
 
@@ -826,8 +815,7 @@ class RebaseCommand(GitCommand):
                 window.status_message(ok_message)
             util.view.refresh_gitsavvy_interfaces(window, refresh_sidebar=True)
 
-    def _merge_commits_within_reach(self, commit_hash):
-        # type: (str) -> str
+    def _merge_commits_within_reach(self, commit_hash: str) -> str:
         try:
             return self.git_throwing_silently(
                 "log",
@@ -853,13 +841,11 @@ class RebaseCommand(GitCommand):
             raise
 
 
-def auto_close_panel(window, after=800):
-    # type: (sublime.Window, int) -> None
+def auto_close_panel(window: sublime.Window, after: int = 800) -> None:
     sublime.set_timeout(throttled(_close_panel, window), after)
 
 
-def _close_panel(window):
-    # type: (sublime.Window) -> None
+def _close_panel(window: sublime.Window) -> None:
     if window.active_panel() == "output.GitSavvy":
         window.run_command("hide_panel", {"panel": "output.GitSavvy"})
 
@@ -870,12 +856,11 @@ def sublime_git_editor():
     return "{} -w".format(shlex.quote(normalized_executable))
 
 
-AWAITING = None  # type: Optional[QuickAction]
+AWAITING: Optional[QuickAction] = None
 
 
 @contextmanager
-def await_todo_list(action):
-    # type: (QuickAction) -> Iterator[None]
+def await_todo_list(action: QuickAction) -> Iterator[None]:
     global AWAITING
     AWAITING = action
     try:
@@ -885,8 +870,7 @@ def await_todo_list(action):
 
 
 class AwaitTodoListView(sublime_plugin.EventListener):
-    def on_activated(self, view):
-        # type: (sublime.View) -> None
+    def on_activated(self, view: sublime.View) -> None:
         global AWAITING
         if AWAITING is None:
             return
@@ -907,7 +891,7 @@ class AwaitTodoListView(sublime_plugin.EventListener):
 
 
 class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
-    action = None  # type: QuickAction
+    action: QuickAction = None
     autosquash = False
     rebase_merges = True
     update_refs = True
@@ -915,8 +899,7 @@ class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
         "commit_hash": extract_commit_hash_from_graph,
     }
 
-    def run(self, edit, commit_hash):
-        # type: (sublime.Edit, str) -> None
+    def run(self, edit: sublime.Edit, commit_hash: str) -> None:
         action = self.action
         if action is None:
             raise NotImplementedError("action must be defined")
@@ -955,8 +938,7 @@ class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
         run_on_new_thread(program)
 
 
-def make_git_config_env(config):
-    # type: (Dict[str, str]) -> Dict[str, str]
+def make_git_config_env(config: Dict[str, str]) -> Dict[str, str]:
     rv = {
         "GIT_CONFIG_COUNT": str(len(config))
     }
@@ -967,8 +949,7 @@ def make_git_config_env(config):
     return rv
 
 
-def change_first_action(new_action, base_commit, buffer_content):
-    # type: (str, str, str) -> str
+def change_first_action(new_action: str, base_commit: str, buffer_content: str) -> str:
     needle = "pick {} ".format(base_commit)
     return "".join(
         new_action + line[4:]  # replace "pick" with `new_action`; len("pick") == 4
@@ -979,10 +960,8 @@ def change_first_action(new_action, base_commit, buffer_content):
     )
 
 
-def fixup_commits(fixup_commits, base_commit, buffer_content):
-    # type: (List[Commit], str, str) -> str
-    def inner():
-        # type: () -> Iterator[str]
+def fixup_commits(fixup_commits: List[Commit], base_commit: str, buffer_content: str) -> str:
+    def inner() -> Iterator[str]:
         # The algorithm assumes that all commit hashes provided
         # have the same length, short or long
         needle = "pick {} ".format(base_commit)
@@ -1003,8 +982,7 @@ def fixup_commits(fixup_commits, base_commit, buffer_content):
 
 
 def squash_commits(commits: List[str], base_commit: str, buffer_content: str) -> str:
-    def inner():
-        # type: () -> Iterator[str]
+    def inner() -> Iterator[str]:
         needle = "pick {} ".format(base_commit)
         to_squash = {"pick {} ".format(commit) for commit in commits}
         prefix_len = 6 + len(commits[0])  # 6 == len("pick  ")
@@ -1022,8 +1000,7 @@ def squash_commits(commits: List[str], base_commit: str, buffer_content: str) ->
 
 
 def drop_commits(commits: List[str], _base_commit: str, buffer_content: str) -> str:
-    def inner():
-        # type: () -> Iterator[str]
+    def inner() -> Iterator[str]:
         prefixes = {"pick {} ".format(commit) for commit in commits}
         prefix_len = 6 + len(commits[0])  # 6 == len("pick  ")
         for line in buffer_content.splitlines():
@@ -1038,8 +1015,7 @@ def drop_commits(commits: List[str], _base_commit: str, buffer_content: str) -> 
 
 
 def insert_commits(insert_at: str, commits: List[str], _base_commit: str, buffer_content: str) -> str:
-    def inner():
-        # type: () -> Iterator[str]
+    def inner() -> Iterator[str]:
         needle = "pick {} ".format(insert_at)
         prefixes = {"pick {} ".format(commit) for commit in commits}
         prefix_len = 6 + len(commits[0])  # 6 == len("pick  ")
@@ -1144,8 +1120,7 @@ class gs_rebase_extract_commits(GsTextCommand, RebaseCommand):
         "onto": ask_for_branch_,
     }
 
-    def run(self, edit, ref, commits, onto, copy=False):
-        # type: (sublime.Edit, str, List[str], str, bool) -> None
+    def run(self, edit: sublime.Edit, ref: str, commits: List[str], onto: str, copy: bool = False) -> None:
         def program():
             with await_todo_list(partial(copy_commits if copy else extract_commits, ref, commits)):
                 self.rebase(
@@ -1172,8 +1147,7 @@ class gs_rebase_just_autosquash(GsTextCommand, RebaseCommand):
         "commitish": extract_parent_symbol_from_graph,
     }
 
-    def run(self, edit, commitish):
-        # type: (sublime.Edit, str) -> None
+    def run(self, edit: sublime.Edit, commitish: str) -> None:
         if not self.commit_is_ancestor_of_head(commitish):
             flash(self.view, "Selected commit is not part of the current branch.")
             return
@@ -1215,8 +1189,7 @@ class gs_rebase_skip(sublime_plugin.WindowCommand, RebaseCommand):
         self.rebase('--skip')
 
 
-def _get_setting(self, setting, default_value):
-    # type: (GsCommand, str, _T) -> _T
+def _get_setting(self: GsCommand, setting: str, default_value: _T) -> _T:
     view = self._current_view()
     if not view:
         return default_value
@@ -1228,13 +1201,11 @@ def _get_setting(self, setting, default_value):
 DEFAULT_VALUE = True
 
 
-def provide_rebase_merges(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def provide_rebase_merges(self: GsCommand, args: Args, done: Kont) -> None:
     done(_get_setting(self, "git_savvy.log_graph_view.rebase_merges", DEFAULT_VALUE))
 
 
-def provide_update_refs(self, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def provide_update_refs(self: GsCommand, args: Args, done: Kont) -> None:
     done(
         _get_setting(self, "git_savvy.log_graph_view.update_refs", DEFAULT_VALUE)
         if self.git_version >= VERSION_WITH_UPDATE_REFS else
@@ -1242,8 +1213,7 @@ def provide_update_refs(self, args, done):
     )
 
 
-def follow_new_commit(self, commitish):
-    # type: (GsTextCommand, str) -> Callable[[], None]
+def follow_new_commit(self: GsTextCommand, commitish: str) -> Callable[[], None]:
     """Set `follow` to the commit that got rewritten.
 
     Note that `commitish` is the start commit of the rebase, thus typically the
@@ -1266,8 +1236,7 @@ def follow_new_commit(self, commitish):
     return sideeffect
 
 
-def follow_head(self):
-    # type: (GsTextCommand) -> Callable[[], None]
+def follow_head(self: GsTextCommand) -> Callable[[], None]:
     settings = self.view.settings()
     if not settings.get("git_savvy.log_graph_view"):
         return lambda: None
@@ -1285,8 +1254,11 @@ class gs_rebase_interactive(GsTextCommand, RebaseCommand):
     }
 
     @on_new_thread
-    def run(self, edit, commitish, rebase_merges, update_refs):
-        # type: (sublime.Edit, str, Optional[bool], Optional[bool]) -> None
+    def run(self,
+            edit: sublime.Edit,
+            commitish: str,
+            rebase_merges: Optional[bool],
+            update_refs: Optional[bool]) -> None:
         self.rebase(
             '--interactive',
             (
@@ -1313,8 +1285,12 @@ class gs_rebase_interactive_onto_branch(GsTextCommand, RebaseCommand):
     }
 
     @on_new_thread
-    def run(self, edit, commitish, onto, rebase_merges, update_refs):
-        # type: (sublime.Edit, str, str, Optional[bool], Optional[bool]) -> None
+    def run(self,
+            edit: sublime.Edit,
+            commitish: str,
+            onto: str,
+            rebase_merges: Optional[bool],
+            update_refs: Optional[bool]) -> None:
         self.rebase(
             '--interactive',
             (
@@ -1342,8 +1318,7 @@ class gs_rebase_on_branch(GsTextCommand, RebaseCommand):
     }
 
     @on_new_thread
-    def run(self, edit, on, rebase_merges, update_refs):
-        # type: (sublime.Edit, str, Optional[bool], Optional[bool]) -> None
+    def run(self, edit: sublime.Edit, on: str, rebase_merges: Optional[bool], update_refs: Optional[bool]) -> None:
         self.rebase(
             (
                 yes_no_switch("--rebase-merges", rebase_merges)

@@ -1,3 +1,4 @@
+from __future__ import annotations
 import sublime
 from webbrowser import open as open_in_browser
 import urllib
@@ -234,8 +235,7 @@ class gs_github_create_pull_request(GsWindowCommand, git_mixins.GithubRemotesMix
         else:
             self.open_comparison_in_browser(current_branch.upstream)
 
-    def open_comparison_in_browser(self, upstream):
-        # type: (Upstream) -> None
+    def open_comparison_in_browser(self, upstream: Upstream) -> None:
         remotes = self.get_remotes()
 
         remote_url = remotes[upstream.remote]

@@ -1,10 +1,10 @@
+from __future__ import annotations
 from GitSavvy.core.git_command import mixin_base
 
 
 class StageUnstageMixin(mixin_base):
 
-    def stage_file(self, *fpath, force=True):
-        # type: (str, bool) -> None
+    def stage_file(self, *fpath: str, force: bool = True) -> None:
         """
         Given an absolute path or path relative to the repo's root, stage
         the file.
@@ -22,8 +22,7 @@ class StageUnstageMixin(mixin_base):
             *fpath
         )
 
-    def unstage_file(self, *fpath):
-        # type: (str) -> None
+    def unstage_file(self, *fpath: str) -> None:
         """
         Given an absolute path or path relative to the repo's root, unstage
         the file.

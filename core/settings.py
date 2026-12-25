@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import lru_cache
 import os
 
@@ -15,8 +16,7 @@ from typing import Dict
 
 
 class GitSavvySettings:
-    def __init__(self, window=None):
-        # type: (sublime.Window) -> None
+    def __init__(self, window: sublime.Window = None) -> None:
         self._window = window or sublime.active_window()
         self._global_settings = get_global_settings()
 
@@ -34,23 +34,20 @@ CHANGE_COUNT = 0
 
 
 class ProjectFileChanges(sublime_plugin.EventListener):
-    def on_post_save(self, view):
-        # type: (sublime.View) -> None
+    def on_post_save(self, view: sublime.View) -> None:
         global CHANGE_COUNT
         file_path = view.file_name()
         if file_path and file_path.endswith(".sublime-project"):
             CHANGE_COUNT += 1
 
 
-def get_project_settings(window):
-    # type: (sublime.Window) -> Dict
+def get_project_settings(window: sublime.Window) -> Dict:
     global CHANGE_COUNT
     return _get_project_settings(window.id(), CHANGE_COUNT)
 
 
 @lru_cache(maxsize=16)
-def _get_project_settings(wid, _counter):
-    # type: (sublime.WindowId, int) -> Dict
+def _get_project_settings(wid: sublime.WindowId, _counter: int) -> Dict:
     window = sublime.Window(wid)
     project_data = window.project_data()
     if not project_data:
@@ -94,8 +91,7 @@ class SettingsMixin:
             self._savvy_settings = GitSavvySettings(window)
         return self._savvy_settings
 
-    def some_window(self):
-        # type: () -> sublime.Window
+    def some_window(self) -> sublime.Window:
         return (
             maybe(lambda: self.window)  # type: ignore[attr-defined]
             or maybe(lambda: self.view.window())  # type: ignore[attr-defined]

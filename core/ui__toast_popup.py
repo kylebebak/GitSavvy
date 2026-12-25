@@ -11,7 +11,7 @@ import sublime
 __all__ = ("show_toast", "show_popup")
 
 
-IDS = partial(next, count())  # type: Callable[[], int]
+IDS: Callable[[], int] = partial(next, count())
 HIDE_POPUP_TIMERS: Dict[sublime.ViewId, int] = {}
 POPUPS: Dict[sublime.ViewId, Tuple[int, int]] = {}
 DEFAULT_TIMEOUT = 2500  # [ms]

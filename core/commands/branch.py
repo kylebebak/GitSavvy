@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import lru_cache
 import inspect
 import re
@@ -42,13 +43,11 @@ NOT_MERGED_WARNING = re.compile(r"the branch.*is not fully merged", re.I)
 CANT_DELETE_USED_BRANCH = re.compile(r"cannot delete branch .+ (checked out|used by worktree) at ", re.I)
 
 
-def just(value):
-    # type: (T) -> Callable[..., T]
+def just(value: T) -> Callable[..., T]:
     return lambda: value
 
 
-def call_with_wanted_args(fn, args):
-    # type: (Callable[..., T], Args) -> T
+def call_with_wanted_args(fn: Callable[..., T], args: Args) -> T:
     fs = _signature(fn)
     return fn(**{k: args[k] for k in fs.parameters.keys() if k in args})
 
@@ -59,8 +58,7 @@ def _signature(fn):
 
 
 def ask_for_name(caption=just(NEW_BRANCH_PROMPT), initial_text=just("")):
-    def handler(cmd, args, done, initial_text_=None):
-        # type: (GsWindowCommand, Args, Kont, str) -> None
+    def handler(cmd: GsWindowCommand, args: Args, done: Kont, initial_text_: str = None) -> None:
         def done_(branch_name):
             branch_name = branch_name.strip().replace(" ", "-")
             if not branch_name:
@@ -84,8 +82,7 @@ class gs_create_branch(GsWindowCommand):
         "branch_name": ask_for_name(),
     }
 
-    def run(self, branch_name, start_point=None, force=False):
-        # type: (str, str, bool) -> None
+    def run(self, branch_name: str, start_point: str = None, force: bool = False) -> None:
         try:
             self.git_throwing_silently(
                 "branch",
@@ -134,8 +131,7 @@ class gs_rename_branch(GsWindowCommand):
         ),
     }
 
-    def run(self, branch, new_name):
-        # type: (str, str) -> None
+    def run(self, branch: str, new_name: str) -> None:
         if branch == new_name:
             return
         self.git("branch", "-m", branch, new_name)
@@ -160,8 +156,7 @@ class gs_delete_branch(GsWindowCommand):
     }
 
     @util.actions.destructive(description="delete a local branch")
-    def run(self, branch, force=False):
-        # type: (str, bool) -> None
+    def run(self, branch: str, force: bool = False) -> None:
         if force:
             rv = self.git("branch", "-D", branch)
         else:
@@ -190,8 +185,7 @@ class gs_delete_branch(GsWindowCommand):
         )
         util.view.refresh_gitsavvy_interfaces(self.window)
 
-    def offer_force_deletion(self, branch_name):
-        # type: (str) -> None
+    def offer_force_deletion(self, branch_name: str) -> None:
         show_actions_panel(self.window, [
             noop("Abort, '{}' is not fully merged.".format(branch_name)),
             (

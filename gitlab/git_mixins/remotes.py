@@ -1,3 +1,4 @@
+from __future__ import annotations
 from GitSavvy.core.git_mixins.branches import Upstream
 
 
@@ -17,8 +18,7 @@ UPSTREAM_NOT_SET = Upstream("", "", "", "")
 
 
 class GitLabRemotesMixin(base):
-    def read_gitsavvy_config(self):
-        # type: () -> Dict[str, str]
+    def read_gitsavvy_config(self) -> Dict[str, str]:
         return dict(
             line[9:].split()
             for line in self.git(
@@ -29,17 +29,15 @@ class GitLabRemotesMixin(base):
             ).splitlines()
         )
 
-    def get_integrated_branch_name(self):
-        # type: () -> Optional[str]
+    def get_integrated_branch_name(self) -> Optional[str]:
         return self.read_gitsavvy_config().get("glbranch")
 
     def get_integrated_remote_name(
         self,
-        remotes,
-        current_upstream=UPSTREAM_NOT_SET,
-        configured_remote_name=NOTSET
-    ):
-        # type: (Dict[name, url], Optional[Upstream], Optional[str]) -> name
+        remotes: Dict[name, url],
+        current_upstream: Optional[Upstream] = UPSTREAM_NOT_SET,
+        configured_remote_name: Optional[str] = NOTSET
+    ) -> name:
         if len(remotes) == 0:
             raise ValueError("GitLab integration will not function when no remotes defined.")
 
@@ -62,14 +60,12 @@ class GitLabRemotesMixin(base):
 
         raise ValueError("Cannot determine GitLab integrated remote.")
 
-    def get_integrated_remote_url(self):
-        # type: () -> url
+    def get_integrated_remote_url(self) -> url:
         remotes = self.get_remotes()
         configured_remote_name = self.get_integrated_remote_name(remotes)
         return remotes[configured_remote_name]
 
-    def guess_gitlab_remote(self, remotes):
-        # type: (Dict[name, url]) -> Optional[name]
+    def guess_gitlab_remote(self, remotes: Dict[name, url]) -> Optional[name]:
         if len(remotes) == 1:
             return list(remotes.keys())[0]
 

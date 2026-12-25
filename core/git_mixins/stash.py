@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 
 from GitSavvy.core.git_command import mixin_base
@@ -15,8 +16,7 @@ class Stash(NamedTuple):
 class StashMixin(mixin_base):
 
     @cache_in_store_as("stashes")
-    def get_stashes(self):
-        # type: () -> List[Stash]
+    def get_stashes(self) -> List[Stash]:
         """
         Return a list of stashes in the repo.
         """
@@ -32,35 +32,30 @@ class StashMixin(mixin_base):
 
         return stashes
 
-    def show_stash(self, id):
-        # type: (StashId) -> str
+    def show_stash(self, id: StashId) -> str:
         show_diffstat = self.savvy_settings.get("show_diffstat", True)
         stash_name = "stash@{{{}}}".format(id)
         return self.git("stash", "show", "--no-color", "--stat" if show_diffstat else None, "-p", stash_name)
 
-    def apply_stash(self, id):
-        # type: (StashId) -> None
+    def apply_stash(self, id: StashId) -> None:
         """
         Apply stash with provided id.
         """
         self.git("stash", "apply", "stash@{{{}}}".format(id))
 
-    def pop_stash(self, id):
-        # type: (StashId) -> None
+    def pop_stash(self, id: StashId) -> None:
         """
         Pop stash with provided id.
         """
         self.git("stash", "pop", "stash@{{{}}}".format(id))
 
-    def create_stash(self, description, include_untracked=False):
-        # type: (str, bool) -> None
+    def create_stash(self, description: str, include_untracked: bool = False) -> None:
         """
         Create stash with provided description from working files.
         """
         self.git("stash", "save", "-k", "-u" if include_untracked else None, description)
 
-    def drop_stash(self, id):
-        # type: (StashId) -> str
+    def drop_stash(self, id: StashId) -> str:
         """
         Drop stash with provided id.
         """

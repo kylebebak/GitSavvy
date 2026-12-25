@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os
 import shutil
 from types import SimpleNamespace
@@ -203,8 +204,7 @@ class RewriteMixin(mixin_base):
                 shutil.rmtree(self._rebase_replay_dir)
 
     @property
-    def _rebase_replay_dir(self):
-        # type: () -> str
+    def _rebase_replay_dir(self) -> str:
         """
         A directory to store meta data for `rewrite_active_branch`
         """

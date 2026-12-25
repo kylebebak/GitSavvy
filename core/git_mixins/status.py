@@ -40,8 +40,7 @@ class WorkingDirState:
     merge_conflicts: List[FileStatus]
 
     @property
-    def is_clean(self):
-        # type: () -> bool
+    def is_clean(self) -> bool:
         return not (
             self.staged_files
             or self.unstaged_files
@@ -73,8 +72,7 @@ else:
 
 class StatusMixin(mixin_base):
 
-    def _get_status(self):
-        # type: () -> List[str]
+    def _get_status(self) -> List[str]:
         return self.git(
             "status",
             "--porcelain",
@@ -83,12 +81,10 @@ class StatusMixin(mixin_base):
             custom_environ={"GIT_OPTIONAL_LOCKS": "0"}
         ).rstrip("\x00").split("\x00")
 
-    def update_working_dir_status(self):
-        # type: () -> None
+    def update_working_dir_status(self) -> None:
         self.get_working_dir_status()
 
-    def get_working_dir_status(self):
-        # type: () -> WorkingDirState
+    def get_working_dir_status(self) -> WorkingDirState:
         lines = self._get_status()
         files = self._parse_status_for_file_statuses(lines)
         working_dir_status = self._group_status_entries(files)
@@ -107,8 +103,7 @@ class StatusMixin(mixin_base):
         })
         return working_dir_status
 
-    def _parse_status_for_file_statuses(self, lines):
-        # type: (List[str]) -> List[FileStatus]
+    def _parse_status_for_file_statuses(self, lines: List[str]) -> List[FileStatus]:
         porcelain_entries = iter(lines[1:])
         entries = []
 
@@ -126,8 +121,7 @@ class StatusMixin(mixin_base):
 
         return entries
 
-    def _group_status_entries(self, file_status_list):
-        # type: (List[FileStatus]) -> WorkingDirState
+    def _group_status_entries(self, file_status_list: List[FileStatus]) -> WorkingDirState:
         """
         Take entries from `git status` and sort them into groups.
         """
@@ -152,8 +146,7 @@ class StatusMixin(mixin_base):
             merge_conflicts=conflicts,
         )
 
-    def _get_branch_status_components(self, lines):
-        # type: (List[str]) -> HeadState
+    def _get_branch_status_components(self, lines: List[str]) -> HeadState:
         """
         Return a tuple of:
 
@@ -193,8 +186,10 @@ class StatusMixin(mixin_base):
 
         return HeadState(False, branch, remote, clean, ahead, behind, bool(gone))
 
-    def _format_branch_status(self, branch_status, working_dir_status, delim="\n           "):
-        # type: (HeadState, WorkingDirState, str) -> str
+    def _format_branch_status(self,
+                              branch_status: HeadState,
+                              working_dir_status: WorkingDirState,
+                              delim: str = "\n           ") -> str:
         detached, branch, remote, clean, ahead, behind, gone = branch_status
 
         secondary = []
@@ -259,8 +254,7 @@ class StatusMixin(mixin_base):
 
         return delim.join([status] + secondary) if secondary else status
 
-    def _format_branch_status_short(self, branch_status):
-        # type: (HeadState) -> str
+    def _format_branch_status_short(self, branch_status: HeadState) -> str:
         if self.in_rebase():
             rebase_progress = self._rebase_progress()
             return "(no branch, rebasing {}{})".format(
@@ -322,12 +316,10 @@ class StatusMixin(mixin_base):
     def rebase_branch_name(self):
         return self._read_rebase_file("head-name").replace("refs/heads/", "")
 
-    def rebase_orig_head(self):
-        # type: () -> str
+    def rebase_orig_head(self) -> str:
         return self._read_rebase_file("orig-head")
 
-    def rebase_conflict_at(self):
-        # type: () -> str
+    def rebase_conflict_at(self) -> str:
         if self.in_rebase_merge():
             return (
                 self._read_rebase_file("stopped-sha")
@@ -336,12 +328,10 @@ class StatusMixin(mixin_base):
         else:
             return self._read_rebase_file("original-commit")
 
-    def rebase_onto_commit(self):
-        # type: () -> str
+    def rebase_onto_commit(self) -> str:
         return self._read_rebase_file("onto")
 
-    def rebase_stopped_at(self):
-        # type: () -> str
+    def rebase_stopped_at(self) -> str:
         commit_hash = self._read_git_file("REBASE_HEAD")
         if not commit_hash:
             return ""
@@ -364,15 +354,13 @@ class StatusMixin(mixin_base):
         else:
             return item
 
-    def _rebase_progress(self):
-        # type: () -> str
+    def _rebase_progress(self) -> str:
         cursor, total = self._read_rebase_file("msgnum"), self._read_rebase_file("end")
         if cursor and total:
             return "{}/{}".format(cursor, total)
         return ""
 
-    def _read_rebase_file(self, fname):
-        # type: (str) -> str
+    def _read_rebase_file(self, fname: str) -> str:
         path = os.path.join(self._rebase_dir, fname)
         try:
             with open(path, "r") as f:
@@ -380,8 +368,7 @@ class StatusMixin(mixin_base):
         except Exception:
             return ""
 
-    def _read_git_file(self, *fname):
-        # type: (str) -> str
+    def _read_git_file(self, *fname: str) -> str:
         path = os.path.join(self.git_dir, *fname)
         try:
             with open(path, "r") as f:
@@ -389,32 +376,26 @@ class StatusMixin(mixin_base):
         except Exception:
             return ""
 
-    def in_merge(self):
-        # type: () -> bool
+    def in_merge(self) -> bool:
         return os.path.exists(os.path.join(self.git_dir, "MERGE_HEAD"))
 
-    def merge_head(self):
-        # type: () -> str
+    def merge_head(self) -> str:
         path = os.path.join(self.git_dir, "MERGE_HEAD")
         with open(path, "r") as f:
             commit_hash = f.read().strip()
         return self.get_short_hash(commit_hash)
 
-    def in_cherry_pick(self):
-        # type: () -> bool
+    def in_cherry_pick(self) -> bool:
         return os.path.exists(os.path.join(self.git_dir, "CHERRY_PICK_HEAD"))
 
-    def cherry_pick_head(self):
-        # type: () -> str
+    def cherry_pick_head(self) -> str:
         commit_hash = self._read_git_file("CHERRY_PICK_HEAD")
         return self.get_short_hash(commit_hash) if commit_hash else ""
 
-    def in_revert(self):
-        # type: () -> bool
+    def in_revert(self) -> bool:
         return os.path.exists(os.path.join(self.git_dir, "REVERT_HEAD"))
 
-    def revert_head(self):
-        # type: () -> str
+    def revert_head(self) -> str:
         commit_hash = self._read_git_file("REVERT_HEAD")
         return self.get_short_hash(commit_hash) if commit_hash else ""
 
@@ -425,8 +406,7 @@ class StatusMixin(mixin_base):
         commit_hash = self._read_git_file("BISECT_START")
         return self.get_short_hash(commit_hash) if commit_hash else ""
 
-    def conflicting_files_(self):
-        # type: () -> List[str]
+    def conflicting_files_(self) -> List[str]:
         # List all files that are or *were* conflicting.  This is a bit of a hack
         # as I could not find an API for that.  Note that this is not `git ls-files -u`
         # or `git diff --name-only --diff-filter=U` because we want to see also files
@@ -451,8 +431,7 @@ class StatusMixin(mixin_base):
             if line.startswith("#\t")
         ]
 
-    def check_for_conflict_markers(self, file_paths):
-        # type: (List[str]) -> Set[str]
+    def check_for_conflict_markers(self, file_paths: List[str]) -> Set[str]:
         to_check = set(file_paths) & set(self.conflicting_files_())
         if not to_check:
             return set()

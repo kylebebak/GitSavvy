@@ -508,8 +508,7 @@ class gs_show_file_at_commit_open_graph_context(GsTextCommand):
 
 
 class gs_show_file_at_commit_open_info_popup(GsTextCommand):
-    def run(self, edit):
-        # type: (...) -> None
+    def run(self, edit) -> None:
         settings = self.view.settings()
         commit_hash = settings.get("git_savvy.show_file_at_commit_view.commit")
         show_patch = self.savvy_settings.get("show_full_commit_info")

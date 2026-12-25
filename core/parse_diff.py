@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import partial
 from itertools import chain, dropwhile, groupby, takewhile
 import re
@@ -17,8 +18,7 @@ class SplittedDiff(NamedTuple):
     hunks: Tuple['Hunk', ...]
 
     @classmethod
-    def from_string(cls, text, offset=0):
-        # type: (str, int) -> SplittedDiff
+    def from_string(cls, text: str, offset: int = 0) -> SplittedDiff:
         commits, headers, hunks = [], [], []
         sections = (
             (match.group(1), match.start())
@@ -38,58 +38,50 @@ class SplittedDiff(NamedTuple):
         )
 
     @classmethod
-    def from_view(cls, view):
-        # type: (sublime.View) -> SplittedDiff
+    def from_view(cls, view: sublime.View) -> SplittedDiff:
         return cls.from_string(view.substr(sublime.Region(0, view.size())))
 
-    def is_combined_diff(self):
-        # type: () -> bool
+    def is_combined_diff(self) -> bool:
         for head in self.headers:
             if head.first_line().startswith("diff --cc "):
                 return True
         return False
 
-    def head_and_hunk_for_pt(self, pt):
-        # type: (int) -> Optional[Tuple[FileHeader, Hunk]]
+    def head_and_hunk_for_pt(self, pt: int) -> Optional[Tuple[FileHeader, Hunk]]:
         hunk = self.hunk_for_pt(pt)
         if hunk:
             return self.head_for_hunk(hunk), hunk
         else:
             return None
 
-    def hunk_for_pt(self, pt):
-        # type: (int) -> Optional[Hunk]
+    def hunk_for_pt(self, pt: int) -> Optional[Hunk]:
         for hunk in self.hunks:
             if hunk.a <= pt < hunk.b:
                 return hunk
         else:
             return None
 
-    def first_hunk_after_pt(self, pt):
-        # type: (int) -> Optional[Hunk]
+    def first_hunk_after_pt(self, pt: int) -> Optional[Hunk]:
         for hunk in self.hunks:
             if hunk.a > pt:
                 return hunk
         else:
             return None
 
-    def head_for_pt(self, pt):
-        # type: (int) -> Optional[FileHeader]
+    def head_for_pt(self, pt: int) -> Optional[FileHeader]:
         for header in reversed(self.headers):
             if header.a <= pt:
                 return header
         else:
             return None
 
-    def head_for_hunk(self, hunk):
-        # type: (Hunk) -> FileHeader
+    def head_for_hunk(self, hunk: Hunk) -> FileHeader:
         return max(
             (header for header in self.headers if header.a < hunk.a),
             key=lambda h: h.a
         )
 
-    def hunks_for_head(self, head):
-        # type: (FileHeader) -> Iterator[Hunk]
+    def hunks_for_head(self, head: FileHeader) -> Iterator[Hunk]:
         return takewhile(
             lambda x: isinstance(x, Hunk),
             tail(dropwhile(
@@ -98,8 +90,7 @@ class SplittedDiff(NamedTuple):
             ))
         )
 
-    def commit_for_hunk(self, hunk):
-        # type: (Hunk) -> Optional[CommitHeader]
+    def commit_for_hunk(self, hunk: Hunk) -> Optional[CommitHeader]:
         try:
             return max(
                 (commit for commit in self.commits if commit.a < hunk.a),
@@ -108,16 +99,14 @@ class SplittedDiff(NamedTuple):
         except ValueError:
             return None
 
-    def commit_before_pt(self, pt):
-        # type: (int) -> Optional[CommitHeader]
+    def commit_before_pt(self, pt: int) -> Optional[CommitHeader]:
         for commit_header in reversed(self.commits):
             if commit_header.a <= pt:
                 return commit_header
         else:
             return None
 
-    def commit_hash_before_pt(self, pt):
-        # type: (int) -> Optional[str]
+    def commit_hash_before_pt(self, pt: int) -> Optional[str]:
         commit_header = self.commit_before_pt(pt)
         return commit_header.commit_hash() if commit_header else None
 
@@ -126,8 +115,7 @@ HEADER_TO_FILE_RE = re.compile(r'\+\+\+ b/(.+?)\t?$')
 
 
 class CommitHeader(TextRange):
-    def commit_hash(self):
-        # type: () -> Optional[str]
+    def commit_hash(self) -> Optional[str]:
         first_line = self.text[:self.text.index('\n')]
         if first_line.startswith('commit '):
             return first_line.split(' ')[1]
@@ -135,31 +123,26 @@ class CommitHeader(TextRange):
 
 
 class FileHeader(TextRange):
-    def to_filename(self):
-        # type: () -> Optional[str]
+    def to_filename(self) -> Optional[str]:
         match = HEADER_TO_FILE_RE.search(self.text)
         if not match:
             return None
 
         return match.group(1)
 
-    def first_line(self):
-        # type: () -> str
+    def first_line(self) -> str:
         return self.text[:self.text.index('\n')]
 
 
 class Hunk(TextRange):
-    def mode_len(self):
-        # type: () -> int
+    def mode_len(self) -> int:
         return len(list(takewhile(lambda x: x == '@', self.text))) - 1
 
-    def header(self):
-        # type: () -> HunkHeader
+    def header(self) -> HunkHeader:
         content_start = self.text.index('\n') + 1
         return HunkHeader(self.text[:content_start], self.a, self.a + content_start)
 
-    def content(self):
-        # type: () -> HunkContent
+    def content(self) -> HunkContent:
         content_start = self.text.index('\n') + 1
         return HunkContent(
             self.text[content_start:],
@@ -177,8 +160,7 @@ class UnsupportedCombinedDiff(RuntimeError):
 
 
 class HunkHeader(TextRange):
-    def to_line_start(self):
-        # type: () -> LineNo
+    def to_line_start(self) -> LineNo:
         """Extract the starting line at "b" encoded in the hunk header
 
         T.i. for "@@ -685,8 +686,14 @@ ..." extract the "686".
@@ -186,8 +168,7 @@ class HunkHeader(TextRange):
         metadata = self.safely_parse_metadata()
         return metadata[-1][0]
 
-    def parse(self):
-        # type: () -> Tuple[LineNo, int, LineNo, int]
+    def parse(self) -> Tuple[LineNo, int, LineNo, int]:
         """Extract the line start and length data for a normal patch.
 
         T.i. for "@@ -685,8 +686,14 @@ ..." extract `(685, 8, 686, 14)`.
@@ -200,8 +181,7 @@ class HunkHeader(TextRange):
         assert len(metadata) == 2
         return tuple(flatten(metadata))  # type: ignore[return-value]
 
-    def safely_parse_metadata(self):
-        # type: () -> List[Tuple[LineNo, int]]
+    def safely_parse_metadata(self) -> List[Tuple[LineNo, int]]:
         """Extract all line start/length pairs from the hunk header
 
         T.i. for "@@ -685,8 +686,14 @@ ..." extract `[(685, 8), (686, 14)]`.
@@ -218,27 +198,22 @@ class HunkHeader(TextRange):
 
 
 class HunkLine(TextRange):
-    def __init__(self, text, a=0, b=None, mode_len=1):
-        # type: (str, int, int, int) -> None
+    def __init__(self, text: str, a: int = 0, b: int = None, mode_len: int = 1) -> None:
         super().__init__(text, a, b)
-        self.mode_len = mode_len  # type: Final[int]
+        self.mode_len: Final[int] = mode_len
 
-    def is_from_line(self):
-        # type: () -> bool
+    def is_from_line(self) -> bool:
         return '-' in self.mode
 
-    def is_to_line(self):
-        # type: () -> bool
+    def is_to_line(self) -> bool:
         return '+' in self.mode
 
     @property
-    def mode(self):
-        # type: () -> str
+    def mode(self) -> str:
         return self.text[:self.mode_len]
 
     @property
-    def content(self):
-        # type: () -> str
+    def content(self) -> str:
         return self.text[self.mode_len:]
 
     def is_context(self):
@@ -249,18 +224,15 @@ class HunkLine(TextRange):
 
 
 class HunkContent(TextRange):
-    def __init__(self, text, a=0, b=None, mode_len=1):
-        # type: (str, int, int, int) -> None
+    def __init__(self, text: str, a: int = 0, b: int = None, mode_len: int = 1) -> None:
         super().__init__(text, a, b)
-        self.mode_len = mode_len  # type: Final[int]
+        self.mode_len: Final[int] = mode_len
 
-    def lines(self):  # type: ignore
-        # type: () -> List[HunkLine]
+    def lines(self) -> List[HunkLine]:  # type: ignore
         factory = partial(HunkLine, mode_len=self.mode_len)
         return super().lines(factory=factory)  # type: ignore
 
-    def chunks(self):
-        # type: () -> List[TextRange]
+    def chunks(self) -> List[TextRange]:
         chunks = []
         for is_chunk, lines in groupby(self.lines(), key=lambda line: not line.is_context()):
             if is_chunk:

@@ -29,8 +29,7 @@ T = TypeVar('T')
 
 
 @contextmanager
-def print_runtime(message):
-    # type: (str) -> Iterator[None]
+def print_runtime(message: str) -> Iterator[None]:
     start_time = time.perf_counter()
     yield
     end_time = time.perf_counter()
@@ -49,12 +48,10 @@ def measure_runtime():
     ms.get = lambda: duration
 
 
-def print_runtime_marks():
-    # type: () -> Callable[[str], None]
+def print_runtime_marks() -> Callable[[str], None]:
     start_time = time.perf_counter()
 
-    def print_mark(message):
-        # type: (str) -> None
+    def print_mark(message: str) -> None:
         end_time = time.perf_counter()
         duration = round((end_time - start_time) * 1000)
         thread_name = threading.current_thread().name[0]
@@ -67,8 +64,7 @@ class timer:
     def __init__(self):
         self._start_time = time.perf_counter()
 
-    def passed(self, ms):
-        # type: (int) -> bool
+    def passed(self, ms: int) -> bool:
         cur_time = time.perf_counter()
         duration = (cur_time - self._start_time) * 1000
         return duration > ms
@@ -80,16 +76,14 @@ def is_younger_than(timedelta: datetime.timedelta, now: datetime.datetime, times
 
 
 @contextmanager
-def eat_but_log_errors(exception=Exception):
-    # type: (Type[Exception]) -> Iterator[None]
+def eat_but_log_errors(exception: Type[Exception] = Exception) -> Iterator[None]:
     try:
         yield
     except exception:
         traceback.print_exc()
 
 
-def hprint(msg):
-    # type: (str) -> None
+def hprint(msg: str) -> None:
     """Print help message for e.g. a failed action"""
     # Note this does a plain and boring print. We use it to
     # mark some usages of print throughout the code-base.
@@ -98,8 +92,7 @@ def hprint(msg):
     print(msg)
 
 
-def uprint(msg):
-    # type: (str) -> None
+def uprint(msg: str) -> None:
     """Print help message for undoing actions"""
     # Note this does a plain and boring print. We use it to
     # mark some usages of print throughout the code-base.
@@ -108,8 +101,7 @@ def uprint(msg):
     print(msg)
 
 
-def flash(view, message):
-    # type: (sublime.View, str) -> None
+def flash(view: sublime.View, message: str) -> None:
     """ Flash status message on view's window. """
     window = view.window()
     if window:
@@ -121,8 +113,7 @@ DURATION = 0.4
 STYLE = {"scope": "git_savvy.graph.dot", "flags": sublime.RegionFlags.NO_UNDO}
 
 
-def flash_regions(view, regions, key="default"):
-    # type: (sublime.View, Sequence[sublime.Region], str) -> None
+def flash_regions(view: sublime.View, regions: Sequence[sublime.Region], key: str = "default") -> None:
     region_key = HIGHLIGHT_REGION_KEY.format(key)
     view.add_regions(region_key, regions, **STYLE)  # type: ignore[arg-type]
 
@@ -132,13 +123,11 @@ def flash_regions(view, regions, key="default"):
     )
 
 
-def erase_regions(view, region_key):
-    # type: (sublime.View, str) -> None
+def erase_regions(view: sublime.View, region_key: str) -> None:
     view.erase_regions(region_key)
 
 
-def yes_no_switch(name, value):
-    # type: (str, Optional[bool]) -> Optional[str]
+def yes_no_switch(name: str, value: Optional[bool]) -> Optional[str]:
     assert name.startswith("--")
     if value is None:
         return None
@@ -147,8 +136,7 @@ def yes_no_switch(name, value):
     return "--no-{}".format(name[2:])
 
 
-def focus_view(view):
-    # type: (sublime.View) -> None
+def focus_view(view: sublime.View) -> None:
     window = view.window()
     if not window:
         return
@@ -171,8 +159,7 @@ else:
         })
 
 
-def line_indentation(line):
-    # type: (str) -> int
+def line_indentation(line: str) -> int:
     return len(line) - len(line.lstrip())
 
 
@@ -236,8 +223,7 @@ def proc_has_been_killed(proc: subprocess.Popen) -> bool:
 
 
 # `realpath` also supports `bytes` and we don't, hence the indirection
-def _resolve_path(path):
-    # type: (str) -> str
+def _resolve_path(path: str) -> str:
     return os.path.realpath(path)
 
 
@@ -251,8 +237,7 @@ if (
     except ImportError:
         resolve_path = _resolve_path
     else:
-        def resolve_path(path):
-            # type: (str) -> str
+        def resolve_path(path: str) -> str:
             rpath = _getfinalpathname(path)
             if rpath.startswith("\\\\?\\"):
                 rpath = rpath[4:]
@@ -264,8 +249,7 @@ else:
     resolve_path = _resolve_path
 
 
-def paths_upwards(path):
-    # type: (str) -> Iterator[str]
+def paths_upwards(path: str) -> Iterator[str]:
     while True:
         yield path
         path, name = os.path.split(path)
@@ -297,13 +281,12 @@ class Cache(OrderedDict):
             self.popitem(last=False)
 
 
-general_purpose_cache = Cache(maxsize=512)  # type: Dict[Tuple, Any]
+general_purpose_cache: Dict[Tuple, Any] = Cache(maxsize=512)
 
 
-def cached(not_if, cache=general_purpose_cache):
-    # type: (Dict[str, Callable], Dict[Tuple, Any]) -> Callable[[Callable[P, T]], Callable[P, T]]
-    def decorator(fn):
-        # type: (Callable[P, T]) -> Callable[P, T]
+def cached(not_if: Dict[str, Callable],
+           cache: Dict[Tuple, Any] = general_purpose_cache) -> Callable[[Callable[P, T]], Callable[P, T]]:
+    def decorator(fn: Callable[P, T]) -> Callable[P, T]:
         fn_s = inspect.signature(fn)
 
         def should_skip(arguments):
@@ -313,8 +296,7 @@ def cached(not_if, cache=general_purpose_cache):
             )
 
         @wraps(fn)
-        def decorated(*args, **kwargs):
-            # type: (P.args, P.kwargs) -> T
+        def decorated(*args: P.args, **kwargs: P.kwargs) -> T:
             arguments = _bind_arguments(fn_s, args, kwargs)
             if should_skip(arguments):
                 return fn(*args, **kwargs)
@@ -349,14 +331,11 @@ def _bind_arguments(sig, args, kwargs):
     }
 
 
-def cache_in_store_as(key):
-    # type: (str) -> Callable[[Callable[P, T]], Callable[P, T]]
+def cache_in_store_as(key: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
     """Store the return value of the decorated function in the store."""
-    def decorator(fn):
-        # type: (Callable[P, T]) -> Callable[P, T]
+    def decorator(fn: Callable[P, T]) -> Callable[P, T]:
         @wraps(fn)
-        def decorated(*args, **kwargs):
-            # type: (P.args, P.kwargs) -> T
+        def decorated(*args: P.args, **kwargs: P.kwargs) -> T:
             rv = fn(*args, **kwargs)
             self = args[0]
             self.update_store({key: rv})  # type: ignore[attr-defined]

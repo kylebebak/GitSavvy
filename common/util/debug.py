@@ -1,3 +1,4 @@
+from __future__ import annotations
 import json
 import shlex
 import threading
@@ -15,7 +16,7 @@ try:
 except NameError:
     enabled = False
 
-_log = []  # type: List[LogEntry]
+_log: List[LogEntry] = []
 ENCODING_NOT_UTF8 = "{} was sent as binaries and we dont know the encoding, not utf-8"
 last_working_dir = ""
 
@@ -57,33 +58,29 @@ def dprint(*args, **kwargs):
         print(*args, **kwargs)
 
 
-def print_cwd_change(cwd, left_space):
-    # type: (str, int) -> None
+def print_cwd_change(cwd: str, left_space: int) -> None:
     global last_working_dir
     if cwd != last_working_dir:
         last_working_dir = cwd
         print('\n', ' ' * left_space, '  [{}]'.format(cwd))
 
 
-def pretty_git_command(args):
-    # type: (Sequence[Optional[str]]) -> str
+def pretty_git_command(args: Sequence[Optional[str]]) -> str:
     return ' '.join(['git'] + list(map(_quote, filter_(args))))
 
 
-def _quote(arg):
-    # type: (str) -> str
+def _quote(arg: str) -> str:
     return "=".join(map(shlex.quote, arg.split("=")))
 
 
 def log_git(
-    command,  # type: Sequence[Optional[str]]
-    cwd,      # type: str
-    stdin,    # type: Optional[Union[str, bytes]]
-    stdout,   # type: Optional[Union[str, bytes]]
-    stderr,   # type: Optional[Union[str, bytes]]
-    seconds   # type: float
-):
-    # type: (...) -> None
+    command: Sequence[Optional[str]],
+    cwd: str,
+    stdin: Optional[Union[str, bytes]],
+    stdout: Optional[Union[str, bytes]],
+    stderr: Optional[Union[str, bytes]],
+    seconds: float
+) -> None:
     """ Add git command details to debug log """
     global enabled
     if enabled:

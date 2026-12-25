@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os
 
 import sublime
@@ -55,8 +56,7 @@ NATIVE_GIT_EDITOR_FILES = {
 
 
 class GitCommandFromTerminal(EventListener, SettingsMixin):
-    def on_load(self, view):
-        # type: (sublime.View) -> None
+    def on_load(self, view: sublime.View) -> None:
         file_path = view.file_name()
         if not file_path:
             return
@@ -73,8 +73,7 @@ class GitCommandFromTerminal(EventListener, SettingsMixin):
             # here.
             focus_view(view)
 
-    def on_pre_close(self, view):
-        # type: (sublime.View) -> None
+    def on_pre_close(self, view: sublime.View) -> None:
         file_path = view.file_name()
         if (
             file_path

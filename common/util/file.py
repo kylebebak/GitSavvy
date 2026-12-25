@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager
 import os
 
@@ -7,11 +8,10 @@ from GitSavvy.core.fns import maybe
 from typing import Dict
 
 
-syntax_file_map = {}  # type: Dict[str, str]
+syntax_file_map: Dict[str, str] = {}
 
 
-def guess_syntax_for_file(window, filename):
-    # type: (sublime.Window, str) -> str
+def guess_syntax_for_file(window: sublime.Window, filename: str) -> str:
     view = window.find_open_file(filename)
     if view:
         syntax = view.settings().get("syntax")
@@ -20,13 +20,11 @@ def guess_syntax_for_file(window, filename):
     return get_syntax_for_file(filename)
 
 
-def remember_syntax_choice(filename, syntax):
-    # type: (str, str) -> None
+def remember_syntax_choice(filename: str, syntax: str) -> None:
     syntax_file_map[get_file_extension(filename) or filename] = syntax
 
 
-def get_syntax_for_file(filename, default="Packages/Text/Plain text.tmLanguage"):
-    # type: (str, str) -> str
+def get_syntax_for_file(filename: str, default: str = "Packages/Text/Plain text.tmLanguage") -> str:
     return (
         syntax_file_map.get(filename)
         or syntax_file_map.get(get_file_extension(filename))
@@ -35,8 +33,7 @@ def get_syntax_for_file(filename, default="Packages/Text/Plain text.tmLanguage")
     )
 
 
-def get_file_extension(filename):
-    # type: (str) -> str
+def get_file_extension(filename: str) -> str:
     return os.path.splitext(filename)[1][1:]
 
 

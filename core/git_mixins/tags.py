@@ -31,8 +31,7 @@ REMOTE_TAGOPT_RE = re.compile(r"^remote\.(?P<branch_name>.+?)\.tagopt (?P<option
 class TagsMixin(mixin_base):
 
     @cache_in_store_as("local_tags")
-    def get_local_tags(self):
-        # type: () -> TagList
+    def get_local_tags(self) -> TagList:
         stdout = self.git(
             "for-each-ref",
             "--sort=-creatordate",
@@ -53,8 +52,7 @@ class TagsMixin(mixin_base):
         )
         return self.handle_semver_tags(entries)
 
-    def get_remote_tags(self, remote):
-        # type: (str) -> TagList
+    def get_remote_tags(self, remote: str) -> TagList:
         stdout = self.git_throwing_silently(
             "ls-remote",
             "--tags",
@@ -70,8 +68,7 @@ class TagsMixin(mixin_base):
         return self.handle_semver_tags(entries)
 
     @cache_in_store_as("remotes_with_no_tags_set")
-    def get_remotes_for_which_to_skip_tags(self):
-        # type: () -> Set[str]
+    def get_remotes_for_which_to_skip_tags(self) -> Set[str]:
         return {
             match.group("branch_name")
             for line in self.git(
@@ -84,16 +81,14 @@ class TagsMixin(mixin_base):
             if "--no-tags" in match.group("options")
         }
 
-    def get_last_local_semver_tag(self):
-        # type: () -> Optional[str]
+    def get_last_local_semver_tag(self) -> Optional[str]:
         """
         Return the last tag of the current branch. get_tags() fails to return an ordered list.
         """
         _, tags = self.get_local_tags()
         return tags[0].tag if tags else None
 
-    def handle_semver_tags(self, entries):
-        # type: (Iterable[TagDetails]) -> TagList
+    def handle_semver_tags(self, entries: Iterable[TagDetails]) -> TagList:
         """
         Split list into semantic versions and "other" tags.
         Also sort the semantic versions.
@@ -127,8 +122,7 @@ class TagsMixin(mixin_base):
         return TagList(regular_entries, semver_entries)
 
 
-def is_semver_tag(tag):
-    # type: (str) -> bool
+def is_semver_tag(tag: str) -> bool:
     return bool(SEMVER_TEST.search(tag))
 
 

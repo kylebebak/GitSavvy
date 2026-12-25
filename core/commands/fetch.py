@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ..runtime import on_worker
 from ...common import util
 from ..ui_mixins.quick_panel import show_remote_panel
@@ -13,8 +14,7 @@ __all__ = (
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
 
 
-def ask_for_remote(cmd, args, done):
-    # type: (GsCommand, Args, Kont) -> None
+def ask_for_remote(cmd: GsCommand, args: Args, done: Kont) -> None:
     show_remote_panel(done, allow_direct=True, show_option_all=True)
 
 

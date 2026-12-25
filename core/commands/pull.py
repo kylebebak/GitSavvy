@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ...common import util
 from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
 from GitSavvy.core.fns import flatten, unique
@@ -14,8 +15,7 @@ __all__ = (
 
 
 class GsPullBase(GsWindowCommand):
-    def do_pull(self, remote, remote_branch, rebase):
-        # type: (str, str, Optional[bool]) -> None
+    def do_pull(self, remote: str, remote_branch: str, rebase: Optional[bool]) -> None:
         """
         Perform `git pull remote branch`.
         """
@@ -57,8 +57,7 @@ class gs_pull_from_branch(GsPullBase):
     }
 
     @on_worker
-    def run(self, branch, rebase=None):
-        # type: (str, bool) -> None
+    def run(self, branch: str, rebase: bool = None) -> None:
         sources: Sequence[Callable[[], List[Branch]]] = (
             # Typically, `ask_for_branch_`s `show_branch_panel` has just called
             # `get_branches` so the cached value in the store should be fresh

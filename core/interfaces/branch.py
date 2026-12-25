@@ -50,8 +50,7 @@ __all__ = (
 )
 
 
-from collections.abc import Iterable
-from typing import NamedTuple, TypedDict
+from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, TypedDict
 
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
@@ -155,12 +154,10 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             'worktree_deletions_in_progress': set(),
         }
 
-    def title(self):
-        # type: () -> str
+    def title(self) -> str:
         return f"BRANCHES: {os.path.basename(self.repo_path)}"
 
-    def refresh_view_state(self):
-        # type: () -> None
+    def refresh_view_state(self) -> None:
         if self.view.settings().get("git_savvy.update_view_in_a_blocking_manner"):
             self.get_branches()
             self.get_worktrees()
@@ -181,8 +178,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         })
 
     @contextmanager
-    def keep_cursor_on_something(self):
-        # type: () -> Iterator[None]
+    def keep_cursor_on_something(self) -> Iterator[None]:
         def cursor_is_on_active_branch():
             sel = self.view.sel()
             return (
@@ -211,26 +207,26 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
                 self.view.run_command("gs_branches_navigate_branch")
 
     @ui.section("branch_status")
-    def render_branch_status(self, long_status):
-        # type: (str) -> str
+    def render_branch_status(self, long_status: str) -> str:
         return long_status
 
     @ui.section("git_root")
-    def render_git_root(self, git_root):
-        # type: (str) -> str
+    def render_git_root(self, git_root: str) -> str:
         return git_root
 
     @ui.section("head")
-    def render_head(self, recent_commits):
-        # type: (List[Commit]) -> str
+    def render_head(self, recent_commits: List[Commit]) -> str:
         if not recent_commits:
             return "No commits yet."
 
         return "{0.hash} {0.message}".format(recent_commits[0])
 
     @ui.section("branch_list")
-    def render_branch_list(self, branches, worktrees, sort_by_recent, group_by_distance_to_head):
-        # type: (List[Branch], List[Worktree], bool, bool) -> str
+    def render_branch_list(self,
+                           branches: List[Branch],
+                           worktrees: List[Worktree],
+                           sort_by_recent: bool,
+                           group_by_distance_to_head: bool) -> str:
         # Manually get `descriptions` to not delay the first render.
         descriptions = self.state.get("descriptions", {})
         local_branches = [branch for branch in branches if branch.is_local]
@@ -323,8 +319,11 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
             for branch in branches
         )
 
-    def _render_branch_list(self, remote_name, branches, descriptions, human_dates=True):
-        # type: (Optional[str], List[Branch], Dict[str, str], bool) -> str
+    def _render_branch_list(self,
+                            remote_name: Optional[str],
+                            branches: List[Branch],
+                            descriptions: Dict[str, str],
+                            human_dates: bool = True) -> str:
 
         def get_date(branch):
             if human_dates:
@@ -373,26 +372,25 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         )
 
     @ui.section("remotes")
-    def render_remotes(self, show_remotes):
-        # type: (bool) -> ui.RenderFnReturnType
+    def render_remotes(self, show_remotes: bool) -> ui.RenderFnReturnType:
         return (self.render_remotes_on()
                 if show_remotes else
                 self.render_remotes_off())
 
     @ui.section("help")
-    def render_help(self, show_help):
-        # type: (bool) -> str
+    def render_help(self, show_help: bool) -> str:
         if not show_help:
             return ""
         return self.template_help
 
-    def render_remotes_off(self):
-        # type: () -> str
+    def render_remotes_off(self) -> str:
         return "\n\n  ** Press [e] to toggle display of remote branches. **\n"
 
     @ui.inject_state()
-    def render_remotes_on(self, branches, sort_by_recent, remotes):
-        # type: (List[Branch], bool, Dict[str, str]) -> ui.RenderFnReturnType
+    def render_remotes_on(self,
+                          branches: List[Branch],
+                          sort_by_recent: bool,
+                          remotes: Dict[str, str]) -> ui.RenderFnReturnType:
         output_tmpl = "\n"
         render_fns = []
         remote_branches = [b for b in branches if b.is_remote]
@@ -419,8 +417,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 class BranchInterfaceCommand(ui.InterfaceCommand):
     interface: BranchInterface
 
-    def get_selected_branch(self):
-        # type: () -> Optional[Branch]
+    def get_selected_branch(self) -> Optional[Branch]:
         """
         Get a single selected branch. If more then one branch are selected, return (None, None).
         """
@@ -430,10 +427,8 @@ class BranchInterfaceCommand(ui.InterfaceCommand):
         else:
             return None
 
-    def get_selected_branches(self, ignore_current_branch=False):
-        # type: (bool) -> List[Branch]
-        def select_branch(remote_name, branch_name):
-            # type: (str, str) -> Branch
+    def get_selected_branches(self, ignore_current_branch: bool = False) -> List[Branch]:
+        def select_branch(remote_name: str, branch_name: str) -> Branch:
             canonical_name = "/".join(filter_((remote_name, branch_name)))
             for branch in self.interface.state["branches"]:
                 if branch.canonical_name == canonical_name:
@@ -891,8 +886,7 @@ class gs_branches_diff_branch(BranchInterfaceCommand):
     Show a diff comparing the selected branch to the active branch or another selected branch.
     """
 
-    def run(self, edit):
-        # type: (object) -> None
+    def run(self, edit: object) -> None:
         selected_branches = self.get_selected_branches()
         if len(selected_branches) == 0:
             flash(self.view, "No branch selected.")
@@ -922,8 +916,7 @@ class gs_branches_diff_branch_from_merge_base(CommandForSingleBranch):
     branching off are left out.
     """
 
-    def run(self, edit):
-        # type: (object) -> None
+    def run(self, edit: object) -> None:
         merge_base = self.git("merge-base", self.selected_branch.canonical_name, "HEAD").strip()
         self.window.run_command("gs_diff", {
             "base_commit": merge_base,
@@ -937,8 +930,7 @@ class gs_branches_diff_commit_history(BranchInterfaceCommand):
     Show a view of all commits diff between selected branches.
     """
 
-    def run(self, edit):
-        # type: (object) -> None
+    def run(self, edit: object) -> None:
         selected_branches = self.get_selected_branches()
         if len(selected_branches) == 0:
             flash(self.view, "No branch selected.")

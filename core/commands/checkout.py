@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import partial
 
 import sublime
@@ -84,8 +85,7 @@ class gs_checkout_new_branch(GsWindowCommand):
         ),
     }
 
-    def run(self, branch_name, start_point=None, force=False, merge=False):
-        # type: (str, str, bool, bool) -> None
+    def run(self, branch_name: str, start_point: str = None, force: bool = False, merge: bool = False) -> None:
         try:
             self.git_throwing_silently(
                 "checkout",

@@ -19,8 +19,7 @@ else:
 class RemotesMixin(mixin_base):
 
     @cache_in_store_as("remotes")
-    def get_remotes(self):
-        # type: () -> Dict[name, url]
+    def get_remotes(self) -> Dict[name, url]:
         """
         Get a list of remotes, provided as tuples of remote name and remote
         url/resource.
@@ -37,8 +36,12 @@ class RemotesMixin(mixin_base):
             )
         }
 
-    def fetch(self, remote=None, refspec=None, prune=True, local_branch=None, remote_branch=None):
-        # type: (str, str, bool, str, str) -> None
+    def fetch(self,
+              remote: str = None,
+              refspec: str = None,
+              prune: bool = True,
+              local_branch: str = None,
+              remote_branch: str = None) -> None:
         """
         If provided, fetch all changes from `remote`.  Otherwise, fetch
         changes from all remotes.

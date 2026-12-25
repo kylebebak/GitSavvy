@@ -51,8 +51,7 @@ class Branch(NamedTuple):
 
 class BranchesMixin(mixin_base):
 
-    def get_current_branch(self):
-        # type: () -> Optional[Branch]
+    def get_current_branch(self) -> Optional[Branch]:
         for branch in self.get_local_branches():
             if branch.active:
                 return branch
@@ -81,8 +80,7 @@ class BranchesMixin(mixin_base):
             # Assume `None` implies "HEAD" but doesn't show up prominently
             return None if branch_name == "HEAD" else [branch_name]
 
-    def get_current_branch_name(self):
-        # type: () -> Optional[str]
+    def get_current_branch_name(self) -> Optional[str]:
         """
         Return the name of the current branch.
         """
@@ -91,20 +89,17 @@ class BranchesMixin(mixin_base):
             return branch.name
         return None
 
-    def get_upstream_for_active_branch(self):
-        # type: () -> Optional[Upstream]
+    def get_upstream_for_active_branch(self) -> Optional[Upstream]:
         branch = self.get_current_branch()
         return branch.upstream if branch else None
 
-    def get_remote_for_branch(self, branch_name):
-        # type: (str) -> Optional[str]
+    def get_remote_for_branch(self, branch_name: str) -> Optional[str]:
         branch = self.get_local_branch_by_name(branch_name)
         if branch and branch.upstream:
             return branch.upstream.remote
         return None
 
-    def get_local_branch_by_name(self, branch_name):
-        # type: (str) -> Optional[Branch]
+    def get_local_branch_by_name(self, branch_name: str) -> Optional[Branch]:
         """
         Get a local Branch tuple from branch name.
         """
@@ -113,12 +108,13 @@ class BranchesMixin(mixin_base):
                 return branch
         return None
 
-    def get_local_branches(self):
-        # type: () -> List[Branch]
+    def get_local_branches(self) -> List[Branch]:
         return self.get_branches(refs=["refs/heads"])
 
-    def get_branches(self, *, refs=["refs/heads", "refs/remotes"], merged=None):
-        # type: (Sequence[str], Optional[bool]) -> List[Branch]
+    def get_branches(self,
+                     *,
+                     refs: Sequence[str] = ["refs/heads", "refs/remotes"],
+                     merged: Optional[bool] = None) -> List[Branch]:
         """
         Return a list of local and/or remote branches.
         """
@@ -219,8 +215,7 @@ class BranchesMixin(mixin_base):
         probe_speed = compute_ahead_behind and slow_repo is None
         return get_branches__(probe_speed, compute_ahead_behind)
 
-    def _cache_branches(self, branches, refs):
-        # type: (List[Branch], Sequence[str]) -> None
+    def _cache_branches(self, branches: List[Branch], refs: Sequence[str]) -> None:
         if refs == ["refs/heads", "refs/remotes"]:
             next_state = branches
 
@@ -238,8 +233,7 @@ class BranchesMixin(mixin_base):
         self.update_store({"branches": next_state})
 
     @cache_in_store_as("descriptions")
-    def fetch_branch_description_subjects(self):
-        # type: () -> Dict[str, str]
+    def fetch_branch_description_subjects(self) -> Dict[str, str]:
         rv = {}
         for line in self.git(
             "config",
@@ -255,8 +249,7 @@ class BranchesMixin(mixin_base):
             rv[branch_name] = description
         return rv
 
-    def _parse_branch_line(self, line):
-        # type: (str) -> Branch
+    def _parse_branch_line(self, line: str) -> Branch:
         (head, ref, upstream, upstream_remote, upstream_status,
          committerdate, human_committerdate, relative_committerdate,
          commit_hash, commit_msg, ahead_behind, worktree_path_str) = line.split("\x00")

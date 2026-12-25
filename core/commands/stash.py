@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 
 import sublime
@@ -18,12 +19,11 @@ StashId = Union[int, str]
 
 
 class RevalidateStashView(EventListener):
-    def on_activated(self, view):
-        # type: (sublime.View) -> None
+    def on_activated(self, view: sublime.View) -> None:
         # Subtle runtime nuance: this "on_activated" runs sync when
         # the view is created in `create_stash_view` t.i. even before
         # we change its settings.  Thus we don't revalidate initially.
-        stash_id = view.settings().get("git_savvy.stash_view.stash_id", None)  # type: Optional[StashId]
+        stash_id: Optional[StashId] = view.settings().get("git_savvy.stash_view.stash_id", None)
         if stash_id is None:
             return
 
@@ -31,8 +31,7 @@ class RevalidateStashView(EventListener):
         enqueue_on_worker(revalidate, view, stash_id)  # <== on worker
 
 
-def revalidate(view, stash_id):
-    # type: (sublime.View, StashId) -> None
+def revalidate(view: sublime.View, stash_id: StashId) -> None:
     view_text = view.substr(sublime.Region(0, view.size()))
 
     try:
@@ -49,13 +48,12 @@ def revalidate(view, stash_id):
 
 
 class SelectStashIdMixin(TextCommand):
-    def run(self, edit, stash_id=None):
-        # type: (sublime.Edit, Optional[StashId]) -> None
+    def run(self, edit: sublime.Edit, stash_id: Optional[StashId] = None) -> None:
         if stash_id is not None:
             self.do(stash_id)
             return
 
-        _stash_id = self.view.settings().get("git_savvy.stash_view.stash_id", None)  # type: Optional[StashId]
+        _stash_id: Optional[StashId] = self.view.settings().get("git_savvy.stash_view.stash_id", None)
         if _stash_id is not None:
             view_status = self.view.settings().get("git_savvy.stash_view.status")
             if view_status == "revalidate":
@@ -81,13 +79,11 @@ class SelectStashIdMixin(TextCommand):
 
         show_stash_panel(self.on_done)
 
-    def on_done(self, stash_id):
-        # type: (Optional[StashId]) -> None
+    def on_done(self, stash_id: Optional[StashId]) -> None:
         if stash_id is not None:
             self.do(stash_id)
 
-    def do(self, stash_id):
-        # type: (StashId) -> None
+    def do(self, stash_id: StashId) -> None:
         raise NotImplementedError
 
 
@@ -97,8 +93,7 @@ class GsStashApplyCommand(SelectStashIdMixin, GitCommand):
     Apply the selected stash.
     """
 
-    def do(self, stash_id):
-        # type: (StashId) -> None
+    def do(self, stash_id: StashId) -> None:
         try:
             self.apply_stash(stash_id)
             flash(self.view, "Successfully applied stash ({}).".format(stash_id))
@@ -112,8 +107,7 @@ class GsStashPopCommand(SelectStashIdMixin, GitCommand):
     Pop the selected stash.
     """
 
-    def do(self, stash_id):
-        # type: (StashId) -> None
+    def do(self, stash_id: StashId) -> None:
         try:
             self.pop_stash(stash_id)
             flash(self.view, "Successfully popped stash ({}).".format(stash_id))
@@ -137,8 +131,7 @@ class GsStashDropCommand(SelectStashIdMixin, GitCommand):
     """
 
     @util.actions.destructive(description="drop a stash")
-    def do(self, stash_id):
-        # type: (StashId) -> None
+    def do(self, stash_id: StashId) -> None:
         rv = self.drop_stash(stash_id)
         match = EXTRACT_COMMIT.search(rv.strip())
         if match:
@@ -200,8 +193,7 @@ class GsStashShowCommand(WindowCommand, GitCommand):
         })
         return stash_view
 
-    def description_of_stash(self, stash_id):
-        # type: (str) -> str
+    def description_of_stash(self, stash_id: str) -> str:
         for stash in self.current_state().get("stashes", []):
             if stash.id == stash_id:
                 return stash.description

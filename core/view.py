@@ -1,3 +1,4 @@
+from __future__ import annotations
 from contextlib import contextmanager, ExitStack
 from functools import lru_cache
 
@@ -18,21 +19,18 @@ class Position(NamedTuple):
     offset: Optional[float]
 
 
-def find_by_selector(view, selector):
-    # type: (sublime.View, str) -> List[sublime.Region]
+def find_by_selector(view: sublime.View, selector: str) -> List[sublime.Region]:
     # Same as `view.find_by_selector` but cached.
     return _find_by_selector(view.id(), view.change_count(), selector)
 
 
 @lru_cache(maxsize=16)
-def _find_by_selector(vid, _cc, selector):
-    # type: (sublime.ViewId, int, str) -> List[sublime.Region]
+def _find_by_selector(vid: sublime.ViewId, _cc: int, selector: str) -> List[sublime.Region]:
     view = sublime.View(vid)
     return view.find_by_selector(selector)
 
 
-def show_region(view, region, context=5, prefer_end=False):
-    # type: (sublime.View, sublime.Region, int, bool) -> None
+def show_region(view: sublime.View, region: sublime.Region, context: int = 5, prefer_end: bool = False) -> None:
     # Differentiate between wide and short jumps. For
     # short jumps minimize the scrolling.
     if touching_regions(view.visible_region(), region):
@@ -67,31 +65,26 @@ def show_region(view, region, context=5, prefer_end=False):
         view.set_viewport_position((0.0, new_top))
 
 
-def touching_regions(a, b):
-    # type: (sublime.Region, sublime.Region) -> bool
+def touching_regions(a: sublime.Region, b: sublime.Region) -> bool:
     return a.intersects(b) or a.contains(b)
 
 
-def join_regions(a, b):
-    # type: (sublime.Region, sublime.Region) -> sublime.Region
+def join_regions(a: sublime.Region, b: sublime.Region) -> sublime.Region:
     return sublime.Region(
         min(a.begin(), b.begin()),
         max(a.end(), b.end())
     )
 
 
-def flip_region(r):
-    # type: (sublime.Region) -> sublime.Region
+def flip_region(r: sublime.Region) -> sublime.Region:
     return sublime.Region(r.b, r.a)
 
 
-def clamp(lo, hi, v):
-    # type: (T_float, T_float, T_float) -> T_float
+def clamp(lo: T_float, hi: T_float, v: T_float) -> T_float:
     return max(lo, min(hi, v))
 
 
-def line_distance(view, a, b):
-    # type: (sublime.View, sublime.Region, sublime.Region) -> int
+def line_distance(view: sublime.View, a: sublime.Region, b: sublime.Region) -> int:
     a, b = sorted((a, b), key=lambda region: region.begin())
 
     # If a region `a` already contains a trailing "\n" just using
@@ -105,13 +98,11 @@ def line_distance(view, a, b):
     return abs(row_on_pt(view, a_end) - row_on_pt(view, b_start))
 
 
-def row_on_pt(view, pt):
-    # type: (sublime.View, sublime.Point) -> Row
+def row_on_pt(view: sublime.View, pt: sublime.Point) -> Row:
     return view.rowcol(pt)[0]
 
 
-def capture_cur_position(view):
-    # type: (sublime.View) -> Optional[Position]
+def capture_cur_position(view: sublime.View) -> Optional[Position]:
     try:
         sel = view.sel()[0]
     except Exception:
@@ -122,15 +113,13 @@ def capture_cur_position(view):
     return Position(row, col, y_offset(view, cursor))
 
 
-def y_offset(view, cursor):
-    # type: (sublime.View, int) -> float
+def y_offset(view: sublime.View, cursor: int) -> float:
     _, cy = view.text_to_layout(cursor)
     _, vy = view.viewport_position()
     return cy - vy
 
 
-def scroll_to_pt(view, pt, offset, no_overscroll=False):
-    # type: (sublime.View, int, float, bool) -> None
+def scroll_to_pt(view: sublime.View, pt: int, offset: float, no_overscroll: bool = False) -> None:
     if no_overscroll:
         _, vh = view.viewport_extent()
         if not (0 < offset < vh):
@@ -143,8 +132,10 @@ def scroll_to_pt(view, pt, offset, no_overscroll=False):
     view.set_viewport_position((vx, vy), animate=False)
 
 
-def place_cursor_and_show(view, pt, row_offset, no_overscroll=False):
-    # type: (sublime.View, int, Optional[float], bool) -> None
+def place_cursor_and_show(view: sublime.View,
+                          pt: int,
+                          row_offset: Optional[float],
+                          no_overscroll: bool = False) -> None:
     view.sel().clear()
     view.sel().add(pt)
     if row_offset is None:
@@ -153,14 +144,16 @@ def place_cursor_and_show(view, pt, row_offset, no_overscroll=False):
         scroll_to_pt(view, pt, row_offset, no_overscroll)
 
 
-def apply_position(view, row, col, row_offset, no_overscroll=False):
-    # type: (sublime.View, Row, Col, Optional[float], bool) -> None
+def apply_position(view: sublime.View,
+                   row: Row,
+                   col: Col,
+                   row_offset: Optional[float],
+                   no_overscroll: bool = False) -> None:
     pt = view.text_point(row, col)
     place_cursor_and_show(view, pt, row_offset, no_overscroll)
 
 
-def place_view(window, view, after):
-    # type: (sublime.Window, sublime.View, sublime.View) -> None
+def place_view(window: sublime.Window, view: sublime.View, after: sublime.View) -> None:
     view_group, current_index = window.get_view_index(view)
     group, index = window.get_view_index(after)
     if view_group == group:
@@ -191,8 +184,10 @@ def visible_views(window: sublime.Window = None) -> Iterator[sublime.View]:
 
 # `replace_view_content` is a wrapper for `_replace_region` to get some
 # typing support from mypy.
-def replace_view_content(view, text, region=None, wrappers=[]):
-    # type: (sublime.View, str, sublime.Region, List[WrapperFn]) -> None
+def replace_view_content(view: sublime.View,
+                         text: str,
+                         region: sublime.Region = None,
+                         wrappers: List[WrapperFn] = []) -> None:
     """Replace the content of the view
 
     If no region is given the whole content will get replaced. Otherwise
@@ -202,8 +197,11 @@ def replace_view_content(view, text, region=None, wrappers=[]):
 
 
 @text_command
-def _replace_region(view, edit, text, region=None, wrappers=[]):
-    # type: (sublime.View, sublime.Edit, str, sublime.Region, List[WrapperFn]) -> None
+def _replace_region(view: sublime.View,
+                    edit: sublime.Edit,
+                    text: str,
+                    region: sublime.Region = None,
+                    wrappers: List[WrapperFn] = []) -> None:
     if region is None:
         # If you "replace" (or expand) directly at the cursor,
         # the cursor expands into a selection.
@@ -226,8 +224,7 @@ def _replace_region(view, edit, text, region=None, wrappers=[]):
 
 
 @contextmanager
-def writable_view(view):
-    # type: (sublime.View) -> Iterator[None]
+def writable_view(view: sublime.View) -> Iterator[None]:
     is_read_only = view.is_read_only()
     view.set_read_only(False)
     try:
@@ -237,8 +234,7 @@ def writable_view(view):
 
 
 @contextmanager
-def restore_cursors(view):
-    # type: (sublime.View) -> Iterator[None]
+def restore_cursors(view: sublime.View) -> Iterator[None]:
     save_cursors = [
         (view.rowcol(s.begin()), view.rowcol(s.end()))
         for s in view.sel()
@@ -255,8 +251,7 @@ def restore_cursors(view):
 
 
 @contextmanager
-def stable_viewport(view):
-    # type: (sublime.View) -> Iterator[None]
+def stable_viewport(view: sublime.View) -> Iterator[None]:
     # Ref: https://github.com/SublimeTextIssues/Core/issues/2560
     # See https://github.com/jonlabelle/SublimeJsPrettier/pull/171/files
     # for workaround.

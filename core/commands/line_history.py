@@ -1,3 +1,4 @@
+from __future__ import annotations
 from functools import partial
 from itertools import chain
 import os
@@ -34,8 +35,7 @@ LineRange = Tuple[LineNo, LineNo]
 
 
 class gs_line_history(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
         view = self.view
         window = view.window()
         if not window:
@@ -93,15 +93,13 @@ class gs_line_history(TextCommand, GitCommand):
             "ranges": ranges,
         })
 
-    def from_inline_diff_view(self, view, window):
-        # type: (sublime.View, sublime.Window) -> None
+    def from_inline_diff_view(self, view: sublime.View, window: sublime.Window) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         file_path = settings.get("git_savvy.file_path")
         commit_hash = settings.get("git_savvy.inline_diff_view.target_commit")
 
-        def compute_lineno(pt):
-            # type: (int) -> LineNo
+        def compute_lineno(pt: int) -> LineNo:
             line = line_on_point(view, pt)
             actual_line, _ = inline_diff.translate_pos_from_diff_view_to_file(view, line)
             if commit_hash:
@@ -125,8 +123,7 @@ class gs_line_history(TextCommand, GitCommand):
             "commit": commit_hash,
         })
 
-    def from_diff(self, view, window, first_sel):
-        # type: (sublime.View, sublime.Window, sublime.Region) -> None
+    def from_diff(self, view: sublime.View, window: sublime.Window, first_sel: sublime.Region) -> None:
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
 
@@ -168,7 +165,7 @@ class gs_line_history(TextCommand, GitCommand):
         # So generally shift by `- 1`.
         # Also generally `clamp` in case the user is on the `@@` line
         # or at EOF position.
-        clamp_ = partial(clamp, 0, len(hunk_with_linenos) - 1)  # type: partial[int]
+        clamp_: partial[int] = partial(clamp, 0, len(hunk_with_linenos) - 1)
         rel_begin = clamp_(rel_begin - 1)
         rel_end = clamp_(rel_end - 1)
 
@@ -218,15 +215,13 @@ class gs_line_history(TextCommand, GitCommand):
         })
 
 
-def line_on_point(view, pt):
-    # type: (sublime.View, int) -> LineNo
+def line_on_point(view: sublime.View, pt: int) -> LineNo:
     row, _ = view.rowcol(pt)
     return row + 1
 
 
 class gs_open_line_history(WindowCommand, GitCommand):
-    def run(self, repo_path, file_path, ranges, commit=None):
-        # type: (str, str, List[LineRange], str) -> None
+    def run(self, repo_path: str, file_path: str, ranges: List[LineRange], commit: str = None) -> None:
         rel_file_path = os.path.relpath(file_path, repo_path)
         title = ''.join(
             [
@@ -279,8 +274,7 @@ class gs_open_line_history(WindowCommand, GitCommand):
 
 
 class gs_line_history_open_commit(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
         view = self.view
         window = view.window()
         if not window:
@@ -293,8 +287,7 @@ class gs_line_history_open_commit(TextCommand, GitCommand):
 
 
 class gs_line_history_open_graph_context(TextCommand, GitCommand):
-    def run(self, edit):
-        # type: (sublime.Edit) -> None
+    def run(self, edit: sublime.Edit) -> None:
         view = self.view
         window = view.window()
         if not window:
