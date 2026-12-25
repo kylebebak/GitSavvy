@@ -19,7 +19,7 @@ __all__ = (
 # the preconditions in `is_enabled` and `is_visible`.
 
 def cached_property(fn: Callable[..., T]) -> T:
-    return property(lru_cache(1)(fn))  # type: ignore[return-value]
+    return property(lru_cache(1)(fn))  # ty: ignore[invalid-explicit-return]
 
 
 class CommandContext:

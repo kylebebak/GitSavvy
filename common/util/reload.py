@@ -210,7 +210,7 @@ def importing_fromlist_aggressively(modules):
                         importlib.import_module(from_name)
         return module
 
-    builtins.__import__ = __import__
+    builtins.__import__ = __import__  # ty: ignore[invalid-assignment]
     try:
         yield
     finally:

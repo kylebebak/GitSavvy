@@ -10,7 +10,7 @@ class GitSavvyError(Exception):
     def __init__(self,
                  msg: str,
                  *,
-                 cmd: Sequence[str] = None,
+                 cmd: Optional[Sequence[str]] = None,
                  stdout: str = "",
                  stderr: str = "",
                  show_panel: bool = True,

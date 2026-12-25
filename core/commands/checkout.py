@@ -14,6 +14,7 @@ from ..view import replace_view_content
 from ...common import util
 from GitSavvy.core.base_commands import ask_for_branch, GsWindowCommand
 from ..ui__quick_panel import noop, show_actions_panel
+from typing import Optional
 
 __all__ = (
     "gs_checkout_branch",
@@ -85,7 +86,13 @@ class gs_checkout_new_branch(GsWindowCommand):
         ),
     }
 
-    def run(self, branch_name: str, start_point: str = None, force: bool = False, merge: bool = False) -> None:
+    def run(
+        self,
+        branch_name: str,
+        start_point: Optional[str] = None,
+        force: bool = False,
+        merge: bool = False
+    ) -> None:
         try:
             self.git_throwing_silently(
                 "checkout",
@@ -165,7 +172,7 @@ class gs_checkout_current_file_at_commit(LogMixin, WindowCommand, GitCommand):
     Reset the current active file to a given commit.
     """
 
-    def run(self):  # type: ignore[override]
+    def run(self):
         if self.file_path:
             super().run(file_path=self.file_path)
 

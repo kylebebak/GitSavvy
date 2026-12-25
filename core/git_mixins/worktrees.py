@@ -2,7 +2,7 @@ from __future__ import annotations
 from itertools import count
 import os
 
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 import sublime
 
@@ -68,7 +68,7 @@ class WorktreesMixin(mixin_base):
         commit_current(current)
         return worktrees
 
-    def create_new_worktree(self, start_point: str, worktree_path: str = None) -> str:
+    def create_new_worktree(self, start_point: str, worktree_path: Optional[str] = None) -> str:
         if not worktree_path:
             if self.repo_path.startswith(sublime.packages_path()):
                 base = self.default_project_root()

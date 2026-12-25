@@ -21,7 +21,7 @@ __all__ = (
 )
 
 
-from typing import Callable, TypeVar
+from typing import Callable, TypeVar, Optional
 from GitSavvy.core.base_commands import Args, Kont
 T = TypeVar("T")
 
@@ -58,7 +58,7 @@ def _signature(fn):
 
 
 def ask_for_name(caption=just(NEW_BRANCH_PROMPT), initial_text=just("")):
-    def handler(cmd: GsWindowCommand, args: Args, done: Kont, initial_text_: str = None) -> None:
+    def handler(cmd: GsWindowCommand, args: Args, done: Kont, initial_text_: Optional[str] = None) -> None:
         def done_(branch_name):
             branch_name = branch_name.strip().replace(" ", "-")
             if not branch_name:
@@ -82,7 +82,7 @@ class gs_create_branch(GsWindowCommand):
         "branch_name": ask_for_name(),
     }
 
-    def run(self, branch_name: str, start_point: str = None, force: bool = False) -> None:
+    def run(self, branch_name: str, start_point: Optional[str] = None, force: bool = False) -> None:
         try:
             self.git_throwing_silently(
                 "branch",

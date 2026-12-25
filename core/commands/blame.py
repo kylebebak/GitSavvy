@@ -74,7 +74,13 @@ class BlameMixin(GsTextCommand):
 
 
 class gs_blame(BlameMixin):
-    def run(self, edit, file_path: str = None, repo_path: str = None, commit_hash: str = None):
+    def run(
+        self,
+        edit,
+        file_path: Optional[str] = None,
+        repo_path: Optional[str] = None,
+        commit_hash: Optional[str] = None
+    ):
         self.__repo_path = repo_path or self.repo_path
         self._file_path = file_path or self.file_path
         if not self._file_path:
@@ -139,7 +145,7 @@ class gs_blame_current_file(LogMixin, BlameMixin):
     _commit_hash = None
     _file_path = None
 
-    def run(self, edit, **kwargs):  # type: ignore[override]
+    def run(self, edit, **kwargs):
         # reset memorized commit hash when blaming a different file
         if self._file_path != self.file_path:
             self._commit_hash = None
@@ -164,7 +170,7 @@ class gs_blame_current_file(LogMixin, BlameMixin):
     def selected_index(self, commit_hash):
         return self._commit_hash and commit_hash.startswith(self._commit_hash)
 
-    def log(self, **kwargs):  # type: ignore[override]
+    def log(self, **kwargs):
         # `--follow` requires a pathspec; only request it when a file_path
         # has been threaded through.
         kwargs["follow"] = bool(kwargs.get("file_path") and self.savvy_settings.get("blame_follow_rename"))

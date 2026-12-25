@@ -5,7 +5,7 @@ from GitSavvy.core.fns import filter_
 from GitSavvy.core.utils import cache_in_store_as, yes_no_switch
 
 
-from typing import Dict, TYPE_CHECKING
+from typing import Dict, TYPE_CHECKING, Optional
 name = str
 url = str
 
@@ -37,11 +37,11 @@ class RemotesMixin(mixin_base):
         }
 
     def fetch(self,
-              remote: str = None,
-              refspec: str = None,
+              remote: Optional[str] = None,
+              refspec: Optional[str] = None,
               prune: bool = True,
-              local_branch: str = None,
-              remote_branch: str = None) -> None:
+              local_branch: Optional[str] = None,
+              remote_branch: Optional[str] = None) -> None:
         """
         If provided, fetch all changes from `remote`.  Otherwise, fetch
         changes from all remotes.

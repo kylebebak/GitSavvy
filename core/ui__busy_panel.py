@@ -42,11 +42,11 @@ T = TypeVar("T")
 def show_busy_panel(  # noqa: E704
     window: sublime.Window, text: busy_text, task: Callable[[], None], kont: Callable[[], None]
 ) -> None: ...
-@overload             # noqa: E302
+@overload
 def show_busy_panel(  # noqa: E704
     window: sublime.Window, text: busy_text, task: Callable[[], None], kont: Callable[[Any], None]
 ) -> None: ...
-@overload             # noqa: E302
+@overload
 def show_busy_panel(  # noqa: E704
     window: sublime.Window, text: busy_text, task: Callable[[], T], kont: Callable[[T], None]
 ) -> None: ...

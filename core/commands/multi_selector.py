@@ -241,9 +241,9 @@ def set_multiselect_markers(view, regions: list[sublime.Region], styles=DEFAULT_
 
         if isinstance(styles["flags"], str):
             try:
-                styles["flags"] = STYLES[styles["flags"]]
+                styles["flags"] = STYLES[styles["flags"]]  # ty: ignore[invalid-assignment]
             except LookupError:
-                styles["flags"] = STYLES["hidden"]
+                styles["flags"] = STYLES["hidden"]  # ty: ignore[invalid-assignment]
 
         view.add_regions(REGION_KEY, regions_, **styles)
         regions_count = len(regions_)

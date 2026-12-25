@@ -11,6 +11,6 @@
 /stubs              export-ignore
 /tests/             export-ignore
 /__init__.py        export-ignore
-mypy.ini            export-ignore
-setup.cfg           export-ignore
+pyproject.toml      export-ignore
+uv.lock             export-ignore
 unittesting.json    export-ignore

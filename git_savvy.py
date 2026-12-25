@@ -56,7 +56,9 @@ def reload_codecs():
     savvy_settings = sublime.load_settings("GitSavvy.sublime-settings")
     fallback_encoding = savvy_settings.get("fallback_encoding")
     try:
-        import imp, codecs, encodings
+        import codecs
+        import encodings
+        import imp
         imp.reload(encodings)
         imp.reload(codecs)
         codecs.getencoder(fallback_encoding)

@@ -9,8 +9,11 @@ T = TypeVar('T')
 U = TypeVar('U')
 
 NOT_SET: Any = object()
-filter_: Callable[[Iterable[Optional[T]]], Iterator[T]] = partial(filter, None)
 flatten = chain.from_iterable
+
+
+def filter_(iterable: Iterable[Optional[T]]) -> Iterator[T]:
+    return filter(None, iterable)
 
 
 def consume(it: Iterable) -> None:
@@ -24,7 +27,7 @@ def maybe(fn: Callable[[], T]) -> Optional[T]:
         return None
 
 
-def accumulate(iterable: Iterable[int], initial: int = None) -> Iterable[int]:
+def accumulate(iterable: Iterable[int], initial: Optional[int] = None) -> Iterable[int]:
     if initial is None:
         return accumulate_(iterable)
     else:
@@ -75,7 +78,7 @@ def last(iterable: Iterable[T], default: T | None = NOT_SET) -> Optional[T]:
 
 
 def unzip(zipped: Iterable[Tuple[T, U]]) -> Tuple[Tuple[T, ...], Tuple[U, ...]]:
-    return tuple(zip(*zipped))  # type: ignore
+    return tuple(zip(*zipped))  # ty: ignore[invalid-explicit-return]
 
 
 # Below functions taken from https://github.com/erikrose/more-itertools

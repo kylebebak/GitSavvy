@@ -437,7 +437,7 @@ class StatusMixin(mixin_base):
             return set()
 
         return {
-            re.search(r"^(?P<fpath>[^:]+)", line).group("fpath")  # type: ignore[union-attr]
+            re.search(r"^(?P<fpath>[^:]+)", line).group("fpath")  # ty: ignore[missing-union-attribute]
             for line in self.git(
                 "diff",
                 "--check",

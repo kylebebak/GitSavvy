@@ -291,7 +291,7 @@ class gs_rebase_action(GsWindowCommand):
                         base_commit = commit_hash
                         dots = log_graph.find_fixups_upwards(base_dot, commit_message)
                         fixups = [
-                            Commit(commit_hash_from_dot(view, dot), message)
+                            Commit(commit_hash_from_dot(view, dot), message)  # ty: ignore[invalid-argument-type]
                             for dot, message in dots
                         ]
                         if fixups:
@@ -736,7 +736,7 @@ class RebaseCommand(GitCommand):
         after_rebase=None,
         **kwargs
     ):
-        window = self.window  # type: ignore[attr-defined]
+        window = self.window  # ty: ignore[missing-attribute]
         editor = sublime_git_editor()
         environ = {
             "GIT_EDITOR": editor,
@@ -891,7 +891,7 @@ class AwaitTodoListView(sublime_plugin.EventListener):
 
 
 class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
-    action: QuickAction = None
+    action: QuickAction = None  # ty: ignore[invalid-assignment]
     autosquash = False
     rebase_merges = True
     update_refs = True
@@ -909,7 +909,7 @@ class gs_rebase_quick_action(GsTextCommand, RebaseCommand):
             return
 
         def program():
-            with await_todo_list(partial(action, commit_hash)):
+            with await_todo_list(partial(action, commit_hash)):  # ty: ignore[invalid-argument-type]
                 start_commit = "{}^".format(commit_hash)
                 self.rebase(
                     '--interactive',
@@ -1034,39 +1034,39 @@ def insert_commits(insert_at: str, commits: List[str], _base_commit: str, buffer
 
 
 class gs_rebase_edit_commit(gs_rebase_quick_action):
-    action = partial(change_first_action, "edit")
+    action = partial(change_first_action, "edit")  # ty: ignore[invalid-assignment]
 
 
 class gs_rebase_drop_commits(gs_rebase_quick_action):
-    def run(self, edit, base_commit, commits):  # type: ignore[override]
-        self.action = partial(drop_commits, commits)
+    def run(self, edit, base_commit, commits):
+        self.action = partial(drop_commits, commits)  # ty: ignore[invalid-assignment]
         super().run(edit, base_commit)
 
 
 class gs_rebase_reword_commit(gs_rebase_quick_action):
-    action = partial(change_first_action, "reword")
+    action = partial(change_first_action, "reword")  # ty: ignore[invalid-assignment]
 
 
 class gs_rebase_apply_fixup(gs_rebase_quick_action):
-    def run(self, edit, base_commit, fixes):  # type: ignore[override]
-        self.action = partial(fixup_commits, [Commit(*fix) for fix in fixes])
+    def run(self, edit, base_commit, fixes):
+        self.action = partial(fixup_commits, [Commit(*fix) for fix in fixes])  # ty: ignore[invalid-assignment]
         super().run(edit, base_commit)
 
 
 class gs_rebase_squash_commits(gs_rebase_quick_action):
-    def run(self, edit, base_commit, commits):  # type: ignore[override]
-        self.action = partial(squash_commits, commits)
+    def run(self, edit, base_commit, commits):
+        self.action = partial(squash_commits, commits)  # ty: ignore[invalid-assignment]
         super().run(edit, base_commit)
 
 
 class gs_rebase_insert_commits(gs_rebase_quick_action):
-    def run(self, edit, base_commit, insert_at, commits):  # type: ignore[override]
+    def run(self, edit, base_commit, insert_at, commits):
         # `base_commit` reachability is validated in `gs_rebase_quick_action.run`.
         if insert_at != base_commit and not self.commit_is_ancestor_of_head(insert_at):
             flash(self.view, "Insertion point is not part of the current branch.")
             return
 
-        self.action = partial(insert_commits, insert_at, commits)
+        self.action = partial(insert_commits, insert_at, commits)  # ty: ignore[invalid-assignment]
         super().run(edit, base_commit)
 
 

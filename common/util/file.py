@@ -28,7 +28,7 @@ def get_syntax_for_file(filename: str, default: str = "Packages/Text/Plain text.
     return (
         syntax_file_map.get(filename)
         or syntax_file_map.get(get_file_extension(filename))
-        or maybe(lambda: sublime.find_syntax_for_file(filename).path)  # type: ignore[union-attr]
+        or maybe(lambda: sublime.find_syntax_for_file(filename).path)  # ty: ignore[missing-union-attribute]
         or default
     )
 

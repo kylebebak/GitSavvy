@@ -141,13 +141,13 @@ class gs_status_action_menu(GsWindowCommand):
     def merge_abort(self) -> None:
         self.window.run_command("gs_merge_abort")
 
-    def pull(self) -> None:  # type: ignore[override]
+    def pull(self) -> None:
         self.window.run_command("gs_pull")
 
-    def push(self, current_branch: str) -> None:  # type: ignore[override]
+    def push(self, current_branch: str) -> None:
         self.window.run_command("gs_push", {"local_branch_name": current_branch})
 
-    def fetch(self, remote: str | None) -> None:  # type: ignore[override]
+    def fetch(self, remote: str | None) -> None:
         self.window.run_command("gs_fetch", {"remote": remote} if remote else None)
 
     def rebase_on(self) -> None:

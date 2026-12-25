@@ -12,13 +12,13 @@ from ..utils import eat_but_log_errors, line_indentation
 from ..runtime import cooperative_thread_hopper, AWAIT_WORKER, HopperR
 
 
-from typing import Callable, List, Tuple, Sequence
+from typing import Callable, List, Tuple, Sequence, Optional
 from ..parse_diff import HunkLine
 Chunk = List[HunkLine]
 
 
 @eat_but_log_errors()
-def annotate_intra_line_differences(view: sublime.View, diff_text: str = None, offset: int = 0) -> None:
+def annotate_intra_line_differences(view: sublime.View, diff_text: Optional[str] = None, offset: int = 0) -> None:
     # import profile
     # profile.runctx('compute_intra_line_diffs(view)', globals(), locals(), sort='cumtime')
     if diff_text is None:
@@ -267,8 +267,8 @@ def intra_diff_line_by_line(from_lines: List[HunkLine], to_lines: List[HunkLine]
         # Use tokenize strategy when there are "nearby" or fragmented splits
         # because it produces more calm output.
         if is_fragmented_match(matches):
-            a_input = tokenize_string(a_input)  # type: ignore
-            b_input = tokenize_string(b_input)  # type: ignore
+            a_input = tokenize_string(a_input)
+            b_input = tokenize_string(b_input)
             matches = match_sequences(a_input, b_input)
 
         a_offset = from_line.a + from_line.mode_len + indentation
@@ -317,7 +317,7 @@ def tokenize_string(input_str: str) -> Sequence[str]:
 
 
 def is_fragmented_match(matches: difflib.SequenceMatcher) -> bool:
-    a_input, b_input = matches.a, matches.b  # type: ignore  # stub bug?
+    a_input, b_input = matches.a, matches.b  # stub bug?  # ty: ignore[missing-attribute]
     return any(
         (
             op == 'equal'

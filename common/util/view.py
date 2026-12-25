@@ -74,7 +74,7 @@ def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, 
         "scratch": True,
         "read_only": True
     }
-    update_view(view, ChainMap(options, defaults))  # type: ignore[arg-type]  # mypy expects a MutableMapping here
+    update_view(view, ChainMap(options, defaults))  # ty: ignore[invalid-argument-type]
     # Call `focus_view` so that `result_file_regex` et.al. settings get applied.
     # This does *not* in turn sends `on_activated` as the view gets activated
     # directly after its creation.
@@ -92,7 +92,7 @@ def update_view(view: sublime.View, options: Mapping[str, object]) -> None:
     settings = view.settings()
     for k, v in options.items():
         if k in special_setters:
-            special_setters[k](v)
+            special_setters[k](v)  # ty: ignore[invalid-argument-type]
         else:
             settings.set(k, v)
 

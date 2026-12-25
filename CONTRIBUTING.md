@@ -16,6 +16,7 @@ Some other things to remember:
 
 - Please respect the project layout and hierarchy, to keep things organized.
 - All Python code should be PEP8 compliant with few exceptions (e.g. imports in `__init__.py` files).
+- Run `uv run ruff check` and `uv run ty check` before you commit. Both are configured in `pyproject.toml`, and CI runs them too.
 - Include docstrings for all classes and functions, unless functionality is obvious at a glance.
 - Include descriptions for issues and PRs.
 

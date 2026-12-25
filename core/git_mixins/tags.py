@@ -114,7 +114,7 @@ class TagsMixin(mixin_base):
                 semver_entries = sorted(
                     semver_entries,
                     key=lambda entry: parse_version(
-                        SEMVER_TEST.search(entry.tag).group()  # type: ignore[union-attr]
+                        SEMVER_TEST.search(entry.tag).group()  # ty: ignore[missing-union-attribute]
                     ),
                     reverse=True
                 )

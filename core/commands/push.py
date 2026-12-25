@@ -18,7 +18,7 @@ __all__ = (
 )
 
 
-from typing import Dict, Sequence, TypeVar
+from typing import Dict, Sequence, TypeVar, Optional
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
 T = TypeVar("T")
 
@@ -37,7 +37,7 @@ class PushMixin(GsWindowCommand):
 
         last_remote_used = self.current_state().get("last_remote_used_for_push")
         if last_remote_used in available_remotes:
-            return last_remote_used  # type: ignore[return-value]
+            return last_remote_used  # ty: ignore[invalid-explicit-return]
 
         defaults: Dict[str, str] = dict(
             (key[:-12], val)  # strip trailing ".pushdefault" from key
@@ -53,7 +53,7 @@ class PushMixin(GsWindowCommand):
         )
         for key in (defaults.get("gitsavvy"), defaults.get("remote"), "fork", "origin"):
             if key in available_remotes:
-                return key  # type: ignore[return-value]
+                return key  # ty: ignore[invalid-explicit-return]
         return next(iter(available_remotes))
 
     def do_push(
@@ -62,7 +62,7 @@ class PushMixin(GsWindowCommand):
         branch: str,
         force: bool = False,
         force_with_lease: bool = False,
-        remote_branch: str = None,
+        remote_branch: Optional[str] = None,
         set_upstream: bool = False
     ) -> None:
         """
@@ -94,7 +94,7 @@ class gs_push(PushMixin):
     Push current branch.
     """
 
-    def run(self, local_branch_name: str = None, force: bool = False, force_with_lease: bool = False) -> None:
+    def run(self, local_branch_name: Optional[str] = None, force: bool = False, force_with_lease: bool = False) -> None:
         if local_branch_name:
             local_branch = self.get_local_branch_by_name(local_branch_name)
             if not local_branch:
@@ -128,10 +128,10 @@ class gs_push(PushMixin):
                         "Forcefully push.",
                         partial(kont, force_with_lease=True)
                     )
-                ])
+                ])  # ty: ignore[invalid-argument-type]
                 return
             else:
-                kont()  # type: ignore[call-arg]
+                kont()  # ty: ignore[missing-argument]
 
         else:
             self.window.run_command("gs_push_to_branch_name", {

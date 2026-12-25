@@ -19,7 +19,7 @@ examples = [
 
 
 class FakeSettings(HistoryMixin):
-    savvy_settings = {}  # type: ignore[assignment]
+    savvy_settings = {}
 
 
 class TestDescribeGraphLine(DeferrableTestCase):
@@ -42,8 +42,8 @@ class TestDescribeGraphLine(DeferrableTestCase):
 
 class RealGit(HistoryMixin):
     """Run the mixin against an actual repository."""
-    repo_path = ""  # type: ignore[assignment]
-    savvy_settings = {"log_follow_rename": True}  # type: ignore[assignment]
+    repo_path = ""
+    savvy_settings = {"log_follow_rename": True}
 
     def __init__(self, repo_path):
         self.repo_path = repo_path

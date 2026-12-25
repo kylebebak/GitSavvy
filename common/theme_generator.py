@@ -84,7 +84,7 @@ class AbstractThemeGenerator:
     on the data, save it, and apply the transformed theme to a view.
     """
 
-    hidden_theme_extension: str = None
+    hidden_theme_extension: str = None  # ty: ignore[invalid-assignment]
 
     def __init__(self, original_color_scheme: str, setting_name: str) -> None:
         self.setting_name = setting_name

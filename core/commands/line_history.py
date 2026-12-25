@@ -29,7 +29,7 @@ __all__ = (
 )
 
 
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 from ..types import LineNo
 LineRange = Tuple[LineNo, LineNo]
 
@@ -221,7 +221,7 @@ def line_on_point(view: sublime.View, pt: int) -> LineNo:
 
 
 class gs_open_line_history(WindowCommand, GitCommand):
-    def run(self, repo_path: str, file_path: str, ranges: List[LineRange], commit: str = None) -> None:
+    def run(self, repo_path: str, file_path: str, ranges: List[LineRange], commit: Optional[str] = None) -> None:
         rel_file_path = os.path.relpath(file_path, repo_path)
         title = ''.join(
             [

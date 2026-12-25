@@ -38,7 +38,7 @@ __all__ = (
 
 from typing import (
     AbstractSet, Callable, Dict, Generic, Iterable, Iterator, List, MutableMapping,
-    Protocol, Set, Tuple, Type, TypeVar, Union, cast
+    Protocol, Set, Tuple, Type, TypeVar, Union, cast, Optional
 )
 T = TypeVar("T")
 T_fn = TypeVar("T_fn", bound=Callable)
@@ -72,7 +72,7 @@ class _PrepareInterface(type):
             if attr_name.startswith("template"):
                 setattr(cls, attr_name, dedent(value))
 
-        cls.sections = [
+        cls.sections = [  # ty: ignore[missing-attribute]
             attr_name
             for attr_name, attr in attrs.items()
             if callable(attr) and hasattr(attr, "key")
@@ -398,7 +398,7 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
 
 def section(key: str) -> Callable[[RenderFn[T_R]], SectionFn[T_R]]:
     def decorator(fn: RenderFn) -> SectionFn:
-        fn.key = key  # type: ignore[attr-defined]
+        fn.key = key  # ty: ignore[missing-attribute]
         return cast(SectionFn, inject_state()(fn))
     return decorator
 
@@ -504,13 +504,13 @@ class gs_update_region(TextCommand):
 
 
 class collect_pre_run_handlers(type):
-    def __init__(cls: Type[InterfaceCommand],  # type: ignore[misc]
+    def __init__(cls: Type[InterfaceCommand],
                  cls_name: str,
                  bases: Tuple[object, ...],
                  attrs: Dict[str, object]) -> None:
         pre_run_handler = attrs.pop("pre_run", None)
         if pre_run_handler:
-            cls._pre_run_handlers = [*cls._pre_run_handlers, pre_run_handler]  # type: ignore[has-type]
+            cls._pre_run_handlers = [*cls._pre_run_handlers, pre_run_handler]
 
 
 class InterfaceCommand(GsTextCommand, metaclass=collect_pre_run_handlers):
@@ -559,7 +559,7 @@ def unique_selected_lines(view: sublime.View) -> List[sublime.Region]:
     return list(unique_regions(flatten(view.lines(s) for s in multi_selector.get_selection(view))))
 
 
-def extract_by_selector(view: sublime.View, item_selector: str, within_section: str = None) -> List[str]:
+def extract_by_selector(view: sublime.View, item_selector: str, within_section: Optional[str] = None) -> List[str]:
     selected_lines = unique_selected_lines(view)
     items = view.find_by_selector(item_selector)
     acceptable_sections = (

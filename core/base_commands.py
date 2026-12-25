@@ -10,7 +10,7 @@ import sublime_plugin
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.ui_mixins.quick_panel import show_branch_panel
 
-from typing import Any, Callable, Dict, Iterator, List, Literal, Protocol, TypeVar, Union
+from typing import Any, Callable, Dict, Iterator, List, Literal, Optional, Protocol, TypeVar, Union
 
 
 class Kont(Protocol):
@@ -24,7 +24,7 @@ ArgProvider = Callable[[CommandT, Args, Kont], None]
 
 
 class WithProvideWindow(sublime_plugin.TextCommand):
-    window: sublime.Window = None
+    window: sublime.Window = None  # ty: ignore[invalid-assignment]
 
     def run_(self, edit_token, args):
         # Sublime instantiates `TextCommand`s for each view once.  Moving
@@ -34,7 +34,7 @@ class WithProvideWindow(sublime_plugin.TextCommand):
         # be used as a store for *one* call.  `self` cannot be used as a store
         # across *multiple* calls.
         if self.window is None:
-            window = self.view.window()  # type: ignore[unreachable]
+            window = self.view.window()
             if not window:
                 raise RuntimeError(
                     "Assertion failed! "
@@ -119,11 +119,11 @@ class Flag:
 
 def make_on_done_fn(kont, args, name):
     def on_done(value, **kwargs):
-        on_done.called = True  # type: ignore[attr-defined]
+        on_done.called = True  # ty: ignore[missing-attribute]
         args[name] = value
         args.update(kwargs)
         kont()
-    on_done.called = False  # type: ignore[attr-defined]
+    on_done.called = False  # ty: ignore[missing-attribute]
     return on_done
 
 
@@ -166,11 +166,11 @@ GsCommand = Union[GsTextCommand, GsWindowCommand]
 KnownKeys = Literal["last_branch_used_to_pull_from", "last_branch_used_to_rebase_from"]
 
 
-def ask_for_branch(memorize_key: KnownKeys = None, **kw: Any) -> ArgProvider:
+def ask_for_branch(memorize_key: Optional[KnownKeys] = None, **kw: Any) -> ArgProvider:
     def handler(self: GsCommand, args: Args, done: Kont) -> None:
         def on_done(branch):
             if memorize_key:
-                self.update_store({memorize_key: branch})  # type: ignore[misc]
+                self.update_store({memorize_key: branch})
             done(branch)
 
         selected_branch = (

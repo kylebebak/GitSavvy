@@ -185,7 +185,7 @@ def _group_bytes_to_lines(bytewise: Iterator[bytes]) -> Iterator[bytes]:
             # skip to convert "\r\n" to "\n"
             continue
 
-        assert left is not None  # mypy is confused because of the `[None]`
+        assert left is not None  # type checkers are confused because of the `[None]`
         line += left
         if left == b"\n" or left == b"\r":
             yield line
@@ -282,7 +282,7 @@ def git_version_from_path(git_path: str) -> Tuple[int, int, int]:
 
     match = re.match(r"git version ([0-9]+)\.([0-9]+)\.([0-9]+)", stdout)
     if match:
-        return tuple(map(int, match.groups()))  # type: ignore[return-value]
+        return tuple(map(int, match.groups()))  # ty: ignore[invalid-explicit-return]
     else:
         util.debug.dprint(
             "could not parse the `git --version` output:\n\n{}\n\n"
@@ -393,7 +393,7 @@ class _GitCommand(SettingsMixin):
 
             if log:
                 log_b = lambda line: log(line.decode("utf-8", "replace"))
-                stdout, stderr = communicate_and_log(p, stdin, log_b, timeout=timeout)
+                stdout, stderr = communicate_and_log(p, stdin, log_b, timeout=timeout)  # ty: ignore[invalid-argument-type]
             else:
                 stdout, stderr = p.communicate(stdin, timeout=timeout)
 
@@ -429,7 +429,7 @@ class _GitCommand(SettingsMixin):
 
         if decode:
             try:
-                stdout, stderr = self.strict_decode(stdout), self.strict_decode(stderr)  # type: ignore[assignment]
+                stdout, stderr = self.strict_decode(stdout), self.strict_decode(stderr)
             except UnicodeDecodeError:
                 stdout_s = stdout.decode("utf-8", "replace")
                 stderr_s = stderr.decode("utf-8", "replace")
@@ -606,21 +606,21 @@ class _GitCommand(SettingsMixin):
 
     def _current_window(self) -> Optional[sublime.Window]:
         try:
-            return self.window  # type: ignore[attr-defined]
+            return self.window  # ty: ignore[missing-attribute]
         except AttributeError:
-            return self.view.window()  # type: ignore[attr-defined]
+            return self.view.window()  # ty: ignore[missing-attribute]
 
     def _current_view(self) -> Optional[sublime.View]:
         try:
-            return self.view  # type: ignore[attr-defined]
+            return self.view  # ty: ignore[missing-attribute]
         except AttributeError:
-            return self.window.active_view()  # type: ignore[attr-defined]
+            return self.window.active_view()  # ty: ignore[missing-attribute]
 
     def _current_filename(self) -> Optional[str]:
         try:
-            return self.view.file_name()  # type: ignore[attr-defined]
+            return self.view.file_name()  # ty: ignore[missing-attribute]
         except AttributeError:
-            return self.window.extract_variables().get("file")  # type: ignore[attr-defined]
+            return self.window.extract_variables().get("file")  # ty: ignore[missing-attribute]
 
     def _search_paths(self) -> Iterator[str]:
         def __search_paths() -> Iterator[str]:
@@ -783,20 +783,20 @@ class _GitCommand(SettingsMixin):
 mixin_base = _GitCommand
 
 
-from .git_mixins.status import StatusMixin  # noqa: E402
-from .git_mixins.active_branch import ActiveBranchMixin  # noqa: E402
-from .git_mixins.branches import BranchesMixin  # noqa: E402
-from .git_mixins.worktrees import WorktreesMixin  # noqa: E402
-from .git_mixins.stash import StashMixin  # noqa: E402
-from .git_mixins.stage_unstage import StageUnstageMixin  # noqa: E402
-from .git_mixins.checkout_discard import CheckoutDiscardMixin  # noqa: E402
-from .git_mixins.remotes import RemotesMixin  # noqa: E402
-from .git_mixins.ignore import IgnoreMixin  # noqa: E402
-from .git_mixins.tags import TagsMixin  # noqa: E402
-from .git_mixins.history import HistoryMixin  # noqa: E402
-from .git_mixins.rewrite import RewriteMixin  # noqa: E402
-from .git_mixins.merge import MergeMixin  # noqa: E402
-from .exceptions import DetachedView, GitSavvyError  # noqa: E402
+from .git_mixins.status import StatusMixin
+from .git_mixins.active_branch import ActiveBranchMixin
+from .git_mixins.branches import BranchesMixin
+from .git_mixins.worktrees import WorktreesMixin
+from .git_mixins.stash import StashMixin
+from .git_mixins.stage_unstage import StageUnstageMixin
+from .git_mixins.checkout_discard import CheckoutDiscardMixin
+from .git_mixins.remotes import RemotesMixin
+from .git_mixins.ignore import IgnoreMixin
+from .git_mixins.tags import TagsMixin
+from .git_mixins.history import HistoryMixin
+from .git_mixins.rewrite import RewriteMixin
+from .git_mixins.merge import MergeMixin
+from .exceptions import DetachedView, GitSavvyError
 
 
 class GitCommand(

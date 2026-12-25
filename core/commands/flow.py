@@ -170,10 +170,10 @@ class CompleteMixin(FlowMixin):
     These are the final methods called after setup, which call the actual
     git-flow command and display a `status_message` update.
     """
-    command: str = None
-    flow: str = None
-    prefix_setting: str = None
-    query: str = None
+    command: str = None  # ty: ignore[invalid-assignment]
+    flow: str = None  # ty: ignore[invalid-assignment]
+    prefix_setting: str = None  # ty: ignore[invalid-assignment]
+    query: str = None  # ty: ignore[invalid-assignment]
 
     @on_new_thread
     def complete_flow(self, name=None):
@@ -204,7 +204,7 @@ class GenericSelectTargetBranch(CompleteMixin):
     A useful helper class to prompt for confirmation (if on a branch
     belonging to flow) or prompt to select a branch if not.
     """
-    name_prompt: str = None
+    name_prompt: str = None  # ty: ignore[invalid-assignment]
 
     def run(self, name=None, **kwargs):
         super(GenericSelectTargetBranch, self).run(**kwargs)

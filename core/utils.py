@@ -115,7 +115,7 @@ STYLE = {"scope": "git_savvy.graph.dot", "flags": sublime.RegionFlags.NO_UNDO}
 
 def flash_regions(view: sublime.View, regions: Sequence[sublime.Region], key: str = "default") -> None:
     region_key = HIGHLIGHT_REGION_KEY.format(key)
-    view.add_regions(region_key, regions, **STYLE)  # type: ignore[arg-type]
+    view.add_regions(region_key, regions, **STYLE)  # ty: ignore[invalid-argument-type]
 
     sublime.set_timeout(
         runtime.throttled(erase_regions, view, region_key),
@@ -147,7 +147,7 @@ def focus_view(view: sublime.View) -> None:
 
 
 if int(sublime.version()) < 4000:
-    from Default import history_list  # type: ignore
+    from Default import history_list  # ty: ignore[import-not-found]
 
     def add_selection_to_jump_history(view):
         history_list.get_jump_history_for_view(view).push_selection(view)
@@ -169,7 +169,7 @@ if sys.platform == "win32":
     STARTUPINFO.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 
 
-def open_folder_in_new_window(path: str, *, then: Callable[[sublime.Window], None] = None):
+def open_folder_in_new_window(path: str, *, then: Optional[Callable[[sublime.Window], None]] = None):
     bin = get_sublime_executable()
     cmd = [bin, path]
     subprocess.Popen(cmd, startupinfo=STARTUPINFO)
@@ -215,7 +215,7 @@ def try_kill_proc(proc: Optional[subprocess.Popen]) -> None:
             kill_proc(proc)
         except ProcessLookupError:
             pass
-        proc.got_killed = True  # type: ignore[attr-defined]
+        proc.got_killed = True  # ty: ignore[invalid-assignment]
 
 
 def proc_has_been_killed(proc: subprocess.Popen) -> bool:
@@ -301,7 +301,7 @@ def cached(not_if: Dict[str, Callable],
             if should_skip(arguments):
                 return fn(*args, **kwargs)
 
-            key = (fn.__name__,) + tuple(sorted(arguments.items()))
+            key = (fn.__name__,) + tuple(sorted(arguments.items()))  # ty: ignore[missing-attribute]
             try:
                 return cache[key]
             except KeyError:
@@ -338,7 +338,7 @@ def cache_in_store_as(key: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
         def decorated(*args: P.args, **kwargs: P.kwargs) -> T:
             rv = fn(*args, **kwargs)
             self = args[0]
-            self.update_store({key: rv})  # type: ignore[attr-defined]
+            self.update_store({key: rv})  # ty: ignore[missing-attribute]
             return rv
 
         return decorated

@@ -86,7 +86,7 @@ class gs_tag_create(GsTextCommand):
     Through a series of panels, allow the user to add a tag and message.
     """
 
-    def run(self, edit: object, tag_name: str = "", target_commit: str = None) -> None:
+    def run(self, edit: object, tag_name: str = "", target_commit: Optional[str] = None) -> None:
         window = self.view.window()
         if not window:
             return
@@ -127,7 +127,7 @@ class gs_tag_create(GsTextCommand):
         else:
             self.on_entered_message()
 
-    def on_entered_message(self, message: str = None, force: bool = False) -> None:
+    def on_entered_message(self, message: Optional[str] = None, force: bool = False) -> None:
         """
         Create a tag with the specified tag name and message.
         """

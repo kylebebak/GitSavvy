@@ -172,7 +172,7 @@ def other_visible_views(view: sublime.View) -> Iterator[sublime.View]:
             yield view_
 
 
-def visible_views(window: sublime.Window = None) -> Iterator[sublime.View]:
+def visible_views(window: Optional[sublime.Window] = None) -> Iterator[sublime.View]:
     yield from (
         sheets_view
         for window_ in ([window] if window else sublime.windows())
@@ -183,10 +183,10 @@ def visible_views(window: sublime.Window = None) -> Iterator[sublime.View]:
 
 
 # `replace_view_content` is a wrapper for `_replace_region` to get some
-# typing support from mypy.
+# typing support from type checkers.
 def replace_view_content(view: sublime.View,
                          text: str,
-                         region: sublime.Region = None,
+                         region: Optional[sublime.Region] = None,
                          wrappers: List[WrapperFn] = []) -> None:
     """Replace the content of the view
 
@@ -200,7 +200,7 @@ def replace_view_content(view: sublime.View,
 def _replace_region(view: sublime.View,
                     edit: sublime.Edit,
                     text: str,
-                    region: sublime.Region = None,
+                    region: Optional[sublime.Region] = None,
                     wrappers: List[WrapperFn] = []) -> None:
     if region is None:
         # If you "replace" (or expand) directly at the cursor,

@@ -223,7 +223,7 @@ def run_and_check_timeout(fn: Callable[[], T],
         with cond:
             if not cond.wait(timeout):
                 for callback in callbacks:
-                    callback()
+                    callback()  # ty: ignore[not-callable]
 
     run_on_new_thread(checker)
     try:
@@ -247,14 +247,14 @@ def run_as_text_command(fn: Callable[Con[View, P], T], view: View, *args: P.args
 def run_as_text_command(fn: Callable[Con[View, Edit, P], T],
                         view: View,
                         *args: P.args,
-                        **kwargs: P.kwargs) -> Optional[T]:  # noqa: F811
+                        **kwargs: P.kwargs) -> Optional[T]:
     ...
 
 
 def run_as_text_command(fn: Union[Callable[Con[View, P], T], Callable[Con[View, Edit, P], T]],
                         view: View,
                         *args: P.args,
-                        **kwargs: P.kwargs) -> Optional[T]:  # noqa: F811
+                        **kwargs: P.kwargs) -> Optional[T]:
     token = uuid.uuid4().hex
     with lock:
         COMMANDS[token] = (fn, (view, ) + args, kwargs)
@@ -274,14 +274,16 @@ def text_command(fn: Callable[Con[View, Edit, P], T]) -> Callable[Con[View, P], 
 
 
 @overload
-def text_command(fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], Optional[T]]:  # noqa: F811
+def text_command(fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], Optional[T]]:
     ...
 
 
-def text_command(fn: Union[Callable[Con[View, P], T], Callable[Con[View, Edit, P], T]]) -> Callable[Con[View, P], Optional[T]]:  # noqa: F811
-    @wraps(fn)  # type: ignore[arg-type]
+def text_command(
+    fn: Union[Callable[Con[View, P], T], Callable[Con[View, Edit, P], T]]
+) -> Callable[Con[View, P], Optional[T]]:
+    @wraps(fn)  # ty: ignore[invalid-argument-type]
     def decorated(view: sublime.View, *args: P.args, **kwargs: P.kwargs) -> Optional[T]:
-        return run_as_text_command(fn, view, *args, **kwargs)
+        return run_as_text_command(fn, view, *args, **kwargs)  # ty: ignore[no-matching-overload]
     return decorated
 
 
@@ -294,11 +296,11 @@ def wants_edit_object(fn: Callable) -> bool:
 class gs_generic_text_cmd(sublime_plugin.TextCommand):
     def run_(self, edit_token, cmd_args):
         cmd_args = self.filter_args(cmd_args)
-        token = cmd_args['token']
+        token = cmd_args['token']  # ty: ignore[not-subscriptable]
         with lock:
             # Any user can "redo" text commands, but we don't want that.
             try:
-                fn, args, kwargs = COMMANDS.pop(token)
+                fn, args, kwargs = COMMANDS.pop(token)  # ty: ignore[invalid-argument-type]
             except KeyError:
                 return
 
@@ -311,8 +313,8 @@ class gs_generic_text_cmd(sublime_plugin.TextCommand):
         finally:
             self.view.end_edit(edit)
 
-    # mypy is correct here and the "override" is confusing but (at least) self contained here
-    def run(self, token, fn, *args, **kwargs):  # type: ignore[override]
+    # The "override" is confusing but (at least) self contained here
+    def run(self, token, fn, *args, **kwargs):
         rv = fn(*args, **kwargs)
         with lock:
             RESULTS[token] = rv
@@ -337,10 +339,10 @@ def throttled(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Callable
     return task
 
 
-AWAIT_UI_THREAD:  Literal["AWAIT_UI_THREAD"]  = 'AWAIT_UI_THREAD'   # noqa: E221, E241
-AWAIT_WORKER:     Literal["AWAIT_WORKER"]     = 'AWAIT_WORKER'      # noqa: E221, E241
+AWAIT_UI_THREAD:  Literal["AWAIT_UI_THREAD"]  = 'AWAIT_UI_THREAD'
+AWAIT_WORKER:     Literal["AWAIT_WORKER"]     = 'AWAIT_WORKER'
 ENSURE_UI_THREAD: Literal["ENSURE_UI_THREAD"] = 'ENSURE_UI_THREAD'
-ENSURE_WORKER:    Literal["ENSURE_WORKER"]    = 'ENSURE_WORKER'     # noqa: E221, E241
+ENSURE_WORKER:    Literal["ENSURE_WORKER"]    = 'ENSURE_WORKER'
 HopperR: TypeAlias = Generator[
     Literal["AWAIT_UI_THREAD", "AWAIT_WORKER", "ENSURE_UI_THREAD", "ENSURE_WORKER"],
     "timer",

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Final, Iterator, List, Tuple, Type, Union, TYPE_CHECKING
+from typing import Final, Iterator, List, Tuple, Type, Union, TYPE_CHECKING, Optional
 
 import sublime
 
@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class TextRange:
-    def __init__(self, text: str, a: int = 0, b: int = None) -> None:
+    def __init__(self, text: str, a: int = 0, b: Optional[int] = None) -> None:
         if b is None:
             b = a + len(text)
         self.text: Final[str] = text
@@ -52,7 +52,7 @@ class TextRange:
     def region(self) -> Region:
         return Region(self.a, self.b)
 
-    def lines(self, factory: Type[TextRange] = None, keepends: bool = True) -> List[TextRange]:
+    def lines(self, factory: Optional[Type[TextRange]] = None, keepends: bool = True) -> List[TextRange]:
         factory_ = factory or TextRange
         lines = self.text.splitlines(keepends=True)
         return [

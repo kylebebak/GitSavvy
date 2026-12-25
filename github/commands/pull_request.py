@@ -1,7 +1,7 @@
 from __future__ import annotations
 import sublime
 from webbrowser import open as open_in_browser
-import urllib
+import urllib.parse
 
 from .. import github
 from .. import git_mixins

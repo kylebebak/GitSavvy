@@ -647,7 +647,7 @@ class gs_log_graph_edit_filters(TextCommand):
         )
         filter_history = settings.get("git_savvy.log_graph_view.filter_history")
         if not filter_history:
-            filter_history = DEFAULT_HISTORY_ENTRIES + ([filters] if filters else [])
+            filter_history = DEFAULT_HISTORY_ENTRIES + ([filters] if filters else [])  # ty: ignore[redundant-condition]
 
         author_tip = self.get_author_tip()
         history_entries = (
@@ -659,7 +659,7 @@ class gs_log_graph_edit_filters(TextCommand):
             + filter_history
         )
         virtual_entries_count = len(history_entries) - len(filter_history)
-        active = index_of(history_entries, filters, -1)
+        active = index_of(history_entries, filters, -1)  # ty: ignore[invalid-argument-type]
 
         def on_done(text: str) -> None:
             if not text:
@@ -1072,12 +1072,12 @@ def set_symbol_to_follow(view: sublime.View) -> None:
         return
 
     line = line_from_pt(view, cursor)
-    _set_symbol_to_follow(view, line.text)
+    _set_symbol_to_follow(view, line.text)  # ty: ignore[invalid-argument-type]
 
 
 @lru_cache(1)
 def _set_symbol_to_follow(view: sublime.View, line_text: str) -> None:
-    symbol = _extract_symbol_to_follow(view, line_text)
+    symbol = _extract_symbol_to_follow(view, line_text)  # ty: ignore[invalid-argument-type]
     if not symbol:
         return
     previous_value = view.settings().get('git_savvy.log_graph_view.follow')
@@ -1111,7 +1111,7 @@ def extract_symbol_to_follow(view: sublime.View) -> Optional[str]:
         return None
 
     line = line_from_pt(view, cursor)
-    return _extract_symbol_to_follow(view, line.text)
+    return _extract_symbol_to_follow(view, line.text)  # ty: ignore[invalid-argument-type]
 
 
 @lru_cache(maxsize=512)
@@ -1143,9 +1143,9 @@ def _extract_symbol_to_follow(view: sublime.View, line_text: str) -> Optional[st
 def navigate_to_symbol(
     view: sublime.View,
     symbol: str,
-    if_before: sublime.Region = None,
-    col_range: Tuple[int, int] = None,
-    method: Callable[[sublime.View, Union[sublime.Region, sublime.Point]], None] = None,
+    if_before: Optional[sublime.Region] = None,
+    col_range: Optional[Tuple[int, int]] = None,
+    method: Optional[Callable[[sublime.View, Union[sublime.Region, sublime.Point]], None]] = None,
 ) -> bool:
     jump_position = jump_position_for_symbol(view, symbol, if_before, col_range)
     if jump_position is None:
@@ -1309,11 +1309,11 @@ def __colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> HopperR
     for container, direction in ((paths_down, "down"), (paths_up, "up")):
         for dot in dots:
             try:
-                chars = colorizer.follow_path_if_cached(dot, direction)  # type: ignore[arg-type]
+                chars = colorizer.follow_path_if_cached(dot, direction)
             except ValueError:
                 values: List[colorizer.Char] = []
                 container.append(values)
-                uow.append((colorizer.follow_path(dot, direction), values))  # type: ignore[arg-type]
+                uow.append((colorizer.follow_path(dot, direction), values))
             else:
                 container.append(chars)
 
@@ -1343,11 +1343,11 @@ def __colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> HopperR
 def __paint(view: sublime.View, paths_down: List[List[colorizer.Char]], paths_up: List[List[colorizer.Char]]) -> None:
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
     path_down = flatten(filter(
-        lambda path: len(path) > 1,  # type: ignore[arg-type]  # https://github.com/python/mypy/issues/9176
+        lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
         paths_down
     ))
     chars_up = flatten(filter(
-        lambda path: len(path) > 1,  # type: ignore[arg-type]  # https://github.com/python/mypy/issues/9176
+        lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
         paths_up
     ))
     path_up, dot_up = partition(lambda ch: ch.char() in COMMIT_NODE_CHARS, chars_up)

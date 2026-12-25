@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from functools import lru_cache, partial
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 from webbrowser import open as open_in_browser
 
 from ..common import interwebs
@@ -219,7 +219,7 @@ get_repo_data = partial(query_github, "/repos/{owner}/{repo}")
 
 
 def iteratively_query_github(
-    api_url_template: str, github_repo: GitHubRepo, query: dict = {}, yield_: str = None
+    api_url_template: str, github_repo: GitHubRepo, query: dict = {}, yield_: Optional[str] = None
 ):
     """
     Like `query_github` but return a generator by repeatedly
@@ -227,7 +227,7 @@ def iteratively_query_github(
     """
     default_query = {"per_page": GITHUB_PER_PAGE_MAX}
     query_ = {**default_query, **query}
-    fqdn, path = github_api_url(api_url_template, github_repo, **query_)
+    fqdn, path = github_api_url(api_url_template, github_repo, **query_)  # ty: ignore[invalid-argument-type]
     auth = (github_repo.token, "x-oauth-basic") if github_repo.token else None
 
     response = None

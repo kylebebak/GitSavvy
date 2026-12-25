@@ -336,9 +336,9 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
         file_path: str,
         syntax: str,
         cached: bool = False,
-        match_position: Position = None,
-        base_commit: str = None,
-        target_commit: str = None
+        match_position: Optional[Position] = None,
+        base_commit: Optional[str] = None,
+        target_commit: Optional[str] = None
     ) -> None:
         active_view = self.window.active_view()
         this_id = (repo_path, file_path, base_commit, target_commit)

@@ -12,11 +12,11 @@ __all__ = (
     "ProjectFileChanges",
 )
 
-from typing import Dict
+from typing import Dict, Optional
 
 
 class GitSavvySettings:
-    def __init__(self, window: sublime.Window = None) -> None:
+    def __init__(self, window: Optional[sublime.Window] = None) -> None:
         self._window = window or sublime.active_window()
         self._global_settings = get_global_settings()
 
@@ -71,7 +71,7 @@ class GlobalSettings:
         try:
             return self._cache[name]
         except KeyError:
-            self._cache[name] = current_value = self._settings.get(name, default)  # type: ignore[var-annotated]
+            self._cache[name] = current_value = self._settings.get(name, default)
             return current_value
 
     def set(self, name, value):
@@ -93,8 +93,8 @@ class SettingsMixin:
 
     def some_window(self) -> sublime.Window:
         return (
-            maybe(lambda: self.window)  # type: ignore[attr-defined]
-            or maybe(lambda: self.view.window())  # type: ignore[attr-defined]
+            maybe(lambda: self.window)  # ty: ignore[missing-attribute]
+            or maybe(lambda: self.view.window())  # ty: ignore[missing-attribute]
             or sublime.active_window()
         )
 

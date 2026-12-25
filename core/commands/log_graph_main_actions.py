@@ -348,7 +348,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
 
             if not head_info or cursor_is_not_on_head:
                 good_head_name = (
-                    "'{}'".format(head_info["HEAD"])  # type: ignore
+                    "'{}'".format(head_info["HEAD"])
                     if head_is_on_a_branch
                     else "HEAD"
                 )
@@ -441,7 +441,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
 
         if not head_info or cursor_is_not_on_head:
             good_head_name = (
-                "'{}'".format(head_info["HEAD"])  # type: ignore[index]
+                "'{}'".format(head_info["HEAD"])
                 if head_is_on_a_branch
                 else "HEAD"
             )
@@ -457,7 +457,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                     "Compare '{}' with {}".format(good_target_name, good_head_name),
                     partial(
                         self.compare_commits,
-                        head_info["HEAD"] if head_is_on_a_branch else commit_hash,  # type: ignore[index]
+                        head_info["HEAD"] if head_is_on_a_branch else commit_hash,
                         good_target_name,
                         file_path=file_path,
                     )
@@ -534,13 +534,13 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         elif action == "stop":
             self.window.run_command("gs_bisect_reset", {"commit": "HEAD"})
 
-    def pull(self) -> None:  # type: ignore[override]
+    def pull(self) -> None:
         self.window.run_command("gs_pull")
 
-    def push(self, current_branch):  # type: ignore[override]
+    def push(self, current_branch):
         self.window.run_command("gs_push", {"local_branch_name": current_branch})
 
-    def fetch(self, current_branch):  # type: ignore[override]
+    def fetch(self, current_branch):
         remote = self.get_remote_for_branch(current_branch)
         self.window.run_command("gs_fetch", {"remote": remote} if remote else None)
 

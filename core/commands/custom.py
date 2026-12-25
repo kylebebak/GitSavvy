@@ -50,17 +50,17 @@ class gs_custom(WindowCommand, GitCommand):
         custom_environ=None,
     ):
 
-        for idx, arg in enumerate(args):
+        for idx, arg in enumerate(args):  # ty: ignore[invalid-argument-type]
             if arg == "{REPO_PATH}":
-                args[idx] = self.repo_path
+                args[idx] = self.repo_path  # ty: ignore[invalid-assignment]
             elif arg == "{FILE_PATH}":
-                args[idx] = self.file_path
+                args[idx] = self.file_path  # ty: ignore[invalid-assignment]
             elif arg == "{PROMPT_ARG}":
-                args[idx] = custom_argument
+                args[idx] = custom_argument  # ty: ignore[invalid-assignment]
 
         def program():
             self.window.status_message(start_msg)
-            stdout = self.git(*args, custom_environ=custom_environ)
+            stdout = self.git(*args, custom_environ=custom_environ)  # ty: ignore[not-iterable]
             self.window.status_message(complete_msg)
 
             if output_to_panel:

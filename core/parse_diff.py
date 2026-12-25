@@ -86,9 +86,9 @@ class SplittedDiff(NamedTuple):
             lambda x: isinstance(x, Hunk),
             tail(dropwhile(
                 lambda x: x != head,
-                sorted(self.headers + self.hunks, key=lambda x: x.a)  # type: ignore[arg-type]
+                sorted(self.headers + self.hunks, key=lambda x: x.a)
             ))
-        )
+        )  # ty: ignore[invalid-explicit-return]
 
     def commit_for_hunk(self, hunk: Hunk) -> Optional[CommitHeader]:
         try:
@@ -179,7 +179,7 @@ class HunkHeader(TextRange):
         if len(metadata) > 2:
             raise UnsupportedCombinedDiff(self.text)
         assert len(metadata) == 2
-        return tuple(flatten(metadata))  # type: ignore[return-value]
+        return tuple(flatten(metadata))  # ty: ignore[invalid-explicit-return]
 
     def safely_parse_metadata(self) -> List[Tuple[LineNo, int]]:
         """Extract all line start/length pairs from the hunk header
@@ -198,7 +198,7 @@ class HunkHeader(TextRange):
 
 
 class HunkLine(TextRange):
-    def __init__(self, text: str, a: int = 0, b: int = None, mode_len: int = 1) -> None:
+    def __init__(self, text: str, a: int = 0, b: Optional[int] = None, mode_len: int = 1) -> None:
         super().__init__(text, a, b)
         self.mode_len: Final[int] = mode_len
 
@@ -224,13 +224,13 @@ class HunkLine(TextRange):
 
 
 class HunkContent(TextRange):
-    def __init__(self, text: str, a: int = 0, b: int = None, mode_len: int = 1) -> None:
+    def __init__(self, text: str, a: int = 0, b: Optional[int] = None, mode_len: int = 1) -> None:
         super().__init__(text, a, b)
         self.mode_len: Final[int] = mode_len
 
-    def lines(self) -> List[HunkLine]:  # type: ignore
+    def lines(self) -> List[HunkLine]:
         factory = partial(HunkLine, mode_len=self.mode_len)
-        return super().lines(factory=factory)  # type: ignore
+        return super().lines(factory=factory)  # ty: ignore[invalid-argument-type, invalid-explicit-return]
 
     def chunks(self) -> List[TextRange]:
         chunks = []

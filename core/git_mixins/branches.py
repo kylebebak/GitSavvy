@@ -197,9 +197,9 @@ class BranchesMixin(mixin_base):
                 # Cache git's full output but return a filtered result if requested.
                 self._cache_branches(branches, refs)
                 if merged is True:
-                    branches = [b for b in branches if b.distance_to_head.ahead == 0]  # type: ignore[union-attr]
+                    branches = [b for b in branches if b.distance_to_head.ahead == 0]  # ty: ignore[missing-union-attribute]
                 elif merged is False:
-                    branches = [b for b in branches if b.distance_to_head.ahead > 0]  # type: ignore[union-attr]
+                    branches = [b for b in branches if b.distance_to_head.ahead > 0]  # ty: ignore[missing-union-attribute]
 
             elif merged is None:
                 # For older git versions cache git's output only if it was not filtered by `merged`.

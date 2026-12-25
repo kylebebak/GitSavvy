@@ -57,7 +57,7 @@ class gs_pull_from_branch(GsPullBase):
     }
 
     @on_worker
-    def run(self, branch: str, rebase: bool = None) -> None:
+    def run(self, branch: str, rebase: Optional[bool] = None) -> None:
         sources: Sequence[Callable[[], List[Branch]]] = (
             # Typically, `ask_for_branch_`s `show_branch_panel` has just called
             # `get_branches` so the cached value in the store should be fresh

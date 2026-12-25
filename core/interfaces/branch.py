@@ -346,7 +346,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
         remote_name_length = len(remote_name + "/") if remote_name else 0
         paired_with_previous: Iterable[tuple[Branch | None, Branch]] = \
-            pairwise(chain([None], branches))  # type: ignore[list-item]
+            pairwise(chain([None], branches))  # ty: ignore[invalid-assignment]
         return "\n".join(
             "  {indicator} {hash} {name_with_extras}{description}".format(
                 indicator="▸" if branch.active else " ",

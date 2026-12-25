@@ -68,7 +68,7 @@ def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
 
 class gs_show_file_at_commit(GsWindowCommand):
 
-    def run(self, commit_hash: str = None, filepath: str = None,
+    def run(self, commit_hash: Optional[str] = None, filepath: Optional[str] = None,
             position: Optional[Position] = None, lang: Optional[str] = None) -> None:
         fix_position = False
         if not filepath:
@@ -97,7 +97,7 @@ class gs_show_file_at_commit(GsWindowCommand):
                 return
 
             if fix_position:
-                assert position
+                assert position  # ty: ignore[redundant-condition]
                 row, col, offset = position
                 line = self.find_matching_lineno(None, commit_hash, row + 1, filepath)
                 position = Position(line - 1, col, offset)
@@ -159,7 +159,7 @@ class _gs_show_file_at_commit_refresh_mixin(GsTextCommand):
 
 
 class gs_show_file_at_commit_just_refresh_reference_document(_gs_show_file_at_commit_refresh_mixin):
-    def run(self, edit: sublime.Edit, position: Position = None, sync: bool = True) -> None:
+    def run(self, edit: sublime.Edit, position: Optional[Position] = None, sync: bool = True) -> None:
         view = self.view
         settings = view.settings()
         file_path = settings.get("git_savvy.file_path")
@@ -169,7 +169,7 @@ class gs_show_file_at_commit_just_refresh_reference_document(_gs_show_file_at_co
 
 
 class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
-    def run(self, edit: sublime.Edit, position: Position = None, sync: bool = True) -> None:
+    def run(self, edit: sublime.Edit, position: Optional[Position] = None, sync: bool = True) -> None:
         view = self.view
         settings = view.settings()
         file_path = settings.get("git_savvy.file_path")
@@ -382,7 +382,7 @@ class gs_show_current_file(LogMixin, GsTextCommand):
     then open the file at the selected commit.
     """
 
-    def run(self, edit: sublime.Edit) -> None:  # type: ignore[override]
+    def run(self, edit: sublime.Edit) -> None:
         if not self.file_path:
             if not self.view.is_read_only() and not self.view.file_name():
                 flash(self.view, "Not for unsaved/unnamed files.")

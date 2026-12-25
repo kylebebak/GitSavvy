@@ -82,7 +82,7 @@ class gs_init(WindowCommand, GitCommand):
     def run(self):
         git_root = (
             maybe(lambda: self.window.folders()[0])
-            or maybe(lambda: os.path.dirname(self._current_filename()))  # type: ignore[type-var]
+            or maybe(lambda: os.path.dirname(self._current_filename()))  # ty: ignore[no-matching-overload]
         )
         if git_root and os.path.exists(os.path.join(git_root, ".git")):
             if sublime.ok_cancel_dialog(CONFIRM_REINITIALIZE):

@@ -12,11 +12,11 @@ def fuzzy(event, base=None, date_format=None):
 
     if date_format:
         event = datetime.strptime(event, date_format)
-    elif type(event) == str:
+    elif isinstance(event, str):
         event = datetime.fromtimestamp(int(event))
-    elif type(event) == int:
+    elif isinstance(event, int):
         event = datetime.fromtimestamp(event)
-    elif type(event) != datetime:
+    elif not isinstance(event, datetime):
         raise Exception(
             "Cannot convert object `{}` to fuzzy date string".format(event))
 

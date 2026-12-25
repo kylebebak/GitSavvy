@@ -23,7 +23,7 @@ class GsIgnoreCommand(WindowCommand, GitCommand):
         if not file_path_or_pattern:
             file_path_or_pattern = self.file_path
 
-        self.add_ignore(os.path.join("/", file_path_or_pattern))
+        self.add_ignore(os.path.join("/", file_path_or_pattern))  # ty: ignore[no-matching-overload]
         self.window.status_message("Ignored file `{}`.".format(file_path_or_pattern))
         util.view.refresh_gitsavvy(self.window.active_view())
 

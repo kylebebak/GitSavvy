@@ -36,7 +36,7 @@ def revalidate(view: sublime.View, stash_id: StashId) -> None:
 
     try:
         git = GitCommand()
-        git.view = view  # type: ignore
+        git.view = view  # ty: ignore[missing-attribute]
         stash_patch = git.show_stash(stash_id)
     except Exception:
         stash_patch = ":-("

@@ -7,7 +7,7 @@ fixup_command = re.compile("^fixup! (.*)")
 
 
 class GsFixupFromStageCommand(gs_log_current_branch):
-    def run(self):  # type: ignore[override]
+    def run(self):
         status = self.get_working_dir_status()
         if status.unstaged_files or status.merge_conflicts:
             sublime.message_dialog(
@@ -61,6 +61,6 @@ class GsFixupFromStageCommand(gs_log_current_branch):
 
 
 class GsQuickStageCurrentFileAndFixupCommand(GsFixupFromStageCommand):
-    def run(self):  # type: ignore[override]
+    def run(self):
         self.git("add", "--", self.file_path)
         super().run()

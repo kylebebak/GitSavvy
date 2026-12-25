@@ -18,27 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
-    - run: pip install "flake8<6.0.0"
-    - uses: TrueBrain/actions-flake8@v2
-
-  mypy:
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ['linux', 'darwin', 'win32']
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.13'
-    - name: Install uv
-      run: pip install uv
-    - name: Check with mypy
-      run: |
-        uvx mypy@1.16.1 -p GitSavvy --platform=${{ matrix.platform }}
+    - run: pip install uv
+    - run: uv run ruff check
+    - run: uv run ty check

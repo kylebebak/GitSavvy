@@ -247,7 +247,7 @@ class HistoryMixin(mixin_base):
         except IndexError:
             return filename
 
-    def file_path_at(self, file_path: Optional[str], commit_hash: Optional[str]) -> Optional[str]:
+    def file_path_at(self, file_path: str, commit_hash: Optional[str]) -> str:
         # `file_path` must be the HEAD-side name; `filename_at_commit`
         # only detects renames walking backward from HEAD.
         if commit_hash and file_path and self.savvy_settings.get("log_follow_rename"):
@@ -276,7 +276,7 @@ class HistoryMixin(mixin_base):
                              base_commit: Optional[str] = "HEAD",
                              target_commit: Optional[str] = "HEAD",
                              line: int = 1,
-                             file_path: str = None) -> int:
+                             file_path: Optional[str] = None) -> int:
         """
         Return the matching line of the target_commit given the line number of the base_commit.
         """
@@ -295,7 +295,7 @@ class HistoryMixin(mixin_base):
                                      base_commit: Optional[str] = "HEAD",
                                      target_commit: Optional[str] = "HEAD",
                                      line: int = 1,
-                                     file_path: str = None) -> int:
+                                     file_path: Optional[str] = None) -> int:
         """
         Return the matching line of the base_commit given the line number of the target_commit.
         """
@@ -313,7 +313,7 @@ class HistoryMixin(mixin_base):
                         base_commit: Optional[str],
                         target_commit: Optional[str],
                         file_path: Optional[str] = None) -> str:
-        cmd = ["diff", "--no-color", "-U0"]
+        cmd: List[Optional[str]] = ["diff", "--no-color", "-U0"]
         if base_commit and file_path:
             cmd += self.diff_args_following_renames(base_commit, target_commit, file_path)
         else:
@@ -452,7 +452,7 @@ class HistoryMixin(mixin_base):
         `None` on the initial revision.  `file_path` is the HEAD-side name.
         """
         if not current_commit:
-            return self.previous_commit(current_commit, file_path, follow)
+            return self.previous_commit(current_commit, file_path, follow)  # ty: ignore[invalid-argument-type]
 
         # `--follow` needs the file's name *at* `current_commit` (the range
         # tip); the HEAD-side name may not exist there yet.

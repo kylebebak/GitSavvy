@@ -99,7 +99,7 @@ class LogMixin(GitCommand):
         if window:
             window.run_command("gs_show_commit_info", {
                 "commit_hash": commit,
-                "file_path": self.file_path_at(file_path, commit)
+                "file_path": self.file_path_at(file_path, commit)  # ty: ignore[invalid-argument-type]
             })
 
     def do_action(self, commit_hash, **kwargs):
@@ -120,7 +120,7 @@ class gs_log_current_branch(LogMixin, WindowCommand, GitCommand):
 
 class gs_log_all_branches(LogMixin, WindowCommand, GitCommand):
 
-    def log(self, **kwargs):  # type: ignore[override]
+    def log(self, **kwargs):
         return super().log(all_branches=True, **kwargs)
 
 
@@ -162,7 +162,7 @@ class gs_log_by_author(LogMixin, WindowCommand, GitCommand):
         self._selected_author = self._entries[index][3]
         super().run_async(**kwargs)
 
-    def log(self, **kwargs):  # type: ignore[override]
+    def log(self, **kwargs):
         return super().log(author=self._selected_author, **kwargs)
 
 
@@ -289,5 +289,5 @@ class gs_log_action(PanelActionMixin, WindowCommand):
         })
 
     def checkout_file_at_commit(self):
-        self.checkout_ref(self._commit_hash, fpath=self.file_path_at(self._file_path, self._commit_hash))
+        self.checkout_ref(self._commit_hash, fpath=self.file_path_at(self._file_path, self._commit_hash))  # ty: ignore[invalid-argument-type]
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)

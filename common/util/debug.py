@@ -12,7 +12,7 @@ LogEntry = Dict
 
 # Preserve state of `enabled` during hot-reloads
 try:
-    enabled  # type: ignore[used-before-def]
+    enabled  # ty: ignore[unresolved-reference]
 except NameError:
     enabled = False
 

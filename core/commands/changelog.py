@@ -106,4 +106,4 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
 
             grouped_msgs[group].append(message)
 
-        return grouped_msgs  # type: ignore[return-value]
+        return grouped_msgs  # ty: ignore[invalid-explicit-return]

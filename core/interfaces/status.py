@@ -850,7 +850,7 @@ class gs_status_stash(StatusInterfaceCommand):
     discard         False
     """
 
-    def run(self, edit: sublime.Edit, action: str = None) -> None:
+    def run(self, edit: sublime.Edit, action: Optional[str] = None) -> None:
         ids = self.get_selected_subjects('stashes')
         if not ids:
             return

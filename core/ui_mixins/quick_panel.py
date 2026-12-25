@@ -37,7 +37,7 @@ class PanelActionMixin(GitCommand):
         self.other_method(kwarg1='foo')
     """
     selected_index = 0      # Every instance gets it's own `selected_index`
-    default_actions: List = None  # must be set by inheriting class
+    default_actions: List = None  # must be set by inheriting class  # ty: ignore[invalid-assignment]
     async_action = False    # if True, executes action with set_timeout_async
 
     def run(self, *args, **kwargs):
@@ -105,8 +105,8 @@ class PanelCommandMixin(PanelActionMixin):
 
     def get_callable(self, selected_action):
         return (
-            maybe(lambda: self.view.run_command)  # type: ignore[attr-defined]
-            or maybe(lambda: self.window.run_command)  # type: ignore[attr-defined]
+            maybe(lambda: self.view.run_command)  # ty: ignore[missing-attribute]
+            or maybe(lambda: self.window.run_command)  # ty: ignore[missing-attribute]
             or sublime.run_command
         )
 
@@ -127,7 +127,7 @@ def show_remote_panel(
     show_option_all: bool = False,
     allow_direct: bool = False,
     show_url: bool = False,
-    remotes: Dict[str, str] = None,
+    remotes: Optional[Dict[str, str]] = None,
 ) -> RemotePanel:
     """
     Show a quick panel with remotes. The callback `on_done(remote)` will
@@ -159,7 +159,7 @@ class RemotePanel(GitCommand):
         show_option_all: bool = False,
         allow_direct: bool = False,
         show_url: bool = False,
-        remotes: Dict[str, str] = None,
+        remotes: Optional[Dict[str, str]] = None,
     ) -> None:
         if show_option_all and show_url:
             raise TypeError(
@@ -213,11 +213,11 @@ class RemotePanel(GitCommand):
 
     def on_remote_selection(self, index: int) -> None:
         if self.show_option_all and len(self.remotes) > 1 and index == 0:
-            self.update_store({self.storage_key: "<ALL>"})  # type: ignore[misc]
+            self.update_store({self.storage_key: "<ALL>"})
             self.on_done("<ALL>")
         else:
             remote = self.remotes[index]
-            self.update_store({self.storage_key: remote})  # type: ignore[misc]
+            self.update_store({self.storage_key: remote})
             self.on_done(remote)
 
 

@@ -26,8 +26,6 @@
 		"GitSavvy":
 		{
 		},
-		"SublimeLinter.linters.mypy.executable": ["uvx", "mypy@1.16.1"],
-		"SublimeLinter.linters.mypy.excludes": ["*/tests/*"],
 		"rulers":
 		[
 			100,
@@ -35,7 +33,5 @@
 		],
 		"tab_size": 4,
 		"translate_tabs_to_spaces": true,
-		"SublimeLinter.linters.ruff.disable": true,
-		"SublimeLinter.linters.ruff-lsp.disable": true,
 	},
 }

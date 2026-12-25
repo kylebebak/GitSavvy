@@ -495,7 +495,7 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
     def find_rulers(self, view: sublime.View, subject_line_limit: int, body_line_limit: int) -> List[int]:
         ruler_rules = (
             ("meta.commit.message.subject", subject_line_limit, 40),
-            ("meta.commit.message.body",    body_line_limit,     0),  # noqa: E241
+            ("meta.commit.message.body",    body_line_limit,     0),
         )
         return [
             ruler
@@ -517,8 +517,8 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
         illegal_lines = []
         row_rules = {
             0: (subject_line_limit, subject_line_limit + warning_length),
-            1: (0,                  0),                                  # noqa: E241
-            2: (body_line_limit,    body_line_limit + warning_length),   # noqa: E241
+            1: (0,                  0),
+            2: (body_line_limit,    body_line_limit + warning_length),
         }
 
         for line in flatten(map(view.lines, view.find_by_selector("meta.commit.message"))):
@@ -609,7 +609,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
             if original_message and original_message in commit_subject:
                 if action == "close_view":
                     try:
-                        view_id: sublime.ViewId = int(payload)  # type: ignore[assignment]
+                        view_id: sublime.ViewId = int(payload)  # ty: ignore[invalid-assignment]
                     except ValueError:
                         print(f"fatal: for the action {after_commit} the provided view_id is not an int")
                     else:

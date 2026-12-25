@@ -246,13 +246,13 @@ class SimpleFiniteQueue(Generic[T]):
             for item in it:
                 self._put(item)
         finally:
-            self._put(_TheEnd)  # type: ignore[arg-type]
+            self._put(_TheEnd)  # ty: ignore[invalid-argument-type]
 
     def _put(self, item: T) -> None:
         self._queue.append(item)
         self._count.release()
 
-    def get(self, block: bool = True, timeout: float = None) -> T:
+    def get(self, block: bool = True, timeout: Optional[float] = None) -> T:
         if not self._count.acquire(block, timeout):
             raise Empty
         val = self._queue.popleft()
@@ -898,7 +898,7 @@ class gs_log_graph_refresh(GsTextCommand):
 
         run_on_new_thread(reader)
 
-    def read_graph(self, got_proc: Callable[[subprocess.Popen], None] = None) -> Iterator[str]:
+    def read_graph(self, got_proc: Optional[Callable[[subprocess.Popen], None]] = None) -> Iterator[str]:
         args = self.build_git_command()
         yield from self.git_streaming(*args, got_proc=got_proc)
 

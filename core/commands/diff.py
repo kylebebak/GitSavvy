@@ -202,7 +202,7 @@ class gs_diff(WindowCommand, GitCommand):
             if in_cached_mode is None:
                 in_cached_mode = active_view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
             if _cur_pos := capture_cur_position(active_view):
-                rel_file_path = self.get_rel_path(file_path)
+                rel_file_path = self.get_rel_path(file_path)  # ty: ignore[invalid-argument-type]
                 row, col, offset = _cur_pos
                 line_no, col_no = inline_diff.translate_pos_from_diff_view_to_file(active_view, row + 1, col + 1)
                 cur_pos = ("from_file", Position(line_no - 1, col_no - 1, offset), rel_file_path)
@@ -213,7 +213,7 @@ class gs_diff(WindowCommand, GitCommand):
                 base_commit = self.previous_commit(target_commit, file_path)
                 disable_stage = True
             if _cur_pos := capture_cur_position(active_view):
-                rel_file_path = self.get_rel_path(file_path)
+                rel_file_path = self.get_rel_path(file_path)  # ty: ignore[invalid-argument-type]
                 cur_pos = ("from_file", _cur_pos, rel_file_path)
 
         elif av_fname := active_view.file_name():
@@ -1508,7 +1508,7 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
         target_commit = effective_target_commit(self.view)
         if commit_hash or target_commit:
             window.run_command("gs_show_file_at_commit", {
-                "commit_hash": commit_hash or self.resolve_commitish(target_commit),  # type: ignore[arg-type]
+                "commit_hash": commit_hash or self.resolve_commitish(target_commit),  # ty: ignore[invalid-argument-type]
                 "filepath": full_path,
                 "position": Position(line - 1, col - 1, None),
             })
