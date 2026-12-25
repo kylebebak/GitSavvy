@@ -10,6 +10,7 @@ from . import show_file_at_commit
 from .navigate import GsNavigate
 from ..git_command import GitCommand
 from ..git_mixins.history import EMPTY_TREE
+from ..inline_diff_colors import blend, ensure_rules, group_by_text_color, scope_for, ColorPair
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..runtime import enqueue_on_ui, enqueue_on_worker
 from ..utils import flash, focus_view
@@ -58,6 +59,10 @@ DECODE_ERROR_MESSAGE = (
     "in the former you may want to edit the `.gitattributes` file.  "
     "Note, however, that diffs with *mixed* encodings are not supported."
 )
+
+DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46"}
+LINE_OPACITY = .22
+CHAR_OPACITY = .42
 
 INLINE_DIFF_TITLE = "INLINE: {}"
 INLINE_DIFF_CACHED_TITLE = "INLINE: {}, STAGE"
@@ -342,6 +347,9 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
             diff_view = util.view.create_scratch_view(self.window, "inline_diff", {
                 "title": title,
                 "syntax": syntax,
+                # Old and new lines are mixed here, so linting makes no sense.
+                # LSP ignores views with this setting.
+                "repl": True,
                 "git_savvy.repo_path": repo_path,
                 "git_savvy.file_path": file_path,
                 "git_savvy.inline_diff_view.in_cached_mode": cached,
@@ -592,30 +600,80 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                         region_end = add_start + change.new_end
                         add_bold_regions.append(sublime.Region(region_start, region_end))
 
-        self.view.add_regions(
-            "git-savvy-added-lines",
-            add_regions,
-            scope="diff.inserted.git-savvy.inline-diff",
-            flags=sublime.RegionFlags.NO_UNDO
-        )
-        self.view.add_regions(
-            "git-savvy-removed-lines",
-            remove_regions,
-            scope="diff.deleted.git-savvy.inline-diff",
-            flags=sublime.RegionFlags.NO_UNDO
-        )
-        self.view.add_regions(
-            "git-savvy-added-bold",
-            add_bold_regions,
-            scope="diff.inserted.char.git-savvy.inline-diff",
-            flags=sublime.RegionFlags.NO_UNDO
-        )
-        self.view.add_regions(
-            "git-savvy-removed-bold",
-            remove_bold_regions,
-            scope="diff.deleted.char.git-savvy.inline-diff",
-            flags=sublime.RegionFlags.NO_UNDO
-        )
+        self.draw_regions({
+            "added": (add_regions, add_bold_regions),
+            "removed": (remove_regions, remove_bold_regions)
+        })
+
+    def draw_regions(self, regions_by_type):
+        # type: (Dict[str, Tuple[List[sublime.Region], List[sublime.Region]]]) -> None
+        view = self.view
+        settings = view.settings()
+        style = view.style()
+        text_color = style["foreground"][:7]
+        colors = {**DEFAULT_COLORS, **(self.savvy_settings.get("colors", {}).get("inline_diff") or {})}
+
+        to_draw = []  # type: List[Tuple[str, List[sublime.Region], ColorPair]]
+        for type_, (lines, chars) in regions_by_type.items():
+            for name, regions_, opacity in (
+                ("lines", lines, LINE_OPACITY),
+                ("bold", chars, CHAR_OPACITY),
+            ):
+                background = blend(style["background"], colors[type_], opacity)
+                to_draw.append((
+                    "git-savvy-{}-{}".format(type_, name), regions_, (text_color, background)
+                ))
+
+        # Draw the syntax colors last, i.e. on top.
+        syntax_regions = []  # type: List[Tuple[str, List[sublime.Region], ColorPair]]
+        for key, regions_, (_, background) in to_draw:
+            if key.endswith("-lines"):
+                regions_ = subtract_regions(regions_, regions_by_type[key.split("-")[2]][1])
+            for color, tokens in group_by_text_color(view, regions_).items():
+                if color != text_color:
+                    syntax_regions.append((
+                        "{}-{}".format(key, color), tokens, (color, background)
+                    ))
+        to_draw += syntax_regions
+
+        ensure_rules(view, [pair for _, regions_, pair in to_draw if regions_])
+        for key in settings.get("git_savvy.inline_diff_view.syntax_regions", []):
+            view.erase_regions(key)
+        settings.set("git_savvy.inline_diff_view.syntax_regions", [key for key, _, _ in syntax_regions])
+
+        flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
+        for key, regions_, pair in to_draw:
+            view.add_regions(key, regions_, scope=scope_for(pair), flags=flags)
+
+        for type_, scope in (("added", "region.greenish"), ("removed", "region.redish")):
+            view.add_regions(
+                "git-savvy-{}-gutter".format(type_),
+                [
+                    sublime.Region(line.a)
+                    for region in regions_by_type[type_][0]
+                    for line in view.split_by_newlines(sublime.Region(region.a, region.b - 1))
+                ],
+                scope=scope,
+                icon="Packages/GitSavvy/icons/gutter_bar.png",
+                flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN
+            )
+
+
+def subtract_regions(regions, holes):
+    # type: (Iterable[sublime.Region], List[sublime.Region]) -> List[sublime.Region]
+    """Return `regions` without the parts covered by `holes`, both sorted."""
+    rv = []
+    for region in regions:
+        start = region.a
+        for hole in holes:
+            if hole.b <= start or hole.a >= region.b:
+                continue
+            if hole.a > start:
+                rv.append(sublime.Region(start, hole.a))
+            start = hole.b
+        if start < region.b:
+            rv.append(sublime.Region(start, region.b))
+    return rv
 
 
 @contextmanager

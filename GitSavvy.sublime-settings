@@ -126,6 +126,12 @@
         "dashboard": {
             "multiselect_foreground": "#0af",
             "multiselect_background": "#0af1"
+        },
+        // Must be of the form "#rrggbb".  These get mixed into the background
+        // of your color scheme.
+        "inline_diff": {
+            "added": "#2ec85a",
+            "removed": "#f03c46"
         }
     },
 

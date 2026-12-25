@@ -100,7 +100,11 @@ class AbstractThemeGenerator:
             self.color_scheme_string = sublime.load_resource(original_color_scheme)
         except IOError:
             # then use sublime.find_resources
-            paths = sublime.find_resources(original_color_scheme)
+            paths = [
+                path for path in sublime.find_resources(original_color_scheme)
+                # These only hold additional rules.  See `inline_diff_colors.py`.
+                if not path.startswith("Packages/User/GitSavvy/")
+            ]
             if not paths:
                 raise IOError("{} cannot be found".format(original_color_scheme))
             for path in paths:
