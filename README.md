@@ -49,13 +49,13 @@ A pre-push hook runs every check: ruff for linting and formatting, ty for types,
 2. Install the `UnitTesting` package with Package Control.
 3. From the root of the repository, link the hook:
 
-   ```
-   ln -s ../../hooks/pre-push .git/hooks/pre-push
-   ```
+```
+cd .git/hooks && ln -s -f ../../pre-push
+```
 
 The tests run inside Sublime Text, so it must be open when you push.  The hook checks the files on disk, including uncommitted changes.
 
-To run the checks without pushing, run `hooks/pre-push`.  To push without them, use `git push --no-verify`.
+To run the checks without pushing, run `pre-push`.  To push without them, use `git push --no-verify`.
 
 
 ## TLDR; aka Quick Start

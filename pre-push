@@ -2,6 +2,8 @@
 # Lint, check formatting and types, then run the tests in Sublime Text.
 #
 # This checks the files on disk, not the commits being pushed.
+#
+# Run from root of repo: `cd .git/hooks && ln -s -f ../../pre-push`
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
