@@ -18,13 +18,13 @@ __all__ = (
     "gs_show_commit_info_minimize_view",
 )
 
-from typing import DefaultDict, Dict, Generator, List, Tuple
+from collections.abc import Generator
 
-ViewportPosition = Tuple[float, float]
-Selection = List[sublime.Region]
+ViewportPosition = tuple[float, float]
+Selection = list[sublime.Region]
 
 
-storage: DefaultDict[sublime.View, Dict[str, Tuple[ViewportPosition, Selection]]] = defaultdict(dict)
+storage: defaultdict[sublime.View, dict[str, tuple[ViewportPosition, Selection]]] = defaultdict(dict)
 PANEL_NAME = "show_commit_info"
 
 
@@ -44,11 +44,11 @@ def ensure_panel(window: sublime.Window,
 
 
 def show_panel(window: sublime.Window, name: str = PANEL_NAME) -> None:
-    window.run_command("show_panel", {"panel": "output.{}".format(PANEL_NAME)})
+    window.run_command("show_panel", {"panel": f"output.{PANEL_NAME}"})
 
 
 def panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> bool:
-    return window.active_panel() == "output.{}".format(name)
+    return window.active_panel() == f"output.{name}"
 
 
 def panel_belongs_to_graph(panel: sublime.View) -> bool:
@@ -57,7 +57,7 @@ def panel_belongs_to_graph(panel: sublime.View) -> bool:
 
 def ensure_panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> None:
     if not panel_is_visible(window, name):
-        window.run_command("show_panel", {"panel": "output.{}".format(name)})
+        window.run_command("show_panel", {"panel": f"output.{name}"})
 
 
 class gs_show_commit_info(WindowCommand, GitCommand):

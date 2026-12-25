@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from itertools import chain
-from typing import Iterable, List, NamedTuple, Optional, Set
+from typing import NamedTuple
 
 from GitSavvy.core.git_command import mixin_base
 from GitSavvy.core.utils import cache_in_store_as
@@ -16,8 +17,8 @@ class TagDetails(NamedTuple):
 
 
 class TagList(NamedTuple):
-    regular: List[TagDetails]
-    versions: List[TagDetails]
+    regular: list[TagDetails]
+    versions: list[TagDetails]
 
     @property
     def all(self):
@@ -68,7 +69,7 @@ class TagsMixin(mixin_base):
         return self.handle_semver_tags(entries)
 
     @cache_in_store_as("remotes_with_no_tags_set")
-    def get_remotes_for_which_to_skip_tags(self) -> Set[str]:
+    def get_remotes_for_which_to_skip_tags(self) -> set[str]:
         return {
             match.group("branch_name")
             for line in self.git(
@@ -81,7 +82,7 @@ class TagsMixin(mixin_base):
             if "--no-tags" in match.group("options")
         }
 
-    def get_last_local_semver_tag(self) -> Optional[str]:
+    def get_last_local_semver_tag(self) -> str | None:
         """
         Return the last tag of the current branch. get_tags() fails to return an ordered list.
         """

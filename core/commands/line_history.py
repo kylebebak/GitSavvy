@@ -28,11 +28,10 @@ __all__ = (
 )
 
 
-from typing import List, Optional, Tuple
 
 from ..types import LineNo
 
-LineRange = Tuple[LineNo, LineNo]
+LineRange = tuple[LineNo, LineNo]
 
 
 class gs_line_history(TextCommand, GitCommand):
@@ -222,16 +221,16 @@ def line_on_point(view: sublime.View, pt: int) -> LineNo:
 
 
 class gs_open_line_history(WindowCommand, GitCommand):
-    def run(self, repo_path: str, file_path: str, ranges: List[LineRange], commit: Optional[str] = None) -> None:
+    def run(self, repo_path: str, file_path: str, ranges: list[LineRange], commit: str | None = None) -> None:
         rel_file_path = os.path.relpath(file_path, repo_path)
         title = ''.join(
             [
                 'LOG: {}'.format(
                     rel_file_path
-                    + ('@{}'.format(commit) if commit else '')
+                    + (f'@{commit}' if commit else '')
                 )
             ]
-            + [' L{}-{}'.format(lr[0], lr[1]) for lr in ranges]
+            + [f' L{lr[0]}-{lr[1]}' for lr in ranges]
         )
         view = util.view.create_scratch_view(
             self.window,
@@ -256,7 +255,7 @@ class gs_open_line_history(WindowCommand, GitCommand):
                     "--format=fuller",
                 ]
                 + [
-                    '-L{},{}:{}'.format(lr[0], lr[1], normalized_short_filename)
+                    f'-L{lr[0]},{lr[1]}:{normalized_short_filename}'
                     for lr in ranges
                 ]
                 + [commit]

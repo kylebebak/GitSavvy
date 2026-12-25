@@ -49,7 +49,7 @@ class GsFixupFromStageCommand(gs_log_current_branch):
         commit = self.git("rev-parse", commit_hash).strip()
         self.git("commit", "--fixup", commit)
         try:
-            base_commit = self.git("rev-parse", "{}~1".format(commit)).strip()
+            base_commit = self.git("rev-parse", f"{commit}~1").strip()
             entries = self.log_rebase(base_commit, preserve=True)
             commit_chain = self.auto_squash(self.perpare_rewrites(entries))
 

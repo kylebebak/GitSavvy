@@ -3,8 +3,10 @@ from __future__ import annotations
 import threading
 import uuid
 from collections import defaultdict, deque
+from collections.abc import Callable
+from collections.abc import Set as AbstractSet
 from functools import partial
-from typing import TYPE_CHECKING, AbstractSet, Callable, DefaultDict, Deque, Dict, List, Optional, Set, Tuple, TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from .utils import eat_but_log_errors
 
@@ -21,25 +23,25 @@ if TYPE_CHECKING:
         head: HeadState
         long_status: str
         short_status: str
-        branches: List[Branch]
-        remotes: Dict[str, str]
-        worktrees: List[Worktree]
-        remotes_with_no_tags_set: Set[str]
+        branches: list[Branch]
+        remotes: dict[str, str]
+        worktrees: list[Worktree]
+        remotes_with_no_tags_set: set[str]
         local_tags: TagList
-        last_branches: Deque[Optional[str]]
-        last_branch_used_to_pull_from: Optional[str]
-        last_branch_used_to_rebase_from: Optional[str]
-        last_remote_used: Optional[str]
-        last_remote_used_for_push: Optional[str]
-        last_remote_used_with_option_all: Optional[str]
-        last_reset_mode_used: Optional[str]
+        last_branches: deque[str | None]
+        last_branch_used_to_pull_from: str | None
+        last_branch_used_to_rebase_from: str | None
+        last_remote_used: str | None
+        last_remote_used_for_push: str | None
+        last_remote_used_with_option_all: str | None
+        last_reset_mode_used: str | None
         short_hash_length: int
-        skipped_files: List[str]
+        skipped_files: list[str]
         slow_repo: bool
-        stashes: List[Stash]
-        recent_commits: List[Commit]
-        descriptions: Dict[str, str]
-        default_graph_options: Dict[str, str]
+        stashes: list[Stash]
+        recent_commits: list[Commit]
+        descriptions: dict[str, str]
+        default_graph_options: dict[str, str]
     RepoPath = str
     SubscriberKey = str
     Keys = AbstractSet[str]
@@ -51,8 +53,8 @@ def initial_state() -> RepoStore:
     }
 
 
-state: DefaultDict[RepoPath, RepoStore] = defaultdict(initial_state)
-subscribers: Dict[SubscriberKey, Tuple[RepoPath, Keys, Callable]] = {}
+state: defaultdict[RepoPath, RepoStore] = defaultdict(initial_state)
+subscribers: dict[SubscriberKey, tuple[RepoPath, Keys, Callable]] = {}
 
 lock = threading.Lock()
 

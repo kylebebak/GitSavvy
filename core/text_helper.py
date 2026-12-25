@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, Iterator, List, Optional, Tuple, Type, Union
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Final
 
 import sublime
 
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class TextRange:
-    def __init__(self, text: str, a: int = 0, b: Optional[int] = None) -> None:
+    def __init__(self, text: str, a: int = 0, b: int | None = None) -> None:
         if b is None:
             b = a + len(text)
         self.text: Final[str] = text
@@ -26,7 +27,7 @@ class TextRange:
             self.b
         )
 
-    def _as_tuple(self) -> Tuple[str, int, int]:
+    def _as_tuple(self) -> tuple[str, int, int]:
         return (self.text, self.a, self.b)
 
     def __hash__(self) -> int:
@@ -43,7 +44,7 @@ class TextRange:
     def __sub__(self, other: int) -> TextRange:
         return self.__class__(self.text, self.a - other, self.b - other)
 
-    def __getitem__(self, i: Union[int, slice]) -> Self:
+    def __getitem__(self, i: int | slice) -> Self:
         return self.__class__(self.text[i], *self.region()[i])
 
     def __len__(self):
@@ -52,7 +53,7 @@ class TextRange:
     def region(self) -> Region:
         return Region(self.a, self.b)
 
-    def lines(self, factory: Optional[Type[TextRange]] = None, keepends: bool = True) -> List[TextRange]:
+    def lines(self, factory: type[TextRange] | None = None, keepends: bool = True) -> list[TextRange]:
         factory_ = factory or TextRange
         lines = self.text.splitlines(keepends=True)
         return [
@@ -61,7 +62,7 @@ class TextRange:
         ]
 
 
-def line_from_pt(view: sublime.View, pt: Union[sublime.Point, sublime.Region]) -> TextRange:
+def line_from_pt(view: sublime.View, pt: sublime.Point | sublime.Region) -> TextRange:
     line_span = view.line(pt)
     line_text = view.substr(line_span)
     return TextRange(line_text, line_span.a, line_span.b)
@@ -80,7 +81,7 @@ class Region(sublime.Region):
     def __sub__(self, other: int) -> Region:
         return self.transpose(-other)
 
-    def __getitem__(self, i: Union[int, slice]) -> Self:
+    def __getitem__(self, i: int | slice) -> Self:
         if isinstance(i, int):
             i = slice(i, i + 1)
         new_range = range(self.a, self.b)[i]

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import bisect
 from collections import ChainMap
-from typing import Callable, Mapping, Optional
+from collections.abc import Callable, Mapping
 
 import sublime
 
@@ -53,11 +53,11 @@ def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, 
     """
     view = window.new_file()
 
-    type_str = "git_savvy.{}_view".format(typ)
+    type_str = f"git_savvy.{typ}_view"
     if type_str in options:
         raise TypeError(
-            "Do not declare '{}' which is already given by the second argument"
-            .format(type_str))
+            f"Do not declare '{type_str}' which is already given by the second argument"
+            )
 
     defaults = {
         type_str: True,
@@ -91,7 +91,7 @@ def get_is_view_of_type(view, typ):
     """
     Determine if view is of specified type.
     """
-    return not not view.settings().get("git_savvy.{}_view".format(typ))
+    return not not view.settings().get(f"git_savvy.{typ}_view")
 
 
 ##########
@@ -99,7 +99,7 @@ def get_is_view_of_type(view, typ):
 ##########
 
 def refresh_gitsavvy_interfaces(
-    window: Optional[sublime.Window],
+    window: sublime.Window | None,
     refresh_sidebar: bool = False,
     refresh_status_bar: bool = True,
 ) -> None:
@@ -132,7 +132,7 @@ def refresh_gitsavvy_interfaces(
 
 
 def refresh_gitsavvy(
-    view: Optional[sublime.View],
+    view: sublime.View | None,
     refresh_sidebar: bool = False,
     refresh_status_bar: bool = True,
 ) -> None:

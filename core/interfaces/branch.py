@@ -50,7 +50,8 @@ __all__ = (
 )
 
 
-from typing import Dict, Generator, Iterable, List, NamedTuple, Optional, TypedDict
+from collections.abc import Generator, Iterable
+from typing import NamedTuple, TypedDict
 
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
@@ -215,7 +216,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         return git_root
 
     @ui.section("head")
-    def render_head(self, recent_commits: List[Commit]) -> str:
+    def render_head(self, recent_commits: list[Commit]) -> str:
         if not recent_commits:
             return "No commits yet."
 
@@ -223,8 +224,8 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
     @ui.section("branch_list")
     def render_branch_list(self,
-                           branches: List[Branch],
-                           worktrees: List[Worktree],
+                           branches: list[Branch],
+                           worktrees: list[Worktree],
                            sort_by_recent: bool,
                            group_by_distance_to_head: bool) -> str:
         # Manually get `descriptions` to not delay the first render.
@@ -253,7 +254,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         has_distance_to_head_information = any(b.distance_to_head for b in local_branches)
         if has_distance_to_head_information and group_by_distance_to_head:
             roughly_nine_months = datetime.timedelta(days=9 * 30)
-            now = datetime.datetime.now(datetime.timezone.utc)
+            now = datetime.datetime.now(datetime.UTC)
             is_fresh = partial(is_younger_than, roughly_nine_months, now)
 
             def sort_key(branch):
@@ -320,9 +321,9 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         )
 
     def _render_branch_list(self,
-                            remote_name: Optional[str],
-                            branches: List[Branch],
-                            descriptions: Dict[str, str],
+                            remote_name: str | None,
+                            branches: list[Branch],
+                            descriptions: dict[str, str],
                             human_dates: bool = True) -> str:
 
         def get_date(branch):
@@ -388,9 +389,9 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
     @ui.inject_state()
     def render_remotes_on(self,
-                          branches: List[Branch],
+                          branches: list[Branch],
                           sort_by_recent: bool,
-                          remotes: Dict[str, str]) -> ui.RenderFnReturnType:
+                          remotes: dict[str, str]) -> ui.RenderFnReturnType:
         output_tmpl = "\n"
         render_fns = []
         remote_branches = [b for b in branches if b.is_remote]
@@ -417,7 +418,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 class BranchInterfaceCommand(ui.InterfaceCommand):
     interface: BranchInterface
 
-    def get_selected_branch(self) -> Optional[Branch]:
+    def get_selected_branch(self) -> Branch | None:
         """
         Get a single selected branch. If more then one branch are selected, return (None, None).
         """
@@ -427,7 +428,7 @@ class BranchInterfaceCommand(ui.InterfaceCommand):
         else:
             return None
 
-    def get_selected_branches(self, ignore_current_branch: bool = False) -> List[Branch]:
+    def get_selected_branches(self, ignore_current_branch: bool = False) -> list[Branch]:
         def select_branch(remote_name: str, branch_name: str) -> Branch:
             canonical_name = "/".join(filter_((remote_name, branch_name)))
             for branch in self.interface.state["branches"]:

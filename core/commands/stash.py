@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import Optional, Union
 
 import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
@@ -14,7 +13,7 @@ from ..ui_mixins.quick_panel import PanelCommandMixin, show_stash_panel
 from ..utils import flash, hprint, uprint
 from ..view import replace_view_content
 
-StashId = Union[int, str]
+StashId = int | str
 
 
 class RevalidateStashView(EventListener):
@@ -22,7 +21,7 @@ class RevalidateStashView(EventListener):
         # Subtle runtime nuance: this "on_activated" runs sync when
         # the view is created in `create_stash_view` t.i. even before
         # we change its settings.  Thus we don't revalidate initially.
-        stash_id: Optional[StashId] = view.settings().get("git_savvy.stash_view.stash_id", None)
+        stash_id: StashId | None = view.settings().get("git_savvy.stash_view.stash_id", None)
         if stash_id is None:
             return
 
@@ -47,12 +46,12 @@ def revalidate(view: sublime.View, stash_id: StashId) -> None:
 
 
 class SelectStashIdMixin(TextCommand):
-    def run(self, edit: sublime.Edit, stash_id: Optional[StashId] = None) -> None:
+    def run(self, edit: sublime.Edit, stash_id: StashId | None = None) -> None:
         if stash_id is not None:
             self.do(stash_id)
             return
 
-        _stash_id: Optional[StashId] = self.view.settings().get("git_savvy.stash_view.stash_id", None)
+        _stash_id: StashId | None = self.view.settings().get("git_savvy.stash_view.stash_id", None)
         if _stash_id is not None:
             view_status = self.view.settings().get("git_savvy.stash_view.status")
             if view_status == "revalidate":
@@ -67,18 +66,18 @@ class SelectStashIdMixin(TextCommand):
                 )
                 hprint(
                     "GitSavvy: The stash you're looking at is outdated. "
-                    "Maybe its number ({}) changed because you modified the "
-                    "stash list since opening this view. ".format(_stash_id)
+                    f"Maybe its number ({_stash_id}) changed because you modified the "
+                    "stash list since opening this view. "
                 )
             elif view_status == "valid":
                 self.do(_stash_id)
             else:
-                raise RuntimeError("stash view in invalid state '{}'".format(view_status))
+                raise RuntimeError(f"stash view in invalid state '{view_status}'")
             return
 
         show_stash_panel(self.on_done)
 
-    def on_done(self, stash_id: Optional[StashId]) -> None:
+    def on_done(self, stash_id: StashId | None) -> None:
         if stash_id is not None:
             self.do(stash_id)
 
@@ -95,7 +94,7 @@ class GsStashApplyCommand(SelectStashIdMixin, GitCommand):
     def do(self, stash_id: StashId) -> None:
         try:
             self.apply_stash(stash_id)
-            flash(self.view, "Successfully applied stash ({}).".format(stash_id))
+            flash(self.view, f"Successfully applied stash ({stash_id}).")
         finally:
             util.view.refresh_gitsavvy(self.view)
 
@@ -109,7 +108,7 @@ class GsStashPopCommand(SelectStashIdMixin, GitCommand):
     def do(self, stash_id: StashId) -> None:
         try:
             self.pop_stash(stash_id)
-            flash(self.view, "Successfully popped stash ({}).".format(stash_id))
+            flash(self.view, f"Successfully popped stash ({stash_id}).")
             if self.view.settings().get("git_savvy.stash_view.stash_id", None) == stash_id:
                 self.view.close()
         finally:
@@ -138,8 +137,8 @@ class GsStashDropCommand(SelectStashIdMixin, GitCommand):
             uprint(DROP_UNDO_MESSAGE.format(stash_id, commit))
         flash(
             self.view,
-            "Successfully dropped stash ({}). "
-            "Open Sublime console for undo instructions.".format(stash_id)
+            f"Successfully dropped stash ({stash_id}). "
+            "Open Sublime console for undo instructions."
         )
 
         if self.view.settings().get("git_savvy.stash_view.stash_id", None) == stash_id:
@@ -179,7 +178,7 @@ class GsStashShowCommand(WindowCommand, GitCommand):
         replace_view_content(stash_view, content)
 
     def create_stash_view(self, stash_id):
-        title = "stash@{{{}}}".format(stash_id)
+        title = f"stash@{{{stash_id}}}"
         description = self.description_of_stash(str(stash_id))
         if description:
             title += " - " + description

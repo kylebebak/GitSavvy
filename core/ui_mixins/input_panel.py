@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import sublime
 
@@ -12,8 +12,8 @@ def show_single_line_input_panel(
     caption: str,
     initial_text: str,
     on_done: ValueCallback,
-    on_change: Optional[ValueCallback] = None,
-    on_cancel: Optional[CancelCallback] = None,
+    on_change: ValueCallback | None = None,
+    on_cancel: CancelCallback | None = None,
     select_text: bool = True
 ) -> sublime.View:
     window = sublime.active_window()

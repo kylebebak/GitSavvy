@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from functools import partial
-from typing import Optional
 
 import sublime
 from sublime_plugin import WindowCommand
@@ -74,7 +73,7 @@ class gs_checkout_branch(WindowCommand, GitCommand):
                 e.show_error_panel()
                 raise
 
-        self.window.status_message("Checked out `{}`.".format(branch))
+        self.window.status_message(f"Checked out `{branch}`.")
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 
 
@@ -91,7 +90,7 @@ class gs_checkout_new_branch(GsWindowCommand):
     def run(
         self,
         branch_name: str,
-        start_point: Optional[str] = None,
+        start_point: str | None = None,
         force: bool = False,
         merge: bool = False
     ) -> None:
@@ -144,7 +143,7 @@ class gs_checkout_new_branch(GsWindowCommand):
                 e.show_error_panel()
                 raise
 
-        self.window.status_message("Created and checked out `{}` branch.".format(branch_name))
+        self.window.status_message(f"Created and checked out `{branch_name}` branch.")
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 
 
@@ -164,7 +163,7 @@ class gs_checkout_remote_branch(GsWindowCommand):
     def run(self, remote_branch, local_name):
         self.git("checkout", "-b", local_name, "--track", remote_branch)
         self.window.status_message(
-            "Checked out `{}` as local branch `{}`.".format(remote_branch, local_name))
+            f"Checked out `{remote_branch}` as local branch `{local_name}`.")
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 
 
@@ -192,10 +191,7 @@ class gs_checkout_current_file_at_commit(LogMixin, WindowCommand, GitCommand):
         if commit_hash:
             self.checkout_ref(commit_hash, self.file_path)
             self.window.status_message(
-                "Successfully checked out {} from {}.".format(
-                    self.file_path,
-                    self.get_short_hash(commit_hash)
-                )
+                f"Successfully checked out {self.file_path} from {self.get_short_hash(commit_hash)}."
             )
             util.view.refresh_gitsavvy_interfaces(self.window)
 

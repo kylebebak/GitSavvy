@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Dict, Optional
+from typing import TYPE_CHECKING
 
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.utils import cache_in_store_as, yes_no_switch
@@ -19,7 +19,7 @@ else:
 class RemotesMixin(mixin_base):
 
     @cache_in_store_as("remotes")
-    def get_remotes(self) -> Dict[name, url]:
+    def get_remotes(self) -> dict[name, url]:
         """
         Get a list of remotes, provided as tuples of remote name and remote
         url/resource.
@@ -37,11 +37,11 @@ class RemotesMixin(mixin_base):
         }
 
     def fetch(self,
-              remote: Optional[str] = None,
-              refspec: Optional[str] = None,
+              remote: str | None = None,
+              refspec: str | None = None,
               prune: bool = True,
-              local_branch: Optional[str] = None,
-              remote_branch: Optional[str] = None) -> None:
+              local_branch: str | None = None,
+              remote_branch: str | None = None) -> None:
         """
         If provided, fetch all changes from `remote`.  Otherwise, fetch
         changes from all remotes.
@@ -101,7 +101,7 @@ class RemotesMixin(mixin_base):
             "--force-with-lease" if force_with_lease else None,
             "--set-upstream" if set_upstream else None,
             remote,
-            branch if not remote_branch else "{}:{}".format(branch, remote_branch)
+            branch if not remote_branch else f"{branch}:{remote_branch}"
         )
 
     def username_from_url(self, input_url):

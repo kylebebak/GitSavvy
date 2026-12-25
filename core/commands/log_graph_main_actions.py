@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from functools import partial
 from itertools import chain
-from typing import Callable, Dict, List, Optional, Tuple
 
 import sublime
 from sublime_plugin import WindowCommand
@@ -71,10 +71,10 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             selected_index=selected_index,
         )
 
-    def _get_file_path(self, view: sublime.View) -> Optional[str]:
+    def _get_file_path(self, view: sublime.View) -> str | None:
         settings = view.settings()
         apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        paths: List[str] = (
+        paths: list[str] = (
             settings.get("git_savvy.log_graph_view.paths", [])
             if apply_filters
             else []
@@ -85,10 +85,10 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         return None
 
     def actions_for_multiple_lines(
-        self, view: sublime.View, infos: List[LineInfo]
-    ) -> List[Tuple[str, Callable[[], None]]]:
+        self, view: sublime.View, infos: list[LineInfo]
+    ) -> list[tuple[str, Callable[[], None]]]:
         file_path = self._get_file_path(view)
-        actions: List[Tuple[str, Callable[[], None]]] = []
+        actions: list[tuple[str, Callable[[], None]]] = []
 
         def display_name(info: LineInfo) -> str:
             if info.get("local_branches"):
@@ -126,15 +126,15 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                     partial(self.compare_commits, base_commit, target_commit, file_path)
                 ),
                 (
-                    "Show file history from {}..{}".format(base_commit, target_commit)
+                    f"Show file history from {base_commit}..{target_commit}"
                     if file_path
-                    else "Show graph for {}..{}".format(base_commit, target_commit),
+                    else f"Show graph for {base_commit}..{target_commit}",
                     partial(self.graph_two_revisions, base_commit, target_commit, file_path)
                 ),
                 (
-                    "Show file history from {}..{}".format(target_commit, base_commit)
+                    f"Show file history from {target_commit}..{base_commit}"
                     if file_path
-                    else "Show graph for {}..{}".format(target_commit, base_commit),
+                    else f"Show graph for {target_commit}..{base_commit}",
                     partial(self.graph_two_revisions, target_commit, base_commit, file_path)
                 ),
             ]
@@ -160,7 +160,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         if pickable:
             actions += [
                 (
-                    "Cherry-pick {}".format(format_revision_list(pickable)),
+                    f"Cherry-pick {format_revision_list(pickable)}",
                     partial(self.cherry_pick, *pickable)
                 )
             ]
@@ -168,23 +168,23 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         revertable = list(reversed([info["commit"] for info in infos]))
         actions += [
             (
-                "Revert {}".format(format_revision_list(revertable)),
+                f"Revert {format_revision_list(revertable)}",
                 partial(self.revert_commit, *revertable)
             )
         ]
 
         return actions
 
-    def sym_diff_two_commits(self, base_commit: str, target_commit: str, file_path: Optional[str] = None) -> None:
+    def sym_diff_two_commits(self, base_commit: str, target_commit: str, file_path: str | None = None) -> None:
         self.window.run_command("gs_diff", {
             "in_cached_mode": False,
             "file_path": file_path,
-            "base_commit": "{}...{}".format(base_commit, target_commit),
+            "base_commit": f"{base_commit}...{target_commit}",
             "disable_stage": True
         })
 
-    def graph_two_revisions(self, base_commit: str, target_commit: str, file_path: Optional[str] = None) -> None:
-        branches = ["{}..{}".format(base_commit, target_commit)]
+    def graph_two_revisions(self, base_commit: str, target_commit: str, file_path: str | None = None) -> None:
+        branches = [f"{base_commit}..{target_commit}"]
         self.window.run_command("gs_graph", {
             'all': False,
             'file_path': file_path,
@@ -193,8 +193,8 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         })
 
     def actions_for_single_line(
-        self, view: sublime.View, info: LineInfo, branches: Dict[str, Branch]
-    ) -> List[Tuple[str, Callable[[], None]]]:
+        self, view: sublime.View, info: LineInfo, branches: dict[str, Branch]
+    ) -> list[tuple[str, Callable[[], None]]]:
         head_info = describe_head(view, branches)
         commit_hash = info["commit"]
         good_commit_name = (
@@ -209,17 +209,17 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         cursor_is_not_on_head = head_info and head_info["commit"] != info["commit"]
         in_bisect = self.in_bisect()
 
-        def get_list(info: LineInfo, key: ListItems) -> List[str]:
+        def get_list(info: LineInfo, key: ListItems) -> list[str]:
             return info.get(key, [])
 
-        get_lists_from_info: Callable[[ListItems], List[str]] = partial(get_list, info)
-        get_lists_from_head: Callable[[ListItems], List[str]] = (
+        get_lists_from_info: Callable[[ListItems], list[str]] = partial(get_list, info)
+        get_lists_from_head: Callable[[ListItems], list[str]] = (
             partial(get_list, head_info)
             if head_info
             else lambda x: []
         )
 
-        actions: List[Tuple[str, Callable[[], None]]] = []
+        actions: list[tuple[str, Callable[[], None]]] = []
         if in_bisect:
             actions += [
                 ("Good", partial(self.bisect_step, "good")),
@@ -244,7 +244,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
 
         if not in_bisect:
             actions += [
-                ("Checkout '{}'".format(branch_name), partial(self.checkout, branch_name))
+                (f"Checkout '{branch_name}'", partial(self.checkout, branch_name))
                 for branch_name in info.get("local_branches", [])
                 if info.get("HEAD") != branch_name
             ]
@@ -252,14 +252,14 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         if "HEAD" not in info or info["HEAD"] != commit_hash:
             actions += [
                 (
-                    "Checkout '{}' detached".format(good_commit_name),
+                    f"Checkout '{good_commit_name}' detached",
                     partial(self.checkout, good_commit_name)
                 ),
             ]
 
         actions += [
             (
-                "Checkout '{}' in a new worktreee".format(good_commit_name),
+                f"Checkout '{good_commit_name}' in a new worktreee",
                 partial(self.create_worktree, commit_hash)
             ),
         ]
@@ -274,28 +274,28 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                     if "behind" in b.upstream.status and "ahead" not in b.upstream.status:
                         actions += [
                             (
-                                "Fast-forward '{}' to '{}'".format(branch_name, b.upstream.canonical_name),
+                                f"Fast-forward '{branch_name}' to '{b.upstream.canonical_name}'",
                                 partial(self.move_branch, branch_name, b.upstream.canonical_name)
                             ),
                         ]
                     else:
                         actions += [
                             (
-                                "Update '{}' from '{}'".format(branch_name, b.upstream.canonical_name),
+                                f"Update '{branch_name}' from '{b.upstream.canonical_name}'",
                                 partial(self.update_from_tracking, b.upstream.remote, b.upstream.branch, b.name)
                             ),
                         ]
 
                     actions += [
                         (
-                            "Push '{}' to '{}'".format(branch_name, b.upstream.canonical_name),
+                            f"Push '{branch_name}' to '{b.upstream.canonical_name}'",
                             partial(self.push, branch_name)
                         ),
                     ]
                 else:
                     actions += [
                         (
-                            "Push '{}'".format(branch_name),
+                            f"Push '{branch_name}'",
                             partial(self.push, branch_name)
                         ),
                     ]
@@ -313,20 +313,20 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         if not in_bisect:
             actions += [
                 (
-                    "Create branch at '{}'".format(good_commit_name),
+                    f"Create branch at '{good_commit_name}'",
                     partial(self.create_branch, commit_hash)
                 ),
             ]
 
         actions += [
             (
-                "Create tag at '{}'".format(commit_hash),
+                f"Create tag at '{commit_hash}'",
                 partial(self.create_tag, commit_hash)
             )
         ]
 
         actions += [
-            ("Delete tag '{}'".format(tag_name), partial(self.delete_tag, tag_name))
+            (f"Delete tag '{tag_name}'", partial(self.delete_tag, tag_name))
             for tag_name in info.get("tags", [])
         ]
 
@@ -361,7 +361,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 )
                 actions += [
                     (
-                        "Reset {} to '{}'".format(good_head_name, good_reset_target),
+                        f"Reset {good_head_name} to '{good_reset_target}'",
                         partial(self.reset_to, good_reset_target)
                     )
                 ]
@@ -369,7 +369,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             if head_info and not head_is_on_a_branch and cursor_is_not_on_head:
                 good_move_target = next(
                     (
-                        "'{}'".format(name)
+                        f"'{name}'"
                         for name in chain(
                             get_lists_from_head("local_branches"),
                             get_lists_from_head("branches"),
@@ -380,14 +380,14 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 )
                 actions += [
                     (
-                        "Move '{}' to {}".format(branch_name, good_move_target),
+                        f"Move '{branch_name}' to {good_move_target}",
                         partial(self.checkout_b, branch_name)
                     )
                     for branch_name in info.get("local_branches", [])
                 ]
 
             actions += [
-                ("Delete branch '{}'".format(branch_name), partial(self.delete_branch, branch_name))
+                (f"Delete branch '{branch_name}'", partial(self.delete_branch, branch_name))
                 for branch_name in info.get("local_branches", [])
             ]
 
@@ -403,7 +403,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             if cursor_is_not_on_head:
                 good_head_name_for_bisect = next(
                     (
-                        "{}".format(name)
+                        f"{name}"
                         for name in chain(
                             get_lists_from_head("tags"),
                             get_lists_from_head("local_branches"),
@@ -414,7 +414,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 )
                 good_other_name_for_bisect = next(
                     (
-                        "{}".format(name)
+                        f"{name}"
                         for name in chain(
                             get_lists_from_info("tags"),
                             get_lists_from_info("local_branches"),
@@ -454,7 +454,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             )
             actions += [
                 (
-                    "Compare '{}' with {}".format(good_target_name, good_head_name),
+                    f"Compare '{good_target_name}' with {good_head_name}",
                     partial(
                         self.compare_commits,
                         head_info["HEAD"] if head_is_on_a_branch else commit_hash,
@@ -492,11 +492,11 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         else:
             actions += [
                 (
-                    "Diff '{}' against workdir".format(good_commit_name),
+                    f"Diff '{good_commit_name}' against workdir",
                     partial(self.diff_commit, commit_hash)
                 ),
                 (
-                    "Diff '{}' against HEAD".format(good_commit_name),
+                    f"Diff '{good_commit_name}' against HEAD",
                     partial(self.diff_commit, commit_hash, target_commit="HEAD")
                 ),
             ]
@@ -550,7 +550,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
     def update_from_tracking(self, remote: str, remote_name: str, local_name: str) -> None:
         self.window.run_command("gs_fetch", {
             "remote": remote,
-            "refspec": "{}:{}".format(remote_name, local_name)
+            "refspec": f"{remote_name}:{local_name}"
         })
 
     def checkout(self, commit_hash):

@@ -1,11 +1,9 @@
+from collections.abc import Callable
 from functools import lru_cache
-from typing import Callable, List, Optional, TypeVar
 
 import sublime
 
 from GitSavvy.core.base_commands import GsTextCommand
-
-T = TypeVar("T")
 
 __all__ = (
     "gs_ctx_line_history",
@@ -18,7 +16,7 @@ __all__ = (
 # is valid for this exact "runtime-task".  This is to speed-up
 # the preconditions in `is_enabled` and `is_visible`.
 
-def cached_property(fn: Callable[..., T]) -> T:
+def cached_property[T](fn: Callable[..., T]) -> T:
     return property(lru_cache(1)(fn))  # ty: ignore[invalid-explicit-return]
 
 
@@ -31,15 +29,15 @@ class CommandContext:
         return not self._cmd.savvy_settings.get("disable_context_menus")
 
     @cached_property
-    def sel(self) -> List[sublime.Region]:
+    def sel(self) -> list[sublime.Region]:
         return list(self._cmd.view.sel())
 
     @cached_property
-    def repo_path(self) -> Optional[str]:
+    def repo_path(self) -> str | None:
         return self._cmd.find_repo_path()
 
     @cached_property
-    def file_path(self) -> Optional[str]:
+    def file_path(self) -> str | None:
         return self._cmd.file_path
 
 

@@ -2,19 +2,17 @@ from __future__ import annotations
 
 import inspect
 from collections import deque
+from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 from itertools import accumulate as accumulate_
 from itertools import chain, islice, tee
-from typing import Any, Callable, Iterable, Iterator, List, Optional, Set, Tuple, TypeVar
-
-T = TypeVar('T')
-U = TypeVar('U')
+from typing import Any
 
 NOT_SET: Any = object()
 flatten = chain.from_iterable
 
 
-def filter_(iterable: Iterable[Optional[T]]) -> Iterator[T]:
+def filter_[T](iterable: Iterable[T | None]) -> Iterator[T]:
     return filter(None, iterable)
 
 
@@ -22,29 +20,29 @@ def consume(it: Iterable) -> None:
     deque(it, 0)
 
 
-def maybe(fn: Callable[[], T]) -> Optional[T]:
+def maybe[T](fn: Callable[[], T]) -> T | None:
     try:
         return fn()
     except Exception:
         return None
 
 
-def accumulate(iterable: Iterable[int], initial: Optional[int] = None) -> Iterable[int]:
+def accumulate(iterable: Iterable[int], initial: int | None = None) -> Iterable[int]:
     if initial is None:
         return accumulate_(iterable)
     else:
         return accumulate_(chain([initial], iterable))
 
 
-def pairwise(iterable: Iterable[T]) -> Iterable[Tuple[T, T]]:
+def pairwise[T](iterable: Iterable[T]) -> Iterable[tuple[T, T]]:
     "s -> (s0,s1), (s1,s2), (s2, s3), ..."
     a, b = tee(iterable)
     next(b, None)
     return zip(a, b)
 
 
-def unique(iterable: Iterable[T]) -> Iterator[T]:
-    seen: Set[T] = set()
+def unique[T](iterable: Iterable[T]) -> Iterator[T]:
+    seen: set[T] = set()
     for item in iterable:
         if item in seen:
             continue
@@ -52,25 +50,25 @@ def unique(iterable: Iterable[T]) -> Iterator[T]:
         yield item
 
 
-def peek(iterable: Iterable[T]) -> Tuple[T, Iterable[T]]:
+def peek[T](iterable: Iterable[T]) -> tuple[T, Iterable[T]]:
     it = iter(iterable)
     head = next(it)
     return head, chain([head], it)
 
 
-def drop(n: int, iterable: Iterable[T]) -> Iterator[T]:
+def drop[T](n: int, iterable: Iterable[T]) -> Iterator[T]:
     return islice(iterable, n, None)
 
 
-def head(iterable: Iterable[T]) -> List[T]:
+def head[T](iterable: Iterable[T]) -> list[T]:
     return take(1, iterable)
 
 
-def tail(iterable: Iterable[T]) -> Iterator[T]:
+def tail[T](iterable: Iterable[T]) -> Iterator[T]:
     return drop(1, iterable)
 
 
-def last(iterable: Iterable[T], default: T | None = NOT_SET) -> Optional[T]:
+def last[T](iterable: Iterable[T], default: T | None = NOT_SET) -> T | None:
     try:
         return deque(iterable, 1)[0]
     except IndexError:
@@ -79,7 +77,7 @@ def last(iterable: Iterable[T], default: T | None = NOT_SET) -> Optional[T]:
         return default
 
 
-def unzip(zipped: Iterable[Tuple[T, U]]) -> Tuple[Tuple[T, ...], Tuple[U, ...]]:
+def unzip[T, U](zipped: Iterable[tuple[T, U]]) -> tuple[tuple[T, ...], tuple[U, ...]]:
     return tuple(zip(*zipped))  # ty: ignore[invalid-explicit-return]
 
 
@@ -87,7 +85,7 @@ def unzip(zipped: Iterable[Tuple[T, U]]) -> Tuple[Tuple[T, ...], Tuple[U, ...]]:
 # Copyright (c) 2012 Erik Rose
 
 
-def take(n: int, iterable: Iterable[T]) -> List[T]:
+def take[T](n: int, iterable: Iterable[T]) -> list[T]:
     """Return first *n* items of the iterable as a list.
         >>> take(3, range(10))
         [0, 1, 2]
@@ -123,7 +121,7 @@ def chunked(iterable, n):
     return iter(partial(take, n, iter(iterable)), [])
 
 
-def partition(pred: Optional[Callable[[T], bool]], iterable: Iterable[T]) -> Tuple[Iterator[T], Iterator[T]]:
+def partition[T](pred: Callable[[T], bool] | None, iterable: Iterable[T]) -> tuple[Iterator[T], Iterator[T]]:
     """
     Returns a 2-tuple of iterables derived from the input iterable.
     The first yields the items that have ``pred(item) == False``.

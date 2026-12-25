@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Sequence
 from functools import lru_cache
-from typing import Callable, Iterable, List, NamedTuple, Sequence, Tuple, Union
+from typing import NamedTuple
 
 import sublime
 
@@ -22,8 +23,8 @@ class Action(NamedTuple):
     action: Callable[[], None]
 
 
-ActionType = Tuple[str, Callable[[], None]]
-QuickPanelItems = Iterable[Union[str, List[str], sublime.QuickPanelItem]]
+ActionType = tuple[str, Callable[[], None]]
+QuickPanelItems = Iterable[str | list[str] | sublime.QuickPanelItem]
 
 
 def show_quick_panel(

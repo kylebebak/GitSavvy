@@ -19,12 +19,9 @@ __all__ = (
 )
 
 
-from typing import Dict, Optional, Sequence, TypeVar
+from collections.abc import Sequence
 
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
-
-T = TypeVar("T")
-
 
 END_PUSH_MESSAGE = "Push complete."
 CONFIRM_FORCE_PUSH = ("You are about to `git push {}`. Would you  "
@@ -42,7 +39,7 @@ class PushMixin(GsWindowCommand):
         if last_remote_used in available_remotes:
             return last_remote_used  # ty: ignore[invalid-explicit-return]
 
-        defaults: Dict[str, str] = dict(
+        defaults: dict[str, str] = dict(
             (key[:-12], val)  # strip trailing ".pushdefault" from key
             for key, val in (
                 line.split()
@@ -65,7 +62,7 @@ class PushMixin(GsWindowCommand):
         branch: str,
         force: bool = False,
         force_with_lease: bool = False,
-        remote_branch: Optional[str] = None,
+        remote_branch: str | None = None,
         set_upstream: bool = False
     ) -> None:
         """
@@ -79,7 +76,7 @@ class PushMixin(GsWindowCommand):
                 if not sublime.ok_cancel_dialog(CONFIRM_FORCE_PUSH.format("--force-with-lease")):
                     return
 
-        self.window.status_message("Pushing {} to {}...".format(branch, remote))
+        self.window.status_message(f"Pushing {branch} to {remote}...")
         self.push(
             remote,
             branch,
@@ -97,7 +94,7 @@ class gs_push(PushMixin):
     Push current branch.
     """
 
-    def run(self, local_branch_name: Optional[str] = None, force: bool = False, force_with_lease: bool = False) -> None:
+    def run(self, local_branch_name: str | None = None, force: bool = False, force_with_lease: bool = False) -> None:
         if local_branch_name:
             local_branch = self.get_local_branch_by_name(local_branch_name)
             if not local_branch:
@@ -124,8 +121,8 @@ class gs_push(PushMixin):
             if not force and not force_with_lease and "behind" in upstream.status:
                 show_actions_panel(self.window, [
                     noop(
-                        "Abort, '{}' is behind '{}/{}'."
-                        .format(local_branch.name, remote, remote_branch)
+                        f"Abort, '{local_branch.name}' is behind '{remote}/{remote_branch}'."
+
                     ),
                     (
                         "Forcefully push.",
@@ -164,7 +161,7 @@ def ask_for_remote(cmd: PushMixin, args: Args, done: Kont) -> None:
 
     show_actions_panel(cmd.window, [
         (
-            "Push to '{}/{}'".format(remote, current_branch_name),
+            f"Push to '{remote}/{current_branch_name}'",
             lambda: done(remote, branch_name=current_branch_name)
         ),
         (

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, List, NamedTuple, Optional, Sequence
+from collections.abc import Sequence
+from typing import NamedTuple
 
 from GitSavvy.core.exceptions import GitSavvyError
 from GitSavvy.core.fns import filter_
@@ -30,7 +31,7 @@ class Branch(NamedTuple):
     # For local branches, `remote` is empty and `canonical_name == name`.
     #                        For remote branches:
     name: str              # e.g. "master"
-    remote: Optional[str]  # e.g. "origin"
+    remote: str | None  # e.g. "origin"
     canonical_name: str    # e.g. "origin/master"
     commit_hash: str
     commit_msg: str
@@ -39,9 +40,9 @@ class Branch(NamedTuple):
     committerdate: int
     human_committerdate: str
     relative_committerdate: str
-    upstream: Optional[Upstream]
-    distance_to_head: Optional[AheadBehind]
-    worktree_path: Optional[str]
+    upstream: Upstream | None
+    distance_to_head: AheadBehind | None
+    worktree_path: str | None
 
     @property
     def is_local(self) -> bool:
@@ -50,7 +51,7 @@ class Branch(NamedTuple):
 
 class BranchesMixin(mixin_base):
 
-    def get_current_branch(self) -> Optional[Branch]:
+    def get_current_branch(self) -> Branch | None:
         for branch in self.get_local_branches():
             if branch.active:
                 return branch
@@ -79,7 +80,7 @@ class BranchesMixin(mixin_base):
             # Assume `None` implies "HEAD" but doesn't show up prominently
             return None if branch_name == "HEAD" else [branch_name]
 
-    def get_current_branch_name(self) -> Optional[str]:
+    def get_current_branch_name(self) -> str | None:
         """
         Return the name of the current branch.
         """
@@ -88,17 +89,17 @@ class BranchesMixin(mixin_base):
             return branch.name
         return None
 
-    def get_upstream_for_active_branch(self) -> Optional[Upstream]:
+    def get_upstream_for_active_branch(self) -> Upstream | None:
         branch = self.get_current_branch()
         return branch.upstream if branch else None
 
-    def get_remote_for_branch(self, branch_name: str) -> Optional[str]:
+    def get_remote_for_branch(self, branch_name: str) -> str | None:
         branch = self.get_local_branch_by_name(branch_name)
         if branch and branch.upstream:
             return branch.upstream.remote
         return None
 
-    def get_local_branch_by_name(self, branch_name: str) -> Optional[Branch]:
+    def get_local_branch_by_name(self, branch_name: str) -> Branch | None:
         """
         Get a local Branch tuple from branch name.
         """
@@ -107,19 +108,19 @@ class BranchesMixin(mixin_base):
                 return branch
         return None
 
-    def get_local_branches(self) -> List[Branch]:
+    def get_local_branches(self) -> list[Branch]:
         return self.get_branches(refs=["refs/heads"])
 
     def get_branches(self,
                      *,
                      refs: Sequence[str] = ["refs/heads", "refs/remotes"],
-                     merged: Optional[bool] = None) -> List[Branch]:
+                     merged: bool | None = None) -> list[Branch]:
         """
         Return a list of local and/or remote branches.
         """
         supports_worktreepath = self.git_version >= FOR_EACH_REF_SUPPORTS_WORKTREEPATH
 
-        def get_branches__(probe_speed: bool, supports_ahead_behind: bool) -> List[Branch]:
+        def get_branches__(probe_speed: bool, supports_ahead_behind: bool) -> list[Branch]:
             WAIT_TIME = 200  # [ms]
             try:
                 stdout: str = self.git_throwing_silently(
@@ -214,7 +215,7 @@ class BranchesMixin(mixin_base):
         probe_speed = compute_ahead_behind and slow_repo is None
         return get_branches__(probe_speed, compute_ahead_behind)
 
-    def _cache_branches(self, branches: List[Branch], refs: Sequence[str]) -> None:
+    def _cache_branches(self, branches: list[Branch], refs: Sequence[str]) -> None:
         if refs == ["refs/heads", "refs/remotes"]:
             next_state = branches
 
@@ -232,7 +233,7 @@ class BranchesMixin(mixin_base):
         self.update_store({"branches": next_state})
 
     @cache_in_store_as("descriptions")
-    def fetch_branch_description_subjects(self) -> Dict[str, str]:
+    def fetch_branch_description_subjects(self) -> dict[str, str]:
         rv = {}
         for line in self.git(
             "config",

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import inspect
 import threading
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from functools import lru_cache
-from typing import Any, Callable, Dict, Generator, List, Literal, Optional, Protocol, TypeVar, Union
+from typing import Any, Literal, Protocol, TypeVar
 
 import sublime
 import sublime_plugin
@@ -19,7 +20,7 @@ class Kont(Protocol):
 
 
 CommandT = TypeVar("CommandT", bound="GsCommand")
-Args = Dict[str, object]
+Args = dict[str, object]
 ArgProvider = Callable[[CommandT, Args, Kont], None]
 
 
@@ -38,7 +39,7 @@ class WithProvideWindow(sublime_plugin.TextCommand):
             if not window:
                 raise RuntimeError(
                     "Assertion failed! "
-                    "'{}' is already detached".format(self.view)
+                    f"'{self.view}' is already detached"
                 )
             self.window = window
             return super().run_(edit_token, args)
@@ -48,7 +49,7 @@ class WithProvideWindow(sublime_plugin.TextCommand):
 
 
 class WithInputHandlers(sublime_plugin.Command):
-    defaults: Dict[str, ArgProvider] = {}
+    defaults: dict[str, ArgProvider] = {}
 
     def run_(self, edit_token, args):
         if not self.defaults:
@@ -80,7 +81,7 @@ class WithInputHandlers(sublime_plugin.Command):
             return super().run_(edit_token, args_with_defaults)
 
 
-def ordered_positional_args(fn: Callable) -> List[str]:
+def ordered_positional_args(fn: Callable) -> list[str]:
     return [
         name
         for name, parameter in _signature(fn).parameters.items()
@@ -88,7 +89,7 @@ def ordered_positional_args(fn: Callable) -> List[str]:
     ]
 
 
-def default_args(fn: Callable) -> Dict[str, object]:
+def default_args(fn: Callable) -> dict[str, object]:
     return {
         name: parameter.default
         for name, parameter in _signature(fn).parameters.items()
@@ -96,7 +97,7 @@ def default_args(fn: Callable) -> Dict[str, object]:
     }
 
 
-@lru_cache()
+@lru_cache
 def _signature(fn: Callable) -> inspect.Signature:
     return inspect.signature(fn)
 
@@ -131,7 +132,7 @@ def run_command(cmd: sublime_plugin.Command, args: Args) -> None:
     _get_run_command(cmd)(cmd.name(), args)
 
 
-def _get_run_command(cmd: sublime_plugin.Command) -> Callable[[str, Dict], None]:
+def _get_run_command(cmd: sublime_plugin.Command) -> Callable[[str, dict], None]:
     if isinstance(cmd, sublime_plugin.TextCommand):
         return cmd.view.run_command
     elif isinstance(cmd, sublime_plugin.WindowCommand):
@@ -158,7 +159,7 @@ class GsWindowCommand(
     ...
 
 
-GsCommand = Union[GsTextCommand, GsWindowCommand]
+GsCommand = GsTextCommand | GsWindowCommand
 
 
 # COMMON INPUT HANDLERS
@@ -166,7 +167,7 @@ GsCommand = Union[GsTextCommand, GsWindowCommand]
 KnownKeys = Literal["last_branch_used_to_pull_from", "last_branch_used_to_rebase_from"]
 
 
-def ask_for_branch(memorize_key: Optional[KnownKeys] = None, **kw: Any) -> ArgProvider:
+def ask_for_branch(memorize_key: KnownKeys | None = None, **kw: Any) -> ArgProvider:
     def handler(self: GsCommand, args: Args, done: Kont) -> None:
         def on_done(branch):
             if memorize_key:

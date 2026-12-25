@@ -12,11 +12,10 @@ __all__ = (
     "ProjectFileChanges",
 )
 
-from typing import Dict, Optional
 
 
 class GitSavvySettings:
-    def __init__(self, window: Optional[sublime.Window] = None) -> None:
+    def __init__(self, window: sublime.Window | None = None) -> None:
         self._window = window or sublime.active_window()
         self._global_settings = get_global_settings()
 
@@ -41,13 +40,13 @@ class ProjectFileChanges(sublime_plugin.EventListener):
             CHANGE_COUNT += 1
 
 
-def get_project_settings(window: sublime.Window) -> Dict:
+def get_project_settings(window: sublime.Window) -> dict:
     global CHANGE_COUNT
     return _get_project_settings(window.id(), CHANGE_COUNT)
 
 
 @lru_cache(maxsize=16)
-def _get_project_settings(wid: sublime.WindowId, _counter: int) -> Dict:
+def _get_project_settings(wid: sublime.WindowId, _counter: int) -> dict:
     window = sublime.Window(wid)
     project_data = window.project_data()
     if not project_data:

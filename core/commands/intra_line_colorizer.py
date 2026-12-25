@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections.abc import Callable, Sequence
 from functools import lru_cache, partial
 from itertools import groupby, zip_longest
-from typing import Callable, List, Optional, Sequence, Tuple
 
 import sublime
 
@@ -14,11 +14,11 @@ from ..runtime import AWAIT_WORKER, HopperR, cooperative_thread_hopper
 from ..text_helper import Region
 from ..utils import eat_but_log_errors, line_indentation
 
-Chunk = List[HunkLine]
+Chunk = list[HunkLine]
 
 
 @eat_but_log_errors()
-def annotate_intra_line_differences(view: sublime.View, diff_text: Optional[str] = None, offset: int = 0) -> None:
+def annotate_intra_line_differences(view: sublime.View, diff_text: str | None = None, offset: int = 0) -> None:
     # import profile
     # profile.runctx('compute_intra_line_diffs(view)', globals(), locals(), sort='cumtime')
     if diff_text is None:
@@ -43,9 +43,9 @@ def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
     view_has_changed = view_has_changed_factory(view)
 
     chunks = filter(is_modification_group, flatten(map(group_non_context_lines, diff.hunks)))
-    above_viewport: List[Chunk] = []
-    in_viewport: List[Chunk] = []
-    below_viewport: List[Chunk] = []
+    above_viewport: list[Chunk] = []
+    in_viewport: list[Chunk] = []
+    below_viewport: list[Chunk] = []
     for chunk in chunks:
         chunk_region = compute_chunk_region(chunk)
         container = (
@@ -106,7 +106,7 @@ def _draw_intra_diff_regions(view, added_regions, removed_regions):
     )
 
 
-def group_non_context_lines(hunk: Hunk) -> List[Chunk]:
+def group_non_context_lines(hunk: Hunk) -> list[Chunk]:
     """Return groups of chunks(?) (without context) from a hunk."""
     # A hunk can contain many modifications interleaved
     # with context lines. Return just these modification
@@ -156,7 +156,7 @@ def compute_chunk_region(lines: Chunk) -> sublime.Region:
     return sublime.Region(lines[0].a, lines[-1].b)
 
 
-def intra_line_diff_for_chunk(group: Chunk) -> Tuple[List[Region], List[Region]]:
+def intra_line_diff_for_chunk(group: Chunk) -> tuple[list[Region], list[Region]]:
     from_lines, to_lines = [
         list(lines)
         for mode, lines in groupby(group, key=lambda line: line.is_from_line())
@@ -190,8 +190,8 @@ class NullSequenceMatcher(difflib.SequenceMatcher):
         return []
 
 
-def intra_diff_general_algorithm(from_lines: List[HunkLine],
-                                 to_lines: List[HunkLine]) -> Tuple[List[Region], List[Region]]:
+def intra_diff_general_algorithm(from_lines: list[HunkLine],
+                                 to_lines: list[HunkLine]) -> tuple[list[Region], list[Region]]:
     # Generally, if the two line chunks have different size, try to fit
     # the smaller one into the bigger, or try to find how and where the
     # smaller could be placed in the bigger one.
@@ -224,7 +224,7 @@ def intra_diff_general_algorithm(from_lines: List[HunkLine],
         return [], []
 
 
-def find_best_slice(matcher: Callable[[str], difflib.SequenceMatcher], lines: List[HunkLine]) -> slice:
+def find_best_slice(matcher: Callable[[str], difflib.SequenceMatcher], lines: list[HunkLine]) -> slice:
     scores = []
     for n, line in enumerate(lines):
         matches = matcher(line.content)
@@ -240,7 +240,7 @@ def find_best_slice(matcher: Callable[[str], difflib.SequenceMatcher], lines: Li
     return slice(n, None)
 
 
-def intra_diff_line_by_line(from_lines: List[HunkLine], to_lines: List[HunkLine]) -> Tuple[List[Region], List[Region]]:
+def intra_diff_line_by_line(from_lines: list[HunkLine], to_lines: list[HunkLine]) -> tuple[list[Region], list[Region]]:
     # Note: We have no guarantees here that from_lines and to_lines
     # have the same length, we use `zip` currently which produces
     # iterables of the shortest length of both!

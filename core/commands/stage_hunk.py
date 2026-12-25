@@ -15,7 +15,8 @@ __all__ = (
 )
 
 
-from typing import Iterator, List, NamedTuple, Optional
+from collections.abc import Iterator
+from typing import NamedTuple
 
 from ..parse_diff import Hunk as HunkText
 from ..types import LineNo
@@ -71,7 +72,7 @@ class gs_stage_hunk(TextCommand, GitCommand):
         flash(view, "Staged {} {}.".format(hunk_count, pluralize("hunk", hunk_count)))
 
 
-def hunks_touching_selection(diff: SplittedDiff, view: sublime.View) -> List[Hunk]:
+def hunks_touching_selection(diff: SplittedDiff, view: sublime.View) -> list[Hunk]:
     lines = unique(
         view.rowcol(line.begin())[0] + 1
         for region in view.sel()
@@ -85,7 +86,7 @@ def parse_hunk(hunk: HunkText) -> Hunk:
     return Hunk(*hunk.header().parse(), content=hunk.content().text)
 
 
-def hunk_containing_line(hunks: List[Hunk], line: LineNo) -> Optional[Hunk]:
+def hunk_containing_line(hunks: list[Hunk], line: LineNo) -> Hunk | None:
     # Assumes `hunks` are sorted
     for hunk in hunks:
         if line < hunk.b_start:
@@ -115,7 +116,7 @@ def hunk_with_no_newline_marker(hunk: Hunk) -> bool:
     return "\n\\ " in hunk.content
 
 
-def format_patch(header: str, hunks: List[Hunk], reverse: bool = False) -> str:
+def format_patch(header: str, hunks: list[Hunk], reverse: bool = False) -> str:
     rewrite = rewrite_hunks_for_reverse_apply if reverse else rewrite_hunks
     return ''.join(chain(
         [header],
@@ -127,7 +128,7 @@ def format_hunk(hunk: Hunk) -> str:
     return "@@ -{},{} +{},{} @@\n{}".format(*hunk)
 
 
-def rewrite_hunks(hunks: List[Hunk]) -> Iterator[Hunk]:
+def rewrite_hunks(hunks: list[Hunk]) -> Iterator[Hunk]:
     # Assumes `hunks` are sorted, and from the same file
     deltas = (hunk.b_length - hunk.a_length for hunk in hunks)
     offsets = accumulate(deltas, initial=0)
@@ -140,7 +141,7 @@ def rewrite_hunks(hunks: List[Hunk]) -> Iterator[Hunk]:
         yield hunk._replace(b_start=new_b)
 
 
-def rewrite_hunks_for_reverse_apply(hunks: List[Hunk]) -> Iterator[Hunk]:
+def rewrite_hunks_for_reverse_apply(hunks: list[Hunk]) -> Iterator[Hunk]:
     # Assumes `hunks` are sorted, and from the same file
     deltas = (hunk.b_length - hunk.a_length for hunk in hunks)
     offsets = accumulate(deltas, initial=0)

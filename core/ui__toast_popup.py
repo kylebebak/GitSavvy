@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from functools import partial
 from itertools import count
-from typing import Callable, Dict, Tuple
 
 import sublime
 
@@ -11,8 +11,8 @@ __all__ = ("show_toast", "show_popup")
 
 
 IDS: Callable[[], int] = partial(next, count())
-HIDE_POPUP_TIMERS: Dict[sublime.ViewId, int] = {}
-POPUPS: Dict[sublime.ViewId, Tuple[int, int]] = {}
+HIDE_POPUP_TIMERS: dict[sublime.ViewId, int] = {}
+POPUPS: dict[sublime.ViewId, tuple[int, int]] = {}
 DEFAULT_TIMEOUT = 2500  # [ms]
 DEFAULT_STYLE = {
     "background": "transparent",
@@ -24,7 +24,7 @@ def show_toast(
     view: sublime.View,
     message: str,
     timeout: int = DEFAULT_TIMEOUT,
-    style: Dict[str, str] = DEFAULT_STYLE,
+    style: dict[str, str] = DEFAULT_STYLE,
     max_width: float = 2 / 3,
     location: float = 1.0,
 ) -> Callable[[], None]:
@@ -42,7 +42,7 @@ def show_toast(
         visible_region = view.visible_region()
         r0, _ = view.rowcol(visible_region.a)
         r1, _ = view.rowcol(visible_region.b)
-        r_ = r0 + int(((r1 - r0) * location)) - 4 - len(messages_by_line)
+        r_ = r0 + int((r1 - r0) * location) - 4 - len(messages_by_line)
         location = view.text_point(max(r0, r_), 0)
 
     vid = view.id()
@@ -84,7 +84,7 @@ def show_popup(
     if POPUPS.get(vid) == actual_key:
         view.update_popup(content)
     else:
-        def __on_hide(vid: sublime.ViewId, key: Tuple[int, int]) -> None:
+        def __on_hide(vid: sublime.ViewId, key: tuple[int, int]) -> None:
             POPUPS.pop(vid)
             if on_hide:
                 on_hide()
@@ -97,7 +97,7 @@ def show_popup(
         )
         POPUPS[vid] = actual_key
 
-    def __hide_popup(vid: sublime.ViewId, key: Tuple[int, int], sink: Callable[[], None]) -> None:
+    def __hide_popup(vid: sublime.ViewId, key: tuple[int, int], sink: Callable[[], None]) -> None:
         if POPUPS.get(vid) == key:
             POPUPS.pop(vid)
             sink()
@@ -105,7 +105,7 @@ def show_popup(
     return partial(__hide_popup, vid, actual_key, inner_hide_popup)
 
 
-def style_message(message: str, style: Dict[str, str]) -> str:
+def style_message(message: str, style: dict[str, str]) -> str:
     return """
         <div
             style="padding: 1rem;

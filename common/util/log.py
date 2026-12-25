@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 import sublime
 
@@ -30,7 +29,7 @@ def ensure_panel(window: sublime.Window) -> sublime.View:
     return get_panel(window) or create_panel(window)
 
 
-def get_panel(window: sublime.Window) -> Optional[sublime.View]:
+def get_panel(window: sublime.Window) -> sublime.View | None:
     return window.find_output_panel(PANEL_NAME)
 
 
@@ -41,7 +40,7 @@ def create_panel(window: sublime.Window) -> sublime.View:
 
 
 def show_panel(window: sublime.Window) -> None:
-    window.run_command("show_panel", {"panel": "output.{}".format(PANEL_NAME)})
+    window.run_command("show_panel", {"panel": f"output.{PANEL_NAME}"})
 
 
 def append_to_panel(panel: sublime.View, message: str) -> None:

@@ -40,7 +40,7 @@ __all__ = (
 
 COMMIT_NODE_CHAR = "●"
 COMMIT_NODE_CHAR_OPTIONS = "●*"
-COMMIT_LINE = re.compile(r"\s*[%s]\s*([a-z0-9]{3,})" % COMMIT_NODE_CHAR_OPTIONS)
+COMMIT_LINE = re.compile(rf"\s*[{COMMIT_NODE_CHAR_OPTIONS}]\s*([a-z0-9]{{3,}})")
 NEAREST_NODE_PATTERN = re.compile(r'.*\*.*\[(.*?)(?:(?:[\^\~]+[\d]*){1})\]')  # http://regexr.com/3gm03
 NOT_A_COMMIT_SHA = 'not_a_commit_sha'
 
@@ -151,7 +151,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
     _active_conflicts = None
 
     def title(self):
-        return "REBASE: {}".format(os.path.basename(self.repo_path))
+        return f"REBASE: {os.path.basename(self.repo_path)}"
 
     def pre_render(self):
         self._in_rebase = self.in_rebase()
@@ -163,7 +163,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                 branch_name,
                 ref,
                 True,
-                "rebased on top of {}".format(target_branch)
+                f"rebased on top of {target_branch}"
             )
             self.view.settings().set("git_savvy.rebase_in_progress", None)
 
@@ -281,7 +281,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                             self._active_conflicts = self._get_conflicts_in_rebase()
                             if self._active_conflicts:
                                 conflicts = conflicts + "\n" + "\n".join(
-                                    "    │           ! {}".format(conflict.path)
+                                    f"    │           ! {conflict.path}"
                                     for conflict in self._active_conflicts)
             else:
                 is_conflict = entry.long_hash == conflict_commit
@@ -290,7 +290,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                     if self._active_conflicts:
                         conflicts += "\n"
                         conflicts += "\n".join(
-                            "    │           ! {}".format(conflict.path)
+                            f"    │           ! {conflict.path}"
                             for conflict in self._active_conflicts
                         )
 
@@ -302,7 +302,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                            self.CONFLICT if is_conflict else
                            self.UNKNOWN),
                 "commit_hash": new_hash,
-                "commit_summary": ("(was {}) {}".format(entry.short_hash, entry.summary)
+                "commit_summary": (f"(was {entry.short_hash}) {entry.summary}"
                                    if was_rewritten else
                                    entry.summary),
                 "conflicts": conflicts if is_conflict else ""
@@ -340,7 +340,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
                 base_ref = self.nearest_branch(
                     self.get_current_branch_name(),
                     default=(upstream and upstream.canonical_name) or "master")
-                util.debug.add_to_log('Found base ref {}'.format(base_ref))
+                util.debug.add_to_log(f'Found base ref {base_ref}')
 
             branches = self.get_branches()
 
@@ -378,7 +378,7 @@ class RebaseInterface(ui.Interface, NearestBranchMixin, GitCommand):
     def contain_merges(self, base_commit=None):
         if not base_commit:
             base_commit = self.base_commit()
-        count = self.git("rev-list", "--count", "{}..HEAD".format(base_commit)).strip()
+        count = self.git("rev-list", "--count", f"{base_commit}..HEAD").strip()
         return int(count) > len(self.entries)
 
     def get_branch_ref(self, branch_name):
@@ -757,7 +757,7 @@ class gs_rebase_move_up(RewriteBase):
             move_cursor(self.view, -2 * idx)
         except Exception as e:
             GitSavvyError(
-                "Unable to move commit, most likely due to a conflict. \n\n{}".format(e),
+                f"Unable to move commit, most likely due to a conflict. \n\n{e}",
                 window=self.view.window()
             )
 
@@ -809,7 +809,7 @@ class gs_rebase_move_down(RewriteBase):
             move_cursor(self.view, 2 * idx)
         except Exception as e:
             GitSavvyError(
-                "Unable to move commit, most likely due to a conflict. \n\n{}".format(e),
+                f"Unable to move commit, most likely due to a conflict. \n\n{e}",
                 window=self.view.window()
             )
 

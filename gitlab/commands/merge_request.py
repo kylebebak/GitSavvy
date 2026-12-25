@@ -104,7 +104,7 @@ class gs_gitlab_merge_request(GsWindowCommand, git_mixins.GitLabRemotesMixin):
 
     def create_branch_for_mr(self, branch_name):
         sublime.status_message("Fetching MR commit...")
-        merge_request_ref = 'merge-requests/{0}/head:{1}'.format(
+        merge_request_ref = 'merge-requests/{}/head:{}'.format(
             self.mr['iid'], branch_name)
         self.git(
             "fetch",

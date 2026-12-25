@@ -54,20 +54,20 @@ def get_panel(window: sublime.Window, name: str = PANEL_NAME) -> sublime.View | 
 
 
 def show_panel(window: sublime.Window, name: str = PANEL_NAME) -> None:
-    window.run_command("show_panel", {"panel": "output.{}".format(PANEL_NAME)})
+    window.run_command("show_panel", {"panel": f"output.{PANEL_NAME}"})
 
 
 def hide_panel(window: sublime.Window, name: str = PANEL_NAME) -> None:
-    window.run_command("hide_panel", {"panel": "output.{}".format(PANEL_NAME)})
+    window.run_command("hide_panel", {"panel": f"output.{PANEL_NAME}"})
 
 
 def panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> bool:
-    return window.active_panel() == "output.{}".format(name)
+    return window.active_panel() == f"output.{name}"
 
 
 def ensure_panel_is_visible(window: sublime.Window, name: str = PANEL_NAME) -> None:
     if not panel_is_visible(window, name):
-        window.run_command("show_panel", {"panel": "output.{}".format(name)})
+        window.run_command("show_panel", {"panel": f"output.{name}"})
 
 
 class HelpPanelListener(sublime_plugin.EventListener):

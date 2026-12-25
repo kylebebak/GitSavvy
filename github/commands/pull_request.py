@@ -153,9 +153,9 @@ class gs_github_pull_request(GsWindowCommand, git_mixins.GithubRemotesMixin):
         elif owner in self.remotes.keys():
             ask_set_upstream = False
 
-        remote_ref = "{}/{}".format(owner, ref)
+        remote_ref = f"{owner}/{ref}"
         if ask_set_upstream:
-            answer = sublime.yes_no_cancel_dialog("Set upstream to '{}'?".format(remote_ref))
+            answer = sublime.yes_no_cancel_dialog(f"Set upstream to '{remote_ref}'?")
             if answer == sublime.DIALOG_CANCEL:
                 return
             set_upstream = answer == sublime.DIALOG_YES
@@ -227,9 +227,8 @@ class gs_github_create_pull_request(GsWindowCommand, git_mixins.GithubRemotesMix
             or "behind" in current_branch.upstream.status
         ):
             sublime.message_dialog(
-                "Your current branch is different from '{}'.\n{}".format(
-                    current_branch.upstream.canonical_name, current_branch.upstream.status
-                )
+                f"Your current branch is different from '{current_branch.upstream.canonical_name}'.\n"
+                f"{current_branch.upstream.status}"
             )
 
         else:
@@ -252,12 +251,12 @@ class gs_github_create_pull_request(GsWindowCommand, git_mixins.GithubRemotesMix
         base_branch = config.get("ghbranch")
 
         start = (
-            "{}:{}...".format(base_remote.owner, urllib.parse.quote_plus(base_branch))
+            f"{base_remote.owner}:{urllib.parse.quote_plus(base_branch)}..."
             if base_branch
             else ""
         )
-        end = "{}:{}".format(owner, urllib.parse.quote_plus(upstream.branch))
-        url = "{}/compare/{}{}?expand=1".format(base_remote.url, start, end)
+        end = f"{owner}:{urllib.parse.quote_plus(upstream.branch)}"
+        url = f"{base_remote.url}/compare/{start}{end}?expand=1"
         open_in_browser(url)
 
 

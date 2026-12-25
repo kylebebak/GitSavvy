@@ -74,19 +74,17 @@ __all__ = (
     "GsLogGraphCursorListener",
 )
 
-from typing import Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple, TypeVar, Union
-
-T = TypeVar('T')
+from collections.abc import Callable, Iterable, Iterator, Sequence
 
 DOT_SCOPE = 'git_savvy.graph.dot'
 DOT_ABOVE_SCOPE = 'git_savvy.graph.dot.above'
 PATH_SCOPE = 'git_savvy.graph.path_char'
 PATH_ABOVE_SCOPE = 'git_savvy.graph.path_char.above'
 MATCHING_COMMIT_SCOPE = 'git_savvy.graph.matching_commit'
-NO_FILTERS: Tuple[List[str], str, str] = ([], "", "")
+NO_FILTERS: tuple[list[str], str, str] = ([], "", "")
 
 
-def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
+def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     if not settings.get('git_savvy.log_graph_view'):
         return None
@@ -248,7 +246,7 @@ class gs_graph_pickaxe(TextCommand, GitCommand):
         repo_path = self.repo_path
         frozen_sel = list(view.sel())
         filters = " ".join(
-            shlex.quote("-S{}".format(s))
+            shlex.quote(f"-S{s}")
             for r in frozen_sel
             if (s := view.substr(r))
             if (s.strip())
@@ -399,7 +397,7 @@ class gs_log_graph_by_author(WindowCommand, GitCommand):
             if m is None:
                 continue
             commit_count, author_name, author_email = m.groups()
-            author_text = "{} <{}>".format(author_name, author_email)
+            author_text = f"{author_name} <{author_email}>"
             entries.append((commit_count, author_name, author_email, author_text))
 
         def on_select(index):
@@ -471,7 +469,7 @@ class gs_log_graph_navigate(TextCommand):
     def search(self,
                current_position: sublime.Point,
                forwards: bool = True,
-               natural_movement: bool = False) -> Optional[sublime.Region]:
+               natural_movement: bool = False) -> sublime.Region | None:
         view = self.view
         row, col = view.rowcol(current_position)
         rows = count(row + 1, 1) if forwards else count(row - 1, -1)
@@ -616,7 +614,7 @@ class gs_log_graph_navigate_to_head(TextCommand):
 class gs_log_graph_edit_branches(TextCommand):
     def run(self, edit):
         settings = self.view.settings()
-        branches: List[str] = settings.get("git_savvy.log_graph_view.branches", [])
+        branches: list[str] = settings.get("git_savvy.log_graph_view.branches", [])
 
         def on_done(text: str) -> None:
             new_branches = list(filter_(text.split(' ')))
@@ -714,11 +712,11 @@ class gs_log_graph_edit_filters(TextCommand):
         line_span = view.line(view.sel()[0].b)
         for r in find_by_selector(view, "entity.name.tag.author.git-savvy"):
             if line_span.intersects(r):
-                return "--author='{}' -i".format(view.substr(r).strip())
+                return f"--author='{view.substr(r).strip()}' -i"
         return ""
 
 
-def index_of(seq: Sequence[T], needle: T, default: int) -> int:
+def index_of[T](seq: Sequence[T], needle: T, default: int) -> int:
     try:
         return seq.index(needle)
     except ValueError:
@@ -755,7 +753,7 @@ class gs_input_handler_go_history(TextCommand):
         show_toast(
             view,
             "\n".join(
-                "   {}".format(entry) if idx != active else ">  {}".format(entry)
+                f"   {entry}" if idx != active else f">  {entry}"
                 for idx, entry in enumerate(history + [""])
             ),
             timeout=2500
@@ -793,8 +791,8 @@ class gs_log_graph_toggle_overview(TextCommand):
 
 
 def next_symbol_upwards(view: sublime.View,
-                        symbols: List[Tuple[sublime.Region, str]],
-                        dot: colorizer.Char) -> Optional[str]:
+                        symbols: list[tuple[sublime.Region, str]],
+                        dot: colorizer.Char) -> str | None:
     previous_dots = follow_dots(dot, forward=False)
     for dot in take(50, previous_dots):
         line_span = view.line(dot.pt)
@@ -820,19 +818,19 @@ class gs_log_graph_edit_files(TextCommand, GitCommand):
 
         files = self.list_controlled_files(view.change_count())
         apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        paths: List[str] = (
+        paths: list[str] = (
             settings.get("git_savvy.log_graph_view.paths", [])
             if apply_filters
             else []
         )
         items = (
             [
-                ">  {}".format(file)
+                f">  {file}"
                 for file in paths
             ]
             +
             sorted(
-                "   {}".format(file)
+                f"   {file}"
                 for file in chain(files, set(os.path.dirname(f) for f in files))
                 if file and file not in paths
             )
@@ -866,7 +864,7 @@ class gs_log_graph_edit_files(TextCommand, GitCommand):
         )
 
     @lru_cache(1)
-    def list_controlled_files(self, __cc: int) -> List[str]:
+    def list_controlled_files(self, __cc: int) -> list[str]:
         return self.git(
             "ls-tree",
             "-r",
@@ -881,9 +879,9 @@ class gs_log_graph_toggle_all_setting(TextCommand, GitCommand):
         settings = self.view.settings()
         overview = settings.get("git_savvy.log_graph_view.overview")
         setting_name = "show_tags" if overview else "all_branches"
-        current = settings.get("git_savvy.log_graph_view.{}".format(setting_name))
+        current = settings.get(f"git_savvy.log_graph_view.{setting_name}")
         next_state = not current
-        settings.set("git_savvy.log_graph_view.{}".format(setting_name), next_state)
+        settings.set(f"git_savvy.log_graph_view.{setting_name}", next_state)
         self.view.run_command("gs_log_graph_refresh")
 
 
@@ -989,7 +987,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
 
         enqueue_on_ui(set_symbol_to_follow, view)
 
-    def on_window_command(self, window: sublime.Window, command_name: str, args: Dict) -> None:
+    def on_window_command(self, window: sublime.Window, command_name: str, args: dict) -> None:
         if command_name == 'hide_panel':
             view = window.active_view()
             if not view:
@@ -1035,7 +1033,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
                         remember_commit_panel_state(view, False)
 
 
-PREVIOUS_OPEN_PANEL_PER_WINDOW: Dict[sublime.WindowId, Optional[str]] = {}
+PREVIOUS_OPEN_PANEL_PER_WINDOW: dict[sublime.WindowId, str | None] = {}
 
 
 def remember_commit_panel_state(view: sublime.View, state: bool) -> None:
@@ -1095,7 +1093,7 @@ def _set_symbol_to_follow(view: sublime.View, line_text: str) -> None:
                 view.run_command("gs_log_graph_refresh")
 
 
-def extract_symbol_to_follow(view: sublime.View) -> Optional[str]:
+def extract_symbol_to_follow(view: sublime.View) -> str | None:
     """Extract a symbol to follow."""
     try:
         # Intentional `b` (not `end()`!) because b is where the
@@ -1109,7 +1107,7 @@ def extract_symbol_to_follow(view: sublime.View) -> Optional[str]:
 
 
 @lru_cache(maxsize=512)
-def _extract_symbol_to_follow(view: sublime.View, line_text: str) -> Optional[str]:
+def _extract_symbol_to_follow(view: sublime.View, line_text: str) -> str | None:
     try:
         # Intentional `b` (not `end()`!) because b is where the
         # cursor is. (If you select upwards b becomes < a.)
@@ -1137,9 +1135,9 @@ def _extract_symbol_to_follow(view: sublime.View, line_text: str) -> Optional[st
 def navigate_to_symbol(
     view: sublime.View,
     symbol: str,
-    if_before: Optional[sublime.Region] = None,
-    col_range: Optional[Tuple[int, int]] = None,
-    method: Optional[Callable[[sublime.View, Union[sublime.Region, sublime.Point]], None]] = None,
+    if_before: sublime.Region | None = None,
+    col_range: tuple[int, int] | None = None,
+    method: Callable[[sublime.View, sublime.Region | sublime.Point], None] | None = None,
 ) -> bool:
     jump_position = jump_position_for_symbol(view, symbol, if_before, col_range)
     if jump_position is None:
@@ -1154,9 +1152,9 @@ def navigate_to_symbol(
 def jump_position_for_symbol(
     view: sublime.View,
     symbol: str,
-    if_before: Optional[sublime.Region] = None,
-    col_range: Optional[Tuple[int, int]] = None
-) -> Optional[Union[sublime.Region, sublime.Point]]:
+    if_before: sublime.Region | None = None,
+    col_range: tuple[int, int] | None = None
+) -> sublime.Region | sublime.Point | None:
     region = _find_symbol(view, symbol)
     if region is None:  # explicit `None` checks bc empty regions are falsy!
         return None
@@ -1176,7 +1174,7 @@ def jump_position_for_symbol(
         return wanted_region
 
 
-def _find_symbol(view: sublime.View, symbol: str) -> Optional[sublime.Region]:
+def _find_symbol(view: sublime.View, symbol: str) -> sublime.Region | None:
     if symbol == 'HEAD':
         try:
             return view.find_by_selector(
@@ -1198,7 +1196,7 @@ def _find_symbol(view: sublime.View, symbol: str) -> Optional[sublime.Region]:
     return None
 
 
-def extract_comit_hash_span(view: sublime.View, line: TextRange) -> Optional[sublime.Region]:
+def extract_comit_hash_span(view: sublime.View, line: TextRange) -> sublime.Region | None:
     match = COMMIT_LINE.search(line.text)
     if match:
         a, b = match.span('commit_hash')
@@ -1207,19 +1205,19 @@ def extract_comit_hash_span(view: sublime.View, line: TextRange) -> Optional[sub
 
 
 @text_command
-def set_and_show_cursor(view: sublime.View, point_or_region: Union[sublime.Region, sublime.Point]) -> None:
+def set_and_show_cursor(view: sublime.View, point_or_region: sublime.Region | sublime.Point) -> None:
     just_set_cursor(view, point_or_region)
     view.show(view.sel(), True)
 
 
 @text_command
-def just_set_cursor(view: sublime.View, point_or_region: Union[sublime.Region, sublime.Point]) -> None:
+def just_set_cursor(view: sublime.View, point_or_region: sublime.Region | sublime.Point) -> None:
     sel = view.sel()
     sel.clear()
     sel.add(point_or_region)
 
 
-def get_simple_selection(view: sublime.View) -> Optional[sublime.Region]:
+def get_simple_selection(view: sublime.View) -> sublime.Region | None:
     sel = [s for s in view.sel()]
     if len(sel) != 1 or len(view.lines(sel[0])) != 1:
         return None
@@ -1236,7 +1234,7 @@ def colorize_dots(view: sublime.View) -> None:
     _colorize_dots(view.id(), dots)
 
 
-def find_graph_art_at_cursor(view: sublime.View) -> Tuple[colorizer.Char, ...]:
+def find_graph_art_at_cursor(view: sublime.View) -> tuple[colorizer.Char, ...]:
     if len(view.sel()) != 1:
         return ()
     cursor = view.sel()[0].b
@@ -1251,7 +1249,7 @@ def find_graph_art_at_cursor(view: sublime.View) -> Tuple[colorizer.Char, ...]:
     return ()
 
 
-def find_dots(view: sublime.View) -> Set[colorizer.Char]:
+def find_dots(view: sublime.View) -> set[colorizer.Char]:
     return set(_find_dots(view))
 
 
@@ -1263,7 +1261,7 @@ def _find_dots(view: sublime.View) -> Iterator[colorizer.Char]:
             yield dot
 
 
-def dot_from_line(view: sublime.View, line: TextRange) -> Optional[colorizer.Char]:
+def dot_from_line(view: sublime.View, line: TextRange) -> colorizer.Char | None:
     for ch in COMMIT_NODE_CHARS:
         idx = line.text.find(ch)
         if idx > -1:
@@ -1276,7 +1274,7 @@ ACTIVE_COMPUTATION = Cache()
 
 @lru_cache(maxsize=1)
 # ^- throttle side-effects
-def _colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> None:
+def _colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
     view = sublime.View(vid)
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
 
@@ -1292,12 +1290,12 @@ def _colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> None:
 
 
 @cooperative_thread_hopper
-def __colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> HopperR:
+def __colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> HopperR:
     timer = yield "ENSURE_UI_THREAD"
     view = sublime.View(vid)
 
-    paths_down: List[List[colorizer.Char]] = []
-    paths_up: List[List[colorizer.Char]] = []
+    paths_down: list[list[colorizer.Char]] = []
+    paths_up: list[list[colorizer.Char]] = []
 
     uow = []
     for container, direction in ((paths_down, "down"), (paths_up, "up")):
@@ -1305,7 +1303,7 @@ def __colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> HopperR
             try:
                 chars = colorizer.follow_path_if_cached(dot, direction)
             except ValueError:
-                values: List[colorizer.Char] = []
+                values: list[colorizer.Char] = []
                 container.append(values)
                 uow.append((colorizer.follow_path(dot, direction), values))
             else:
@@ -1334,7 +1332,7 @@ def __colorize_dots(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> HopperR
         __paint(view, paths_down, paths_up)
 
 
-def __paint(view: sublime.View, paths_down: List[List[colorizer.Char]], paths_up: List[List[colorizer.Char]]) -> None:
+def __paint(view: sublime.View, paths_down: list[list[colorizer.Char]], paths_up: list[list[colorizer.Char]]) -> None:
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
     path_down = flatten(filter(
         lambda path: len(path) > 1,  # https://github.com/python/mypy/issues/9176
@@ -1371,7 +1369,7 @@ def colorize_fixups(view: sublime.View) -> None:
 
 
 @lru_cache(maxsize=1)
-def _colorize_fixups(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> None:
+def _colorize_fixups(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
     view = sublime.View(vid)
 
     matching_dots = flatten(__find_matching_dots(vid, dot) for dot in dots)
@@ -1384,7 +1382,7 @@ def _colorize_fixups(vid: sublime.ViewId, dots: Tuple[colorizer.Char]) -> None:
 
 
 @lru_cache(maxsize=64)  # If we cache, we must return non-lazy `List`!
-def __find_matching_dots(vid: sublime.ViewId, dot: colorizer.Char) -> List[colorizer.Char]:
+def __find_matching_dots(vid: sublime.ViewId, dot: colorizer.Char) -> list[colorizer.Char]:
     view = sublime.View(vid)
     commit_message = commit_message_from_point(view, dot.pt)
     if not commit_message:
@@ -1397,7 +1395,7 @@ def __find_matching_dots(vid: sublime.ViewId, dot: colorizer.Char) -> List[color
         return list(dot for dot, _ in find_fixups_upwards(dot, commit_message))
 
 
-def extract_message_regions(view: sublime.View) -> List[sublime.Region]:
+def extract_message_regions(view: sublime.View) -> list[sublime.Region]:
     return find_by_selector(view, "meta.graph.message.git-savvy")
 
 
@@ -1419,14 +1417,14 @@ def strip_fixup_or_squash_prefix(commit_message: str) -> str:
     return commit_message
 
 
-def add_fixup_or_squash_prefixes(commit_message: str) -> List[str]:
+def add_fixup_or_squash_prefixes(commit_message: str) -> list[str]:
     return [
         "fixup! " + commit_message,
         "squash! " + commit_message
     ]
 
 
-def commit_message_from_point(view: sublime.View, pt: int) -> Optional[str]:
+def commit_message_from_point(view: sublime.View, pt: int) -> str | None:
     line_span = view.line(pt)
     for r in extract_message_regions(view):
         if line_span.a <= r.a <= line_span.b:  # optimized `line_span.contains(r)`
@@ -1444,7 +1442,7 @@ def find_matching_commit(dot: colorizer.Char, message: str, forward: bool = True
             yield dot
 
 
-def find_fixups_upwards(dot: colorizer.Char, message: str) -> Iterator[Tuple[colorizer.Char, str]]:
+def find_fixups_upwards(dot: colorizer.Char, message: str) -> Iterator[tuple[colorizer.Char, str]]:
     messages = add_fixup_or_squash_prefixes(message.rstrip(".").strip())
 
     previous_dots = follow_dots(dot, forward=False)
@@ -1457,11 +1455,11 @@ def find_fixups_upwards(dot: colorizer.Char, message: str) -> Iterator[Tuple[col
                     yield dot, this_message
 
 
-def _with_message(dots: Iterable[colorizer.Char]) -> Iterator[Tuple[colorizer.Char, str]]:
+def _with_message(dots: Iterable[colorizer.Char]) -> Iterator[tuple[colorizer.Char, str]]:
     return filter_(map(with_message, dots))
 
 
-def with_message(dot: colorizer.Char) -> Optional[Tuple[colorizer.Char, str]]:
+def with_message(dot: colorizer.Char) -> tuple[colorizer.Char, str] | None:
     commit_message = commit_message_from_point(dot.view, dot.pt)
     if commit_message:
         return dot, commit_message

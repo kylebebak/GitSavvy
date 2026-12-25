@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
-from typing import Dict
 
 import sublime
 
 from GitSavvy.core.fns import maybe
 
-syntax_file_map: Dict[str, str] = {}
+syntax_file_map: dict[str, str] = {}
 
 
 def guess_syntax_for_file(window: sublime.Window, filename: str) -> str:
@@ -68,8 +67,8 @@ def safe_open(filename, mode, *args, **kwargs):
         with open(filename, mode, *args, **kwargs) as file:
             yield file
     except PermissionError as e:
-        sublime.ok_cancel_dialog("GitSavvy could not access file: \n{}".format(e))
+        sublime.ok_cancel_dialog(f"GitSavvy could not access file: \n{e}")
         raise e
     except OSError as e:
-        sublime.ok_cancel_dialog("GitSavvy encountered an OS error: \n{}".format(e))
+        sublime.ok_cancel_dialog(f"GitSavvy encountered an OS error: \n{e}")
         raise e

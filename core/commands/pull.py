@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable, List, Optional, Sequence
+from collections.abc import Callable, Sequence
 
 from GitSavvy.core.base_commands import GsWindowCommand, ask_for_branch
 from GitSavvy.core.fns import flatten, unique
@@ -16,7 +16,7 @@ __all__ = (
 
 
 class GsPullBase(GsWindowCommand):
-    def do_pull(self, remote: str, remote_branch: str, rebase: Optional[bool]) -> None:
+    def do_pull(self, remote: str, remote_branch: str, rebase: bool | None) -> None:
         """
         Perform `git pull remote branch`.
         """
@@ -58,8 +58,8 @@ class gs_pull_from_branch(GsPullBase):
     }
 
     @on_worker
-    def run(self, branch: str, rebase: Optional[bool] = None) -> None:
-        sources: Sequence[Callable[[], List[Branch]]] = (
+    def run(self, branch: str, rebase: bool | None = None) -> None:
+        sources: Sequence[Callable[[], list[Branch]]] = (
             # Typically, `ask_for_branch_`s `show_branch_panel` has just called
             # `get_branches` so the cached value in the store should be fresh
             # and good to go.

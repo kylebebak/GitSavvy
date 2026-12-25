@@ -275,7 +275,7 @@ def rmdir(path):
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         subprocess.Popen(
-            "rmdir /s /q {}".format(path),
+            f"rmdir /s /q {path}",
             shell=True,
             startupinfo=startupinfo)
     else:

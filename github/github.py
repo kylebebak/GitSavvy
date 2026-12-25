@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 from functools import lru_cache, partial
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 from webbrowser import open as open_in_browser
 
 from ..common import interwebs
@@ -60,7 +60,7 @@ def remote_to_url(remote_url: str) -> str:
     if url := _transform_ssh_remote_to_https(remote_url):
         return url
 
-    raise ValueError('Cannot parse remote "{}" and transform to url'.format(remote_url))
+    raise ValueError(f'Cannot parse remote "{remote_url}" and transform to url')
 
 
 def parse_remote(remote_url: str) -> GitHubRepo:
@@ -73,7 +73,7 @@ def parse_remote(remote_url: str) -> GitHubRepo:
 
     match = re.match(r"https?://([a-zA-Z-\.0-9]+)/([a-zA-Z-\._0-9]+)/([a-zA-Z-\._0-9]+)/?", url)
     if not match:
-        raise ValueError("Invalid github url: {}".format(url))
+        raise ValueError(f"Invalid github url: {url}")
 
     fqdn, owner, repo = match.groups()
     token = GitSavvySettings().get("api_tokens", {}).get(fqdn) or os.environ.get("GITHUB_TOKEN")
@@ -93,7 +93,7 @@ def _transform_ssh_remote_to_https(remote_url: str) -> str | None:
     if "/" not in path:
         return None
 
-    return "https://{host}/{path}".format(host=_resolve_ssh_hostname(host), path=path)
+    return f"https://{_resolve_ssh_hostname(host)}/{path}"
 
 
 @lru_cache(maxsize=128)
@@ -130,14 +130,9 @@ def construct_github_file_url(rel_path, remote_url, commit_hash, start_line=None
     Open the URL corresponding to the provided `rel_path` on `remote_url`.
     """
     github_repo = parse_remote(remote_url)
-    line_numbers = "#L{}-L{}".format(start_line, end_line) if start_line is not None else ""
+    line_numbers = f"#L{start_line}-L{end_line}" if start_line is not None else ""
 
-    return "{repo_url}/blob/{commit_hash}/{path}{lines}".format(
-        repo_url=github_repo.url,
-        commit_hash=commit_hash,
-        path=rel_path,
-        lines=line_numbers
-    )
+    return f"{github_repo.url}/blob/{commit_hash}/{rel_path}{line_numbers}"
 
 
 def open_repo(remote_url):
@@ -153,7 +148,7 @@ def open_issues(remote_url):
     Open the GitHub issues in a new browser window, given the specified remote url.
     """
     github_repo = parse_remote(remote_url)
-    open_in_browser("{}/issues".format(github_repo.url))
+    open_in_browser(f"{github_repo.url}/issues")
 
 
 def get_api_fqdn(github_repo):
@@ -183,10 +178,7 @@ def github_api_url(
         owner=repository.owner,
         repo=repository.repo
     )
-    return fqdn, "{base_path}{path}?{query_params}".format(
-        base_path=base_path,
-        path=request_path,
-        query_params=interwebs.urlencode(kwargs))
+    return fqdn, f"{base_path}{request_path}?{interwebs.urlencode(kwargs)}"
 
 
 def validate_response(response, method="GET"):
@@ -219,7 +211,7 @@ get_repo_data = partial(query_github, "/repos/{owner}/{repo}")
 
 
 def iteratively_query_github(
-    api_url_template: str, github_repo: GitHubRepo, query: dict = {}, yield_: Optional[str] = None
+    api_url_template: str, github_repo: GitHubRepo, query: dict = {}, yield_: str | None = None
 ):
     """
     Like `query_github` but return a generator by repeatedly

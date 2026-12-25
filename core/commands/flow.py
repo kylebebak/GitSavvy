@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List
-
 from GitSavvy.core.base_commands import GsWindowCommand
 from GitSavvy.core.runtime import on_new_thread
 
@@ -37,7 +35,7 @@ class FlowMixin(GsWindowCommand):
         }
         for conf in GITFLOW_CONF:
             self.flow_settings[conf] = self.git(
-                "config", "gitflow.%s" % conf, throw_on_error=False
+                "config", f"gitflow.{conf}", throw_on_error=False
             ).strip()
 
     def _generic_select(self, help_text, options, callback,
@@ -72,13 +70,13 @@ class FlowMixin(GsWindowCommand):
 
 
 class GsGitFlowInitCommand(FlowMixin):
-    branches: List[str] = []
+    branches: list[str] = []
     """
     Through a series of panels, allow the user to initialize git-flow.
     """
 
     def configure_gitflow(self, conf, value):
-        self.git("config", "gitflow.%s" % conf, value)
+        self.git("config", f"gitflow.{conf}", value)
 
         if conf.startswith('branch'):
             # remove this branch from branches available to next command
@@ -182,9 +180,7 @@ class CompleteMixin(FlowMixin):
 
     def show_status_update(self):
         self.window.status_message(
-            "%s %sed, checked out %s" %
-            (self.flow.capitalize(), self.command,
-                self.get_current_branch_name()))
+            f"{self.flow.capitalize()} {self.command}ed, checked out {self.get_current_branch_name()}")
 
 
 class GenericStartMixin(CompleteMixin):
@@ -194,7 +190,7 @@ class GenericStartMixin(CompleteMixin):
     command = 'start'
 
     def run(self, **kwargs):
-        super(GenericStartMixin, self).run(**kwargs)
+        super().run(**kwargs)
         self.prefix = self.flow_settings[self.prefix_setting]
         show_single_line_input_panel(self.query, "", self.complete_flow)
 
@@ -207,7 +203,7 @@ class GenericSelectTargetBranch(CompleteMixin):
     name_prompt: str = None  # ty: ignore[invalid-assignment]
 
     def run(self, name=None, **kwargs):
-        super(GenericSelectTargetBranch, self).run(**kwargs)
+        super().run(**kwargs)
         self.prefix = self.flow_settings[self.prefix_setting]
         curbranch = self.get_current_branch_name()
 
@@ -251,9 +247,7 @@ class GenericPublishMixin(GenericSelectTargetBranch):
 
     def show_status_update(self):
         self.window.status_message(
-            "%s %sed" %
-            (self.flow.capitalize(),
-                self.command))
+            f"{self.flow.capitalize()} {self.command}ed")
 
 
 class GenericTrackCommand(CompleteMixin):
@@ -263,7 +257,7 @@ class GenericTrackCommand(CompleteMixin):
     command = 'track'
 
     def run(self, name=None, **kwargs):
-        super(GenericTrackCommand, self).run(**kwargs)
+        super().run(**kwargs)
         if name:
             self.complete_flow(name)
         else:
@@ -306,7 +300,7 @@ class GsGitFlowFeaturePullCommand(CompleteMixin):
     command = 'pull'
 
     def run(self, name=None, **kwargs):
-        super(GsGitFlowFeaturePullCommand, self).run(**kwargs)
+        super().run(**kwargs)
         self.remotes = list(self.get_remotes().keys())
         self._generic_select('Remote to pull feature from?',
                              self.remotes, self.on_remote_selected,

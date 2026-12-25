@@ -23,12 +23,12 @@ class gs_compare_commit(WindowCommand, GitCommand):
         target_commit = target_commit or "HEAD"
         merge_bases = self.git('merge-base', base_commit, target_commit, '-a').strip().splitlines()
         if not merge_bases:
-            self.window.status_message("No common base for {} and {}".format(base_commit, target_commit))
+            self.window.status_message(f"No common base for {base_commit} and {target_commit}")
             return
 
         branches = (
             [base_commit, target_commit]
-            + ['{}^!'.format(base) for base in map(self.get_short_hash, merge_bases)]
+            + [f'{base}^!' for base in map(self.get_short_hash, merge_bases)]
         )
         self.window.run_command("gs_graph", {
             'all': False,

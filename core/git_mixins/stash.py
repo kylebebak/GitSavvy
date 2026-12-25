@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import re
-from typing import List, NamedTuple, Union
+from typing import NamedTuple
 
 from GitSavvy.core.git_command import mixin_base
 from GitSavvy.core.utils import cache_in_store_as
 
-StashId = Union[str, int]
+StashId = str | int
 
 
 class Stash(NamedTuple):
@@ -17,7 +17,7 @@ class Stash(NamedTuple):
 class StashMixin(mixin_base):
 
     @cache_in_store_as("stashes")
-    def get_stashes(self) -> List[Stash]:
+    def get_stashes(self) -> list[Stash]:
         """
         Return a list of stashes in the repo.
         """
@@ -35,20 +35,20 @@ class StashMixin(mixin_base):
 
     def show_stash(self, id: StashId) -> str:
         show_diffstat = self.savvy_settings.get("show_diffstat", True)
-        stash_name = "stash@{{{}}}".format(id)
+        stash_name = f"stash@{{{id}}}"
         return self.git("stash", "show", "--no-color", "--stat" if show_diffstat else None, "-p", stash_name)
 
     def apply_stash(self, id: StashId) -> None:
         """
         Apply stash with provided id.
         """
-        self.git("stash", "apply", "stash@{{{}}}".format(id))
+        self.git("stash", "apply", f"stash@{{{id}}}")
 
     def pop_stash(self, id: StashId) -> None:
         """
         Pop stash with provided id.
         """
-        self.git("stash", "pop", "stash@{{{}}}".format(id))
+        self.git("stash", "pop", f"stash@{{{id}}}")
 
     def create_stash(self, description: str, include_untracked: bool = False) -> None:
         """
@@ -60,4 +60,4 @@ class StashMixin(mixin_base):
         """
         Drop stash with provided id.
         """
-        return self.git("stash", "drop", "stash@{{{}}}".format(id))
+        return self.git("stash", "drop", f"stash@{{{id}}}")

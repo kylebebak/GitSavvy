@@ -476,16 +476,16 @@ diff --git a/foxx b/boxx
         ("+++ b/Side Bar.sublime-menu\t", "Side Bar.sublime-menu"),
     ])
     def test_extracted_filename(self, B_LINE, EXPECTED):
-        VIEW_CONTENT = """\
+        VIEW_CONTENT = f"""\
 prelude
 --
 diff --git a/fooz b/barz
 --- a/fooz
-{b_line}
+{B_LINE}
 @@ -16,1 +16,1 @@ Hi
  one
 +two
-""".format(b_line=B_LINE)
+"""
         CURSOR = 79
         view = self.window.new_file()
         self.addCleanup(view.close)
@@ -939,11 +939,7 @@ class TestZooming(DeferrableTestCase):
         cmd.run({'unused_edit'})
 
         buffer_content = view.substr(sublime.Region(0, view.size()))
-        expected_path = "tests{}packages{}KeymapMenuCustomCommand{}".format(
-            os.sep,
-            os.sep,
-            os.sep,
-        )
+        expected_path = f"tests{os.sep}packages{os.sep}KeymapMenuCustomCommand{os.sep}"
         self.assertIn(f'FOLDER: {expected_path}  (UNTRACKED)', buffer_content)
         self.assertNotIn('FILE: tests', buffer_content)
 
@@ -1021,7 +1017,7 @@ class TestDiffView(DeferrableTestCase):
         diff_view = self.window.active_view()
         self.addCleanup(diff_view.close)
 
-        actual = diff_view.settings().get('git_savvy.diff_view.{}'.format(KEY))
+        actual = diff_view.settings().get(f'git_savvy.diff_view.{KEY}')
         self.assertEqual(actual, DEFAULT_VALUE)
 
     def test_sets_repo_path(self):

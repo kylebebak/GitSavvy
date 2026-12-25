@@ -40,7 +40,7 @@ __all__ = (
 )
 
 
-from typing import Dict, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
 
 from GitSavvy.core.base_commands import Args, GsCommand, Kont
 from GitSavvy.core.types import ColNo, LineNo
@@ -48,7 +48,7 @@ from GitSavvy.core.types import ColNo, LineNo
 SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 
 
-def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
+def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
         settings.get('git_savvy.repo_path'),
@@ -92,7 +92,7 @@ class gs_show_commit(WindowCommand, GitCommand):
             view.run_command("gs_handle_vintageous")
 
 
-url_cache: Dict[str, str] = Cache()
+url_cache: dict[str, str] = Cache()
 
 
 class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
@@ -133,7 +133,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
             return
         github_repo = github.parse_remote(remote_url)
         auth = (github_repo.token, "x-oauth-basic") if github_repo.token else None
-        url = "{}/commit/{}".format(github_repo.url, commit)
+        url = f"{github_repo.url}/commit/{commit}"
         try:
             response = interwebs.request_url("HEAD", url, auth=auth)
         except Exception:
@@ -150,7 +150,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
             url_cache.pop(commit, None)
             ensure_on_ui(sink, None)
 
-    def update_annotation_link(self, url: Optional[str]) -> None:
+    def update_annotation_link(self, url: str | None) -> None:
         key = "link_to_github"
         regions = [sublime.Region(0)]
         annotations = [
@@ -164,8 +164,8 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
             annotations += [
                 '<span class="shortcut-key">[h]</span>'
                 '&nbsp;'
-                '<a href="{}">Open on GitHub</a>'
-                .format(url)
+                f'<a href="{url}">Open on GitHub</a>'
+
             ]
         self.view.add_regions(
             key,
@@ -189,7 +189,7 @@ class gs_show_commit_open_on_github(TextCommand, GithubRemotesMixin, GitCommand)
         auth = (github_repo.token, "x-oauth-basic") if github_repo.token else None
 
         for commit in commits:
-            url = "{}/commit/{}".format(github_repo.url, commit)
+            url = f"{github_repo.url}/commit/{commit}"
             try:
                 response = interwebs.request_url("HEAD", url, auth=auth)
             except Exception as exc:
@@ -199,7 +199,7 @@ class gs_show_commit_open_on_github(TextCommand, GithubRemotesMixin, GitCommand)
             if 200 <= response.status < 300:
                 open_in_browser(url)
             else:
-                flash(self.view, "commit {} not found on {}".format(commit, github_repo.url))
+                flash(self.view, f"commit {commit} not found on {github_repo.url}")
 
     def commits(self):
         view = self.view
@@ -272,7 +272,7 @@ class gs_show_commit_reword_commit(log_graph_rebase_actions.gs_rebase_reword_com
 
             settings.set("git_savvy.show_commit_view.commit", new_commit_hash)
             view.run_command("gs_show_commit_refresh")
-            flash(view, "Now on commit {}".format(new_commit_hash))
+            flash(view, f"Now on commit {new_commit_hash}")
 
         return rv
 
@@ -296,10 +296,10 @@ class gs_show_commit_toggle_setting(TextCommand):
     """
 
     def run(self, edit, setting):
-        setting_str = "git_savvy.show_commit_view.{}".format(setting)
+        setting_str = f"git_savvy.show_commit_view.{setting}"
         settings = self.view.settings()
         settings.set(setting_str, not settings.get(setting_str))
-        flash(self.view, "{} is now {}".format(setting, settings.get(setting_str)))
+        flash(self.view, f"{setting} is now {settings.get(setting_str)}")
         self.view.run_command("gs_show_commit_refresh")
 
 
@@ -315,7 +315,7 @@ class gs_show_commit_open_previous_commit(TextCommand, GitCommand):
                     return
 
         settings = view.settings()
-        file_path: Optional[str] = settings.get("git_savvy.file_path")
+        file_path: str | None = settings.get("git_savvy.file_path")
         commit_hash: str = settings.get("git_savvy.show_commit_view.commit")
 
         previous_commit = show_file_at_commit.get_previous_commit(self, view, commit_hash, file_path)
@@ -327,7 +327,7 @@ class gs_show_commit_open_previous_commit(TextCommand, GitCommand):
         settings.set("git_savvy.show_commit_view.commit", previous_commit)
 
         view.run_command("gs_show_commit_refresh")
-        flash(view, "On commit {}".format(previous_commit))
+        flash(view, f"On commit {previous_commit}")
 
 
 class gs_show_commit_open_next_commit(TextCommand, GitCommand):
@@ -342,7 +342,7 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
                     return
 
         settings = view.settings()
-        file_path: Optional[str] = settings.get("git_savvy.file_path")
+        file_path: str | None = settings.get("git_savvy.file_path")
         commit_hash: str = settings.get("git_savvy.show_commit_view.commit")
         try:
             next_commit = show_file_at_commit.get_next_commit(self, view, commit_hash, file_path)
@@ -358,7 +358,7 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
         settings.set("git_savvy.show_commit_view.commit", next_commit)
 
         view.run_command("gs_show_commit_refresh")
-        flash(view, "On commit {}".format(next_commit))
+        flash(view, f"On commit {next_commit}")
 
 
 class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
@@ -368,7 +368,7 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
     and open the file at that hunk in a separate view.
     """
 
-    def load_file_at_line(self, commit_hash: Optional[str], filename: str, line: LineNo, col: ColNo) -> None:
+    def load_file_at_line(self, commit_hash: str | None, filename: str, line: LineNo, col: ColNo) -> None:
         """
         Show file at target commit if `git_savvy.diff_view.target_commit` is non-empty.
         Otherwise, open the file directly.
@@ -389,7 +389,7 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
 
 
 class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):
-    def load_file_at_line(self, commit_hash: Optional[str], filename: str, line: LineNo, col: ColNo) -> None:
+    def load_file_at_line(self, commit_hash: str | None, filename: str, line: LineNo, col: ColNo) -> None:
         if not commit_hash:
             flash(self.view, "Could not parse commit for its commit hash")
             return
@@ -402,7 +402,7 @@ class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):
 
         with force_remember_commit_info_panel_focus_state(window):
             view = window.open_file(
-                "{file}:{line}:{col}".format(file=full_path, line=line, col=col),
+                f"{full_path}:{line}:{col}",
                 sublime.ENCODED_POSITION
             )
             # https://github.com/sublimehq/sublime_text/issues/4418
@@ -459,7 +459,7 @@ class gs_show_commit_open_graph_context(TextCommand, GitCommand):
 
 
 class GsShowCommitCopyCommitMessageHelper(EventListener):
-    def on_text_command(self, view: sublime.View, command_name: str, args: Dict) -> Union[None, str]:
+    def on_text_command(self, view: sublime.View, command_name: str, args: dict) -> None | str:
         if command_name != "copy":
             return None
 

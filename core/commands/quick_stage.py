@@ -72,14 +72,13 @@ class GsQuickStageCommand(WindowCommand, GitCommand):
 
             elif selection.is_untracked:
                 self.git("add", "--", selection.filename)
-                scope_of_action = "`{}`".format(selection.filename)
+                scope_of_action = f"`{selection.filename}`"
 
             else:
                 self.git("add", "--update", "--", selection.filename)
-                scope_of_action = "`{}`".format(selection.filename)
+                scope_of_action = f"`{selection.filename}`"
 
-            self.window.status_message("Successfully added `{}`.".format(
-                scope_of_action))
+            self.window.status_message(f"Successfully added `{scope_of_action}`.")
             util.view.refresh_gitsavvy(self.window.active_view())
 
             sublime.set_timeout_async(self.run_async, 0)
@@ -103,15 +102,15 @@ class GsQuickStageCommand(WindowCommand, GitCommand):
                 if entry.path_alt
                 else entry.path
             )
-            menu_text = "[{0}] {1}".format(entry.working_status, filename)
+            menu_text = f"[{entry.working_status}] {filename}"
             menu_options.append(MenuOption(True, menu_text, filename, False))
 
         for entry in status.untracked_files:
-            menu_text = "[{0}] {1}".format(entry.working_status, entry.path)
+            menu_text = f"[{entry.working_status}] {entry.path}"
             menu_options.append(MenuOption(True, menu_text, entry.path, True))
 
         for entry in status.merge_conflicts:
-            menu_text = "[{0}] {1}".format(entry.working_status, entry.path)
+            menu_text = f"[{entry.working_status}] {entry.path}"
             menu_options.append(MenuOption(True, menu_text, entry.path, False))
 
         if status.unstaged_files:

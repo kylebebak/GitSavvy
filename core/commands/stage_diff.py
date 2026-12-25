@@ -12,7 +12,7 @@ from ..git_command import GitCommand
 from ..view import replace_view_content
 
 TITLE = "STAGE-DIFF: {}"
-MESSAGE = "Press {}-Enter to apply the diff.  Close the window to cancel.".format(util.super_key)
+MESSAGE = f"Press {util.super_key}-Enter to apply the diff.  Close the window to cancel."
 
 
 class GsStageDiffCommand(WindowCommand, GitCommand):

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import email.utils
+from collections.abc import Iterator
 from itertools import chain, takewhile
-from typing import Iterator, List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
 from GitSavvy.core.fns import last, pairwise
 from GitSavvy.core.git_command import mixin_base
@@ -43,7 +44,7 @@ class CommitInfo(NamedTuple):
     date: str
 
 
-def is_dynamic_ref(ref: Optional[str]) -> bool:
+def is_dynamic_ref(ref: str | None) -> bool:
     return (
         not ref
         or ref == "HEAD"
@@ -57,16 +58,16 @@ class HistoryMixin(mixin_base):
     def log(self, author=None, branch=None, file_path=None, start_end=None, cherry=None,
             limit=6000, skip=None, reverse=False, all_branches=False, msg_regexp=None,
             diff_regexp=None, first_parent=False, merges=False, no_merges=False, topo_order=False,
-            follow=False) -> List[LogEntry]:
+            follow=False) -> list[LogEntry]:
 
         log_output = self.git(
             "log",
-            "--max-count={}".format(limit) if limit else None,
-            "--skip={}".format(skip) if skip else None,
+            f"--max-count={limit}" if limit else None,
+            f"--skip={skip}" if skip else None,
             "--reverse" if reverse else None,
             r"--format=%h%n%H%n%D%n%s%n%an%n%ae%n%at%x00%B%x00%x00%n",  # `r"` to disable Sublime string highlighting
-            "--author={}".format(author) if author else None,
-            "--grep={}".format(msg_regexp) if msg_regexp else None,
+            f"--author={author}" if author else None,
+            f"--grep={msg_regexp}" if msg_regexp else None,
             "--cherry" if cherry else None,
             "--G" if diff_regexp else None,
             diff_regexp if diff_regexp else None,
@@ -107,8 +108,8 @@ class HistoryMixin(mixin_base):
     def reflog(self, limit=6000, skip=None, all_branches=False):
         log_output = self.git(
             "reflog",
-            "-{}".format(limit),
-            "--skip={}".format(skip) if skip else None,
+            f"-{limit}",
+            f"--skip={skip}" if skip else None,
             '--format=%h%n%H%n%s%n%gs%n%gd%n%an%n%at%x00%x00%n',
             "--all" if all_branches else None,
         ).strip("\x00")
@@ -132,9 +133,9 @@ class HistoryMixin(mixin_base):
             if not logs:
                 break
             for entry in logs:
-                yield (["{} {}".format(entry.reflog_selector, entry.reflog_name),
-                        "{} {}".format(entry.short_hash, entry.summary),
-                        "{}, {}".format(entry.author, util.dates.fuzzy(entry.datetime))],
+                yield ([f"{entry.reflog_selector} {entry.reflog_name}",
+                        f"{entry.short_hash} {entry.summary}",
+                        f"{entry.author}, {util.dates.fuzzy(entry.datetime)}"],
                        entry.long_hash)
             skip = skip + limit
 
@@ -142,14 +143,14 @@ class HistoryMixin(mixin_base):
         """
         Return a single LogEntry of a commit.
         """
-        return self.log(start_end=("{0}~1".format(commit_hash), commit_hash), limit=1)[0]
+        return self.log(start_end=(f"{commit_hash}~1", commit_hash), limit=1)[0]
 
     def log_merge(self, merge_hash):
         """
         Return all LogEntry of a merge.
         """
         ret = self.log(
-            start_end=("{0}~1".format(merge_hash), merge_hash), topo_order=True, reverse=True)
+            start_end=(f"{merge_hash}~1", merge_hash), topo_order=True, reverse=True)
         return ret[0:(len(ret) - 1)]
 
     def commits_of_merge(self, merge_hash):
@@ -157,7 +158,7 @@ class HistoryMixin(mixin_base):
         Return commits of a merge.
         """
         return self.git(
-            "rev-list", "--topo-order", "{0}~1..{0}".format(merge_hash)).strip().split("\n")[1:]
+            "rev-list", "--topo-order", f"{merge_hash}~1..{merge_hash}").strip().split("\n")[1:]
 
     def commit_parents(self, commit_hash):
         """
@@ -166,7 +167,7 @@ class HistoryMixin(mixin_base):
         return self.git("rev-list", "-1", "--parents", commit_hash).strip().split(" ")[1:]
 
     def commit_is_merge(self, commit_hash):
-        sha = self.git("rev-list", "--merges", "-1", "{0}~1..{0}".format(commit_hash)).strip()
+        sha = self.git("rev-list", "--merges", "-1", f"{commit_hash}~1..{commit_hash}").strip()
         return sha != ""
 
     def commit_is_ancestor_of_head(self, commit_hash: str) -> bool:
@@ -195,7 +196,7 @@ class HistoryMixin(mixin_base):
         return self.git("rev-parse", "--short", ref).strip()
 
     @cached(not_if={"file_path": lambda p: not p})
-    def file_rename_history(self, file_path: str) -> List[Tuple[str, str]]:
+    def file_rename_history(self, file_path: str) -> list[tuple[str, str]]:
         # Returns [(commit_hash, name_at_that_commit)] for the file's full
         # history (newest first), traced via `--follow`.  `file_path` must
         # be the HEAD-side name, since `--follow` matches the pathspec at
@@ -208,8 +209,8 @@ class HistoryMixin(mixin_base):
             "--format=COMMIT %H",
             "--", file_path
         )
-        history: List[Tuple[str, str]] = []
-        current_commit: Optional[str] = None
+        history: list[tuple[str, str]] = []
+        current_commit: str | None = None
         for line in output.splitlines():
             if line.startswith("COMMIT "):
                 current_commit = line[7:].strip()
@@ -238,7 +239,7 @@ class HistoryMixin(mixin_base):
             "--format=",
             "--follow",
             "--name-status",
-            "{}..".format(commit_hash),
+            f"{commit_hash}..",
             "--", filename
         ).strip().splitlines()
         try:
@@ -246,7 +247,7 @@ class HistoryMixin(mixin_base):
         except IndexError:
             return filename
 
-    def file_path_at(self, file_path: str, commit_hash: Optional[str]) -> str:
+    def file_path_at(self, file_path: str, commit_hash: str | None) -> str:
         # `file_path` must be the HEAD-side name; `filename_at_commit`
         # only detects renames walking backward from HEAD.
         if commit_hash and file_path and self.savvy_settings.get("log_follow_rename"):
@@ -255,9 +256,9 @@ class HistoryMixin(mixin_base):
 
     @cached(not_if={"base_commit": is_dynamic_ref, "target_commit": is_dynamic_ref})
     def list_touched_filenames(self,
-                               base_commit: Optional[str],
-                               target_commit: Optional[str],
-                               cached: Optional[bool] = None) -> List[str]:
+                               base_commit: str | None,
+                               target_commit: str | None,
+                               cached: bool | None = None) -> list[str]:
         return self.git(
             "diff",
             "--name-only",
@@ -267,15 +268,15 @@ class HistoryMixin(mixin_base):
         ).strip().splitlines()
 
     @cached(not_if={"commit_hash": is_dynamic_ref})
-    def get_file_content_at_commit(self, filename: str, commit_hash: Optional[str]) -> str:
+    def get_file_content_at_commit(self, filename: str, commit_hash: str | None) -> str:
         filename = self.get_rel_path(filename)
         return self.git("show", "{}:{}".format(commit_hash or "", filename))
 
     def find_matching_lineno(self,
-                             base_commit: Optional[str] = "HEAD",
-                             target_commit: Optional[str] = "HEAD",
+                             base_commit: str | None = "HEAD",
+                             target_commit: str | None = "HEAD",
                              line: int = 1,
-                             file_path: Optional[str] = None) -> int:
+                             file_path: str | None = None) -> int:
         """
         Return the matching line of the target_commit given the line number of the base_commit.
         """
@@ -291,10 +292,10 @@ class HistoryMixin(mixin_base):
         return self.adjust_line_according_to_diff(diff, line)
 
     def reverse_find_matching_lineno(self,
-                                     base_commit: Optional[str] = "HEAD",
-                                     target_commit: Optional[str] = "HEAD",
+                                     base_commit: str | None = "HEAD",
+                                     target_commit: str | None = "HEAD",
                                      line: int = 1,
-                                     file_path: Optional[str] = None) -> int:
+                                     file_path: str | None = None) -> int:
         """
         Return the matching line of the base_commit given the line number of the target_commit.
         """
@@ -309,10 +310,10 @@ class HistoryMixin(mixin_base):
 
     @cached(not_if={"base_commit": is_dynamic_ref, "target_commit": is_dynamic_ref})
     def no_context_diff(self,
-                        base_commit: Optional[str],
-                        target_commit: Optional[str],
-                        file_path: Optional[str] = None) -> str:
-        cmd: List[Optional[str]] = ["diff", "--no-color", "-U0"]
+                        base_commit: str | None,
+                        target_commit: str | None,
+                        file_path: str | None = None) -> str:
+        cmd: list[str | None] = ["diff", "--no-color", "-U0"]
         if base_commit and file_path:
             cmd += self.diff_args_following_renames(base_commit, target_commit, file_path)
         else:
@@ -324,8 +325,8 @@ class HistoryMixin(mixin_base):
 
     def diff_args_following_renames(self,
                                     base_commit: str,
-                                    target_commit: Optional[str],
-                                    file_path: str) -> List[Optional[str]]:
+                                    target_commit: str | None,
+                                    file_path: str) -> list[str | None]:
         # `file_path` must be the HEAD-side name.  A pathspec only matches
         # that one name, so if the file was named differently at either
         # commit, compare the blobs directly.
@@ -340,9 +341,9 @@ class HistoryMixin(mixin_base):
         if base_name == target_name == head_name:
             return [base_commit, target_commit, "--", file_path]
 
-        base = "{}:{}".format(base_commit, base_name)
+        base = f"{base_commit}:{base_name}"
         if target_commit:
-            return [base, "{}:{}".format(target_commit, target_name)]
+            return [base, f"{target_commit}:{target_name}"]
         return [base, "--", file_path]
 
     def adjust_line_according_to_diff(self, diff: str, line: int) -> int:
@@ -390,7 +391,7 @@ class HistoryMixin(mixin_base):
     def read_commit(
         self,
         commit_hash: str,
-        file_path: Optional[str] = None,
+        file_path: str | None = None,
         show_diffstat: bool = True,
         show_patch: bool = True,
         ignore_whitespace: bool = False
@@ -438,14 +439,14 @@ class HistoryMixin(mixin_base):
     @cached(not_if={"current_commit": is_dynamic_ref})
     def previous_commit(self,
                         current_commit: str,
-                        file_path: Optional[str] = None,
-                        follow: bool = False) -> Optional[str]:
+                        file_path: str | None = None,
+                        follow: bool = False) -> str | None:
         return last(
             self._log_commits_linewise(current_commit, file_path, follow, limit=2),
             None
         )
 
-    def previous_commit_of_file(self, current_commit: Optional[str], file_path: str, follow: bool) -> Optional[str]:
+    def previous_commit_of_file(self, current_commit: str | None, file_path: str, follow: bool) -> str | None:
         """
         Return the commit before `current_commit` that touched the file, or
         `None` on the initial revision.  `file_path` is the HEAD-side name.
@@ -463,14 +464,14 @@ class HistoryMixin(mixin_base):
     @cached(not_if={"current_commit": is_dynamic_ref})
     def recent_commit(self,
                       current_commit: str,
-                      file_path: Optional[str] = None,
-                      follow: bool = False) -> Optional[str]:
+                      file_path: str | None = None,
+                      follow: bool = False) -> str | None:
         return last(
             self._log_commits_linewise(current_commit, file_path, follow, limit=1),
             None
         )
 
-    def next_commit(self, current_commit: str, file_path: Optional[str] = None, follow: bool = False) -> Optional[str]:
+    def next_commit(self, current_commit: str, file_path: str | None = None, follow: bool = False) -> str | None:
         return last(
             self._log_commits_linewise(f"{current_commit}..", file_path, follow),
             None
@@ -517,10 +518,10 @@ class HistoryMixin(mixin_base):
 
     def _log_commits_linewise(
         self,
-        commitish: Optional[str],
-        file_path: Optional[str],
+        commitish: str | None,
+        file_path: str | None,
         follow: bool,
-        limit: Optional[int] = None
+        limit: int | None = None
     ) -> Iterator[str]:
         return (
             line.strip()

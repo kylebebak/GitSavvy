@@ -62,7 +62,7 @@ class RewriteMixin(mixin_base):
                             do_commit=True,
                             msg=entry.raw_body,
                             datetime=entry.datetime,
-                            author="{} <{}>".format(entry.author, entry.email))
+                            author=f"{entry.author} <{entry.email}>")
             for entry in entries
         ]
 
@@ -217,7 +217,7 @@ class RewriteMixin(mixin_base):
                 return dict()
             entries = []
             for sha in os.listdir(path):
-                with open(os.path.join(path, sha), "r") as f:
+                with open(os.path.join(path, sha)) as f:
                     newsha = f.read().strip()
                     if newsha:
                         entries.append((sha, newsha))
@@ -226,7 +226,7 @@ class RewriteMixin(mixin_base):
             path = os.path.join(self._rebase_apply_dir, "rewritten")
             if not os.path.exists(path):
                 return dict()
-            with open(path, "r") as f:
+            with open(path) as f:
                 return dict(
                     entry.split(" ")
                     for entry in f.read().strip().split("\n")
@@ -237,7 +237,7 @@ class RewriteMixin(mixin_base):
                 return dict()
             entries = []
             for sha in os.listdir(path):
-                with open(os.path.join(path, sha), "r") as f:
+                with open(os.path.join(path, sha)) as f:
                     newsha = f.read().strip()
                     if newsha:
                         entries.append((sha, newsha))

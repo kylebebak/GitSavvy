@@ -1,28 +1,26 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import TYPE_CHECKING, Callable, Optional, TypeVar
+from typing import ParamSpec, TypeVar
 
 import sublime
 
 from ...core.settings import GitSavvySettings
 
 T = TypeVar('T')
-
-if TYPE_CHECKING:
-    from typing import ParamSpec
-    P = ParamSpec('P')
+P = ParamSpec('P')
 
 
-def destructive(description: str) -> "Callable[[Callable[P, T]], Callable[P, Optional[T]]]":
-    def decorator(fn: "Callable[P, T]") -> "Callable[P, Optional[T]]":
+def destructive(description: str) -> Callable[[Callable[P, T]], Callable[P, T | None]]:
+    def decorator(fn: Callable[P, T]) -> Callable[P, T | None]:
         @wraps(fn)
-        def wrapped_fn(*args: "P.args", **kwargs: "P.kwargs") -> Optional[T]:
+        def wrapped_fn(*args: P.args, **kwargs: P.kwargs) -> T | None:
             if GitSavvySettings().get("prompt_before_destructive_action"):
                 message = (
-                    "You are about to {desc}.  "
+                    f"You are about to {description}.  "
                     "This is a destructive action.  \n\n"
                     "Are you SURE you want to do this?  \n\n"
                     "(you can disable this prompt in "
-                    "GitSavvy settings)").format(desc=description)
+                    "GitSavvy settings)")
                 if not sublime.ok_cancel_dialog(message):
                     return None
 

@@ -7,22 +7,13 @@ import threading
 import time
 import traceback
 import uuid
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from functools import lru_cache, partial, wraps
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Generator,
     Literal,
-    Optional,
-    ParamSpec,
-    Sequence,
-    Tuple,
-    TypeAlias,
-    TypeVar,
-    Union,
     overload,
 )
 from typing import Concatenate as Con
@@ -33,18 +24,15 @@ import sublime_plugin
 from . import utils
 from .exceptions import GitSavvyError
 
-P = ParamSpec('P')
-T = TypeVar('T')
-F = TypeVar('F', bound=Callable[..., Any])
-Callback = Tuple[Callable, Tuple[Any, ...], Dict[str, Any]]
+Callback = tuple[Callable, tuple[Any, ...], dict[str, Any]]
 ReturnValue = Any
 
 View = sublime.View
 Edit = sublime.Edit
 
 
-UI_THREAD_NAME: Optional[str] = None
-WORKER_THREAD_NAME: Optional[str] = None
+UI_THREAD_NAME: str | None = None
+WORKER_THREAD_NAME: str | None = None
 savvy_executor = ThreadPoolExecutor(max_workers=1)
 auto_timeout = threading.local()
 _enqueued_tasks = utils.Counter()
@@ -63,8 +51,8 @@ def determine_thread_names():
     sublime.set_timeout_async(worker_callback)
 
 
-GITSAVVY__ = "{0}GitSavvy{0}".format(os.sep)
-CORE_COMMANDS__ = "core{0}commands{0}".format(os.sep)
+GITSAVVY__ = f"{os.sep}GitSavvy{os.sep}"
+CORE_COMMANDS__ = f"core{os.sep}commands{os.sep}"
 
 
 @contextmanager
@@ -89,7 +77,7 @@ def it_runs_on_ui() -> bool:
     return threading.current_thread().name == UI_THREAD_NAME
 
 
-def ensure_on_ui(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def ensure_on_ui[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     if it_runs_on_ui():
         fn(*args, **kwargs)
     else:
@@ -100,7 +88,7 @@ def it_runs_on_worker() -> bool:
     return threading.current_thread().name == WORKER_THREAD_NAME
 
 
-def ensure_on_worker(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def ensure_on_worker[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     if it_runs_on_worker():
         fn(*args, **kwargs)
     else:
@@ -118,15 +106,15 @@ def ensure_on_worker(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> N
 # arguments.
 
 
-def enqueue_on_ui(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def enqueue_on_ui[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     sublime.set_timeout(partial(fn, *args, **kwargs))
 
 
-def enqueue_on_savvy(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def enqueue_on_savvy[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     savvy_executor.submit(fn, *args, **kwargs)
 
 
-def enqueue_on_worker(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def enqueue_on_worker[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     action = partial(fn, *args, **kwargs)
 
     def task():
@@ -149,16 +137,16 @@ def run_when_worker_is_idle(fn, *args, **kwargs):
     _enqueue_on_worker(task)
 
 
-def _enqueue_on_worker(fn: Callable[[], T]) -> None:
+def _enqueue_on_worker[T](fn: Callable[[], T]) -> None:
     fn_ = user_friendly_traceback((RuntimeError, GitSavvyError))(fn)
     sublime.set_timeout_async(fn_)
 
 
-def run_on_new_thread(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def run_on_new_thread[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     threading.Thread(target=_set_timout(fn), args=args, kwargs=kwargs).start()
 
 
-def run_new_daemon_thread(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
+def run_new_daemon_thread[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
     threading.Thread(target=_set_timout(fn), args=args, kwargs=kwargs, daemon=True).start()
 
 
@@ -169,21 +157,21 @@ def _set_timout(fn):
     return wrapped
 
 
-def on_worker(fn: Callable[P, T]) -> Callable[P, None]:
+def on_worker[**P, T](fn: Callable[P, T]) -> Callable[P, None]:
     @wraps(fn)
     def wrapped(*a: P.args, **kw: P.kwargs) -> None:
         enqueue_on_worker(fn, *a, **kw)
     return wrapped
 
 
-def on_new_thread(fn: Callable[P, T]) -> Callable[P, None]:
+def on_new_thread[**P, T](fn: Callable[P, T]) -> Callable[P, None]:
     @wraps(fn)
     def wrapped(*a: P.args, **kw: P.kwargs) -> None:
         run_on_new_thread(fn, *a, **kw)
     return wrapped
 
 
-def run_as_future(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Future[T]:
+def run_as_future[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Future[T]:
     fut: Future[T] = Future()
 
     def task() -> None:
@@ -198,7 +186,7 @@ def run_as_future(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Futu
     return fut
 
 
-def run_or_timeout(fn: Callable[[], T], timeout: float) -> T:
+def run_or_timeout[T](fn: Callable[[], T], timeout: float) -> T:
     cond = threading.Condition()
     result: T
     exc: Exception
@@ -224,9 +212,9 @@ def run_or_timeout(fn: Callable[[], T], timeout: float) -> T:
         return result
 
 
-def run_and_check_timeout(fn: Callable[[], T],
+def run_and_check_timeout[T](fn: Callable[[], T],
                           timeout: float,
-                          callback: Union[Callable[[], None], Sequence[Callable[[], None]]]) -> T:
+                          callback: Callable[[], None] | Sequence[Callable[[], None]]) -> T:
     cond = threading.Condition()
     callbacks = callback if isinstance(callback, list) else [callback]
 
@@ -245,27 +233,29 @@ def run_and_check_timeout(fn: Callable[[], T],
 
 
 lock = threading.Lock()
-COMMANDS: Dict[str, Callback] = {}
-RESULTS: Dict[str, ReturnValue] = {}
+COMMANDS: dict[str, Callback] = {}
+RESULTS: dict[str, ReturnValue] = {}
 
 
 @overload
-def run_as_text_command(fn: Callable[Con[View, P], T], view: View, *args: P.args, **kwargs: P.kwargs) -> Optional[T]:
+def run_as_text_command[**P, T](
+    fn: Callable[Con[View, P], T], view: View, *args: P.args, **kwargs: P.kwargs
+) -> T | None:
     ...
 
 
 @overload
-def run_as_text_command(fn: Callable[Con[View, Edit, P], T],
+def run_as_text_command[**P, T](fn: Callable[Con[View, Edit, P], T],
                         view: View,
                         *args: P.args,
-                        **kwargs: P.kwargs) -> Optional[T]:
+                        **kwargs: P.kwargs) -> T | None:
     ...
 
 
-def run_as_text_command(fn: Union[Callable[Con[View, P], T], Callable[Con[View, Edit, P], T]],
+def run_as_text_command[**P, T](fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T],
                         view: View,
                         *args: P.args,
-                        **kwargs: P.kwargs) -> Optional[T]:
+                        **kwargs: P.kwargs) -> T | None:
     token = uuid.uuid4().hex
     with lock:
         COMMANDS[token] = (fn, (view, ) + args, kwargs)
@@ -280,25 +270,25 @@ def run_as_text_command(fn: Union[Callable[Con[View, P], T], Callable[Con[View, 
 
 
 @overload
-def text_command(fn: Callable[Con[View, Edit, P], T]) -> Callable[Con[View, P], Optional[T]]:
+def text_command[**P, T](fn: Callable[Con[View, Edit, P], T]) -> Callable[Con[View, P], T | None]:
     ...
 
 
 @overload
-def text_command(fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], Optional[T]]:
+def text_command[**P, T](fn: Callable[Con[View, P], T]) -> Callable[Con[View, P], T | None]:
     ...
 
 
-def text_command(
-    fn: Union[Callable[Con[View, P], T], Callable[Con[View, Edit, P], T]]
-) -> Callable[Con[View, P], Optional[T]]:
+def text_command[**P, T](
+    fn: Callable[Con[View, P], T] | Callable[Con[View, Edit, P], T]
+) -> Callable[Con[View, P], T | None]:
     @wraps(fn)  # ty: ignore[invalid-argument-type]
-    def decorated(view: sublime.View, *args: P.args, **kwargs: P.kwargs) -> Optional[T]:
+    def decorated(view: sublime.View, *args: P.args, **kwargs: P.kwargs) -> T | None:
         return run_as_text_command(fn, view, *args, **kwargs)  # ty: ignore[no-matching-overload]
     return decorated
 
 
-@lru_cache()
+@lru_cache
 def wants_edit_object(fn: Callable) -> bool:
     sig = inspect.signature(fn)
     return 'edit' in sig.parameters
@@ -335,7 +325,7 @@ THROTTLED_CACHE = {}
 THROTTLED_LOCK = threading.Lock()
 
 
-def throttled(fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Callable[[], None]:
+def throttled[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Callable[[], None]:
     token = (fn,)
     action = partial(fn, *args, **kwargs)
     with THROTTLED_LOCK:
@@ -354,14 +344,10 @@ AWAIT_UI_THREAD:  Literal["AWAIT_UI_THREAD"]  = 'AWAIT_UI_THREAD'
 AWAIT_WORKER:     Literal["AWAIT_WORKER"]     = 'AWAIT_WORKER'
 ENSURE_UI_THREAD: Literal["ENSURE_UI_THREAD"] = 'ENSURE_UI_THREAD'
 ENSURE_WORKER:    Literal["ENSURE_WORKER"]    = 'ENSURE_WORKER'
-HopperR: TypeAlias = Generator[
-    Literal["AWAIT_UI_THREAD", "AWAIT_WORKER", "ENSURE_UI_THREAD", "ENSURE_WORKER"],
-    "timer",
-    None
-]
+type HopperR = Generator[Literal["AWAIT_UI_THREAD", "AWAIT_WORKER", "ENSURE_UI_THREAD", "ENSURE_WORKER"], "timer"]
 
 
-def cooperative_thread_hopper(fn: Callable[P, HopperR]) -> Callable[P, None]:
+def cooperative_thread_hopper[**P](fn: Callable[P, HopperR]) -> Callable[P, None]:
     """Mark given function as cooperative.
 
     `fn` must return `HopperR` t.i. it must yield AWAIT_UI_THREAD,

@@ -133,7 +133,7 @@ def parse_url_from_clipboard(clip_content: str) -> str:
             except ValueError:
                 return ""
             else:
-                return "{}{}/{}.git".format(hub, owner, name)
+                return f"{hub}{owner}/{name}.git"
     return ""
 
 
@@ -199,7 +199,7 @@ class gs_clone(WindowCommand, GitCommand):
             # HACK: `git()` uses `self.window`, we can't pass anything down
             self.window = window
 
-        window.status_message("Start cloning {}".format(self.git_url))
+        window.status_message(f"Start cloning {self.git_url}")
         self.git(
             "clone",
             "--progress",
@@ -238,11 +238,11 @@ class gs_setup_user(WindowCommand, GitCommand):
         show_single_line_input_panel(NAME_MESSAGE, "", self.on_done_name)
 
     def on_done_name(self, name):
-        self.git("config", "--global", "user.name", "{}".format(name))
+        self.git("config", "--global", "user.name", f"{name}")
         self.get_email()
 
     def get_email(self):
         show_single_line_input_panel(EMAIL_MESSAGE, "", self.on_done_email)
 
     def on_done_email(self, email):
-        self.git("config", "--global", "user.email", "{}".format(email))
+        self.git("config", "--global", "user.email", f"{email}")

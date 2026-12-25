@@ -18,10 +18,7 @@ __all__ = (
 )
 
 
-from typing import Generator, Iterable, Iterator, List, Optional, TypeVar
-
-T = TypeVar("T")
-
+from collections.abc import Generator, Iterable, Iterator
 
 LINE_DISTANCE_BETWEEN_EDITS = 2
 
@@ -103,7 +100,7 @@ def mark_and_show_line_start(view: sublime.View, region: sublime.Region) -> None
     show_region(view, region)
 
 
-def hunk_region(view: sublime.View, forwards: bool = True) -> Optional[sublime.Region]:
+def hunk_region(view: sublime.View, forwards: bool = True) -> sublime.Region | None:
     mods = sorted(
         modifications_per_hunk(view, forwards),
         key=lambda r: r.begin()
@@ -146,7 +143,7 @@ def jump(view: sublime.View, method: str) -> Iterator[sublime.Region]:
         yield cur_pos(view)
 
 
-def set_sel(view: sublime.View, selection: List[sublime.Region]) -> None:
+def set_sel(view: sublime.View, selection: list[sublime.Region]) -> None:
     sel = view.sel()
     sel.clear()
     sel.add_all(selection)
@@ -167,7 +164,7 @@ def cur_pos(view: sublime.View) -> sublime.Region:
     return view.sel()[0]
 
 
-def take_while_unique(iterable: Iterable[T]) -> Iterator[T]:
+def take_while_unique[T](iterable: Iterable[T]) -> Iterator[T]:
     seen = []
     for item in iterable:
         if item in seen:

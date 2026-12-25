@@ -81,7 +81,7 @@ class GsGithubFileUrlMixin(GsTextCommand, git_mixins.GithubRemotesMixin):
                 merge_base = self.git("merge-base", commit_hash, upstream.canonical_name).strip()
                 if merge_base and remote in self.remotes_containing_commit(merge_base):
                     count = self.git(
-                        "rev-list", "--count", "{}..{}".format(merge_base, commit_hash)).strip()
+                        "rev-list", "--count", f"{merge_base}..{commit_hash}").strip()
                     if not sublime.ok_cancel_dialog(EARLIER_COMMIT_PROMPT.format(
                             count + (" commit" if count == "1" else " commits"))):
                         return

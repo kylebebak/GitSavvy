@@ -11,7 +11,6 @@ import traceback
 from contextlib import contextmanager
 from inspect import ismodule
 from types import ModuleType
-from typing import Dict
 
 import sublime
 import sublime_plugin
@@ -38,7 +37,7 @@ def path_contains(a, b):
     return a == b or b.startswith(a + os.sep)
 
 
-def get_package_modules(pkg_name: str) -> Dict[str, ModuleType]:
+def get_package_modules(pkg_name: str) -> dict[str, ModuleType]:
     in_installed_path = functools.partial(
         path_contains,
         os.path.join(
@@ -205,7 +204,7 @@ def importing_fromlist_aggressively(modules):
                 fromlist.extend(getattr(module, '__all__', []))
             for x in fromlist:
                 if ismodule(getattr(module, x, None)):
-                    from_name = '{}.{}'.format(module.__name__, x)
+                    from_name = f'{module.__name__}.{x}'
                     if from_name in modules:
                         importlib.import_module(from_name)
         return module

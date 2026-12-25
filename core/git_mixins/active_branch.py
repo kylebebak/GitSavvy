@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Iterable, Iterator, List, NamedTuple, Optional
+from collections.abc import Iterable, Iterator
+from typing import NamedTuple
 
 from GitSavvy.core.git_command import mixin_base
 from GitSavvy.core.git_mixins.tags import is_semver_tag
@@ -45,7 +46,7 @@ class ActiveBranchMixin(mixin_base):
         return stdout or "No commits yet."
 
     @cache_in_store_as("recent_commits")
-    def get_latest_commits(self) -> List[Commit]:
+    def get_latest_commits(self) -> list[Commit]:
         commits = [
             Commit(*line.split("%00"))
             for line in self.git(
@@ -67,9 +68,9 @@ class ActiveBranchMixin(mixin_base):
         return commits
 
 
-def format_and_limit(commits: List[Commit],
+def format_and_limit(commits: list[Commit],
                      max_items: int,
-                     current_upstream: Optional[str] = None,
+                     current_upstream: str | None = None,
                      branches: Iterable[Branch] = []) -> Iterator[str]:
     remote_to_local_names = {
         b.upstream.canonical_name: b.canonical_name
@@ -123,7 +124,7 @@ def commit(h, s, decorations):
 
 
 def commit_line(h, s):
-    return "{} {}".format(h, s)
+    return f"{h} {s}"
 
 
 def additional_decoration_line(h, decorations):
@@ -131,7 +132,7 @@ def additional_decoration_line(h, decorations):
 
 
 def stand_alone_decoration_line(h, decorations):
-    return "{} \u200B{}".format(h, format_decorations(decorations))
+    return f"{h} \u200B{format_decorations(decorations)}"
 
 
 def format_decorations(decorations):

@@ -3,11 +3,11 @@ from __future__ import annotations
 import json
 import shlex
 import threading
-from typing import Dict, List, Optional, Sequence, Union
+from collections.abc import Sequence
 
 from GitSavvy.core.fns import filter_
 
-LogEntry = Dict
+LogEntry = dict
 
 
 # Preserve state of `enabled` during hot-reloads
@@ -16,7 +16,7 @@ try:
 except NameError:
     enabled = False
 
-_log: List[LogEntry] = []
+_log: list[LogEntry] = []
 ENCODING_NOT_UTF8 = "{} was sent as binaries and we dont know the encoding, not utf-8"
 last_working_dir = ""
 
@@ -62,10 +62,10 @@ def print_cwd_change(cwd: str, left_space: int) -> None:
     global last_working_dir
     if cwd != last_working_dir:
         last_working_dir = cwd
-        print('\n', ' ' * left_space, '  [{}]'.format(cwd))
+        print('\n', ' ' * left_space, f'  [{cwd}]')
 
 
-def pretty_git_command(args: Sequence[Optional[str]]) -> str:
+def pretty_git_command(args: Sequence[str | None]) -> str:
     return ' '.join(['git'] + list(map(_quote, filter_(args))))
 
 
@@ -74,25 +74,19 @@ def _quote(arg: str) -> str:
 
 
 def log_git(
-    command: Sequence[Optional[str]],
+    command: Sequence[str | None],
     cwd: str,
-    stdin: Optional[Union[str, bytes]],
-    stdout: Optional[Union[str, bytes]],
-    stderr: Optional[Union[str, bytes]],
+    stdin: str | bytes | None,
+    stdout: str | bytes | None,
+    stderr: str | bytes | None,
     seconds: float
 ) -> None:
     """ Add git command details to debug log """
     global enabled
     if enabled:
-        pre_info = "({thread}) [{runtime:3.0f}ms]".format(
-            thread=threading.current_thread().name[0],
-            runtime=seconds * 1000,
-        )
+        pre_info = f"({threading.current_thread().name[0]}) [{seconds * 1000:3.0f}ms]"
         print_cwd_change(cwd, left_space=len(pre_info))
-        print(' {pre_info} $ {cmd}'.format(
-            pre_info=pre_info,
-            cmd=pretty_git_command(command)
-        ))
+        print(f' {pre_info} $ {pretty_git_command(command)}')
 
     message = make_log_message(
         'git', command=command, stdin=stdin, stdout=stdout, stderr=stderr,

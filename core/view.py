@@ -1,31 +1,31 @@
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from collections.abc import Callable, Generator, Iterator
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from functools import lru_cache
-from typing import Callable, ContextManager, Generator, Iterator, List, NamedTuple, Optional, TypeVar
+from typing import NamedTuple
 
 import sublime
 
 from .runtime import text_command
 from .types import Col, Row
 
-WrapperFn = Callable[[sublime.View], ContextManager[None]]
-T_float = TypeVar("T_float", int, float)
+WrapperFn = Callable[[sublime.View], AbstractContextManager[None]]
 
 
 class Position(NamedTuple):
     row: Row
     col: Col
-    offset: Optional[float]
+    offset: float | None
 
 
-def find_by_selector(view: sublime.View, selector: str) -> List[sublime.Region]:
+def find_by_selector(view: sublime.View, selector: str) -> list[sublime.Region]:
     # Same as `view.find_by_selector` but cached.
     return _find_by_selector(view.id(), view.change_count(), selector)
 
 
 @lru_cache(maxsize=16)
-def _find_by_selector(vid: sublime.ViewId, _cc: int, selector: str) -> List[sublime.Region]:
+def _find_by_selector(vid: sublime.ViewId, _cc: int, selector: str) -> list[sublime.Region]:
     view = sublime.View(vid)
     return view.find_by_selector(selector)
 
@@ -80,7 +80,7 @@ def flip_region(r: sublime.Region) -> sublime.Region:
     return sublime.Region(r.b, r.a)
 
 
-def clamp(lo: T_float, hi: T_float, v: T_float) -> T_float:
+def clamp[T_float: (int, float)](lo: T_float, hi: T_float, v: T_float) -> T_float:
     return max(lo, min(hi, v))
 
 
@@ -102,7 +102,7 @@ def row_on_pt(view: sublime.View, pt: sublime.Point) -> Row:
     return view.rowcol(pt)[0]
 
 
-def capture_cur_position(view: sublime.View) -> Optional[Position]:
+def capture_cur_position(view: sublime.View) -> Position | None:
     try:
         sel = view.sel()[0]
     except Exception:
@@ -134,7 +134,7 @@ def scroll_to_pt(view: sublime.View, pt: int, offset: float, no_overscroll: bool
 
 def place_cursor_and_show(view: sublime.View,
                           pt: int,
-                          row_offset: Optional[float],
+                          row_offset: float | None,
                           no_overscroll: bool = False) -> None:
     view.sel().clear()
     view.sel().add(pt)
@@ -147,7 +147,7 @@ def place_cursor_and_show(view: sublime.View,
 def apply_position(view: sublime.View,
                    row: Row,
                    col: Col,
-                   row_offset: Optional[float],
+                   row_offset: float | None,
                    no_overscroll: bool = False) -> None:
     pt = view.text_point(row, col)
     place_cursor_and_show(view, pt, row_offset, no_overscroll)
@@ -172,7 +172,7 @@ def other_visible_views(view: sublime.View) -> Iterator[sublime.View]:
             yield view_
 
 
-def visible_views(window: Optional[sublime.Window] = None) -> Iterator[sublime.View]:
+def visible_views(window: sublime.Window | None = None) -> Iterator[sublime.View]:
     yield from (
         sheets_view
         for window_ in ([window] if window else sublime.windows())
@@ -186,8 +186,8 @@ def visible_views(window: Optional[sublime.Window] = None) -> Iterator[sublime.V
 # typing support from type checkers.
 def replace_view_content(view: sublime.View,
                          text: str,
-                         region: Optional[sublime.Region] = None,
-                         wrappers: List[WrapperFn] = []) -> None:
+                         region: sublime.Region | None = None,
+                         wrappers: list[WrapperFn] = []) -> None:
     """Replace the content of the view
 
     If no region is given the whole content will get replaced. Otherwise
@@ -200,8 +200,8 @@ def replace_view_content(view: sublime.View,
 def _replace_region(view: sublime.View,
                     edit: sublime.Edit,
                     text: str,
-                    region: Optional[sublime.Region] = None,
-                    wrappers: List[WrapperFn] = []) -> None:
+                    region: sublime.Region | None = None,
+                    wrappers: list[WrapperFn] = []) -> None:
     if region is None:
         # If you "replace" (or expand) directly at the cursor,
         # the cursor expands into a selection.

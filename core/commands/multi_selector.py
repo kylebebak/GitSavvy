@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from itertools import starmap
-from typing import Iterable, TypeAlias
 
 import sublime
 from sublime_plugin import TextCommand
@@ -18,7 +18,7 @@ __all__ = (
 
 
 # Should be `tuple[int, int]` but Sublime serializes tuples to a list
-Region: TypeAlias = "list[int]"
+type Region = list[int]
 
 
 def get_selection(view: sublime.View) -> Iterable[sublime.Region]:

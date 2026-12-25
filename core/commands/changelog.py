@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from typing import Iterable, List
+from collections.abc import Iterable
 
 from GitSavvy.core.base_commands import GsWindowCommand
 
@@ -55,12 +55,12 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
         for entry in entries:
             contributors.add(entry.author)
             if entry.long_hash in ancestor:
-                messages.append("{} (Merge {})".format(entry.summary, ancestor[entry.long_hash]))
+                messages.append(f"{entry.summary} (Merge {ancestor[entry.long_hash]})")
             elif entry.raw_body.find('BREAKING:') >= 0:
                 pos_start = entry.raw_body.find('BREAKING:')
                 key_length = len('BREAKING:')
                 indented_sub_msg = ('\n\t\t' + ' ' * key_length + ' ').join(entry.raw_body[pos_start:].split('\n'))
-                messages.append("{}\n\t\t{})".format(entry.summary, indented_sub_msg))
+                messages.append(f"{entry.summary}\n\t\t{indented_sub_msg})")
             else:
                 messages.append(entry.summary)
 
@@ -84,8 +84,8 @@ class GsGenerateChangeLogCommand(GsWindowCommand):
         view.set_scratch(True)
         replace_view_content(view, changelog)
 
-    def get_message_groups(self, messages: List[str]) -> OrderedDict[str, Iterable[str]]:
-        grouped_msgs: OrderedDict[str, List[str]] = OrderedDict()
+    def get_message_groups(self, messages: list[str]) -> OrderedDict[str, Iterable[str]]:
+        grouped_msgs: OrderedDict[str, list[str]] = OrderedDict()
         for message in messages:
             first_colon = message.find(":")
             first_space = message.find(" ")

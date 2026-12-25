@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Dict, Iterable, List, Set, Tuple
+from collections.abc import Iterable
 
 import sublime
 
 from GitSavvy.common import util
 
-ColorPair = Tuple[str, str]
+ColorPair = tuple[str, str]
 RULES_FOLDER = os.path.join("User", "GitSavvy")
 SCOPE_TEMPLATE = "git-savvy.colors.fg-{}.bg-{}"
 SCOPE_RE = re.compile(r"fg-([0-9a-f]{6})\.bg-([0-9a-f]{6})$")
@@ -28,12 +28,12 @@ SCOPE_RE = re.compile(r"fg-([0-9a-f]{6})\.bg-([0-9a-f]{6})$")
 
 def blend(background: str, color: str, opacity: float) -> str:
     return "#" + "".join(
-        "{:02x}".format(round(b * (1 - opacity) + c * opacity))
+        f"{round(b * (1 - opacity) + c * opacity):02x}"
         for b, c in zip(_rgb(background), _rgb(color))
     )
 
 
-def _rgb(color: str) -> List[int]:
+def _rgb(color: str) -> list[int]:
     return [int(color[i:i + 2], 16) for i in (1, 3, 5)]
 
 
@@ -44,9 +44,9 @@ def scope_for(pair: ColorPair) -> str:
 
 def group_by_text_color(
     view: sublime.View, regions: Iterable[sublime.Region]
-) -> Dict[str, List[sublime.Region]]:
-    groups: Dict[str, List[sublime.Region]] = {}
-    colors: Dict[str, str] = {}
+) -> dict[str, list[sublime.Region]]:
+    groups: dict[str, list[sublime.Region]] = {}
+    colors: dict[str, str] = {}
     for region in regions:
         for token, scope in view.extract_tokens_with_scopes(region):
             token = token.intersection(region)
@@ -85,7 +85,7 @@ def ensure_rules(view: sublime.View, pairs: Iterable[ColorPair]) -> None:
             f.write(sublime.encode_value({"rules": rules}, pretty=True))
 
 
-def _color_scheme_names(view: sublime.View) -> Set[str]:
+def _color_scheme_names(view: sublime.View) -> set[str]:
     settings = view.settings()
     color_scheme = settings.get("color_scheme")
     color_schemes = (
@@ -100,9 +100,9 @@ def _color_scheme_names(view: sublime.View) -> Set[str]:
     }
 
 
-def _read_pairs(path: str) -> Set[ColorPair]:
+def _read_pairs(path: str) -> set[ColorPair]:
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             rules = sublime.decode_value(f.read())["rules"]
     except (OSError, ValueError, KeyError, TypeError):
         return set()

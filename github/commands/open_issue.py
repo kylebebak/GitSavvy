@@ -37,7 +37,7 @@ class gs_github_open_issue_at_cursor(TextCommand, git_mixins.GithubRemotesMixin,
 
         if open_popup:
             view.show_popup(
-                '<a href="{url}">{url}</a>'.format(url=url),
+                f'<a href="{url}">{url}</a>',
                 flags=sublime.HIDE_ON_MOUSE_MOVE_AWAY,
                 location=point,
                 max_width=1000,

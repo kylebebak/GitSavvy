@@ -1,5 +1,4 @@
 import os
-from typing import List
 
 from GitSavvy.core.git_command import mixin_base
 from GitSavvy.core.utils import cache_in_store_as
@@ -11,7 +10,7 @@ linesep = None
 
 class IgnoreMixin(mixin_base):
     @cache_in_store_as("skipped_files")
-    def get_skipped_files(self) -> List[str]:
+    def get_skipped_files(self) -> list[str]:
         """Return all files for which skip-worktree is set."""
         return [
             file_path

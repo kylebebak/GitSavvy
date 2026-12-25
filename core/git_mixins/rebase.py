@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
 
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.git_command import mixin_base
@@ -12,7 +11,7 @@ EXTRACT_BRANCH_NAME = re.compile(r'^[^[]+\[(.*?)(?:[\^\~]+[\d]*)*\]')
 class NearestBranchMixin(mixin_base):
     """ Provide reusable methods for detecting the nearest of a branch relatives """
 
-    def branch_relatives(self, branch: str) -> List[str]:
+    def branch_relatives(self, branch: str) -> list[str]:
         """ Get list of all relatives from ``git show-branch`` results """
         output: str = self.git("show-branch", "--no-color")
 
@@ -25,7 +24,7 @@ class NearestBranchMixin(mixin_base):
         else:
             match = re.search(r'^(\s+)\*', prelude, re.M)
             if not match:
-                print("branch {} not found in header information".format(branch))
+                print(f"branch {branch} not found in header information")
                 return []
 
             branch_column = len(match.group(1))
@@ -35,7 +34,7 @@ class NearestBranchMixin(mixin_base):
                 if line[branch_column] != ' '
             )
 
-        relatives: List[str] = []
+        relatives: list[str] = []
         for line in lines:
             match = EXTRACT_BRANCH_NAME.match(line)
             if match:
@@ -45,7 +44,7 @@ class NearestBranchMixin(mixin_base):
 
         return relatives
 
-    def nearest_branch(self, branch: Optional[str], default: str = "master") -> str:
+    def nearest_branch(self, branch: str | None, default: str = "master") -> str:
         """
         Find the nearest commit in current branch history that exists
         on a different branch and return that branch name.

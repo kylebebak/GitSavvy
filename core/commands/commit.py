@@ -32,7 +32,6 @@ __all__ = (
 )
 
 
-from typing import Dict, List, Optional, Tuple, Union
 
 from ..git_mixins.history import LogEntry
 
@@ -57,18 +56,18 @@ HELP_WHEN_UNDOING_IS_POSSIBLE = """\
 ## [{key}+z]{space}     to undo
 """.format(key=util.super_key, space=" " * (5 - len(util.super_key)))
 
-COMMIT_HELP_TEXT_ALT = """\
+COMMIT_HELP_TEXT_ALT = f"""\
 ## To make a commit, type your commit message and close the window.
 ## To cancel the commit, delete the commit message and close the window.
-## To sign off on the commit, press {key}-S.
-""".format(key=util.super_key) + COMMIT_HELP_TEXT_EXTRA
+## To sign off on the commit, press {util.super_key}-S.
+""" + COMMIT_HELP_TEXT_EXTRA
 
 
-COMMIT_HELP_TEXT = """\
-## To make a commit, type your commit message and press {key}-ENTER.
+COMMIT_HELP_TEXT = f"""\
+## To make a commit, type your commit message and press {util.super_key}-ENTER.
 ## To cancel the commit, close the window. To sign off on the commit,
-## press {key}-S.
-""".format(key=util.super_key) + COMMIT_HELP_TEXT_EXTRA
+## press {util.super_key}-S.
+""" + COMMIT_HELP_TEXT_EXTRA
 
 COMMIT_SIGN_TEXT = """
 
@@ -81,7 +80,7 @@ THE_EMPTY_SHA = ""
 CONFIRM_ABORT = "Confirm to abort commit?"
 
 
-def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
+def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
         settings.get('git_savvy.repo_path'),
@@ -415,7 +414,7 @@ class GsPrepareCommitFocusEventListener(ViewEventListener):
         )
         view.set_read_only(in_dropped_content)
 
-    def on_text_command(self, command_name: str, args: Dict) -> Union[None, str]:
+    def on_text_command(self, command_name: str, args: dict) -> None | str:
         if command_name != "select_all":
             return None
 
@@ -438,7 +437,7 @@ class GsPrepareCommitFocusEventListener(ViewEventListener):
         return "noop"
 
 
-def cursor_position(view: sublime.View) -> Optional[sublime.Point]:
+def cursor_position(view: sublime.View) -> sublime.Point | None:
     sel = view.sel()
     frozen_sel = [r for r in sel]
     if len(frozen_sel) == 1 and frozen_sel[0].empty():
@@ -447,7 +446,7 @@ def cursor_position(view: sublime.View) -> Optional[sublime.Point]:
 
 
 @text_command
-def set_selection(view: sublime.View, regions: List[sublime.Region]) -> None:
+def set_selection(view: sublime.View, regions: list[sublime.Region]) -> None:
     sel = view.sel()
     sel.clear()
     sel.add_all(regions)
@@ -489,7 +488,7 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
             flags=sublime.RegionFlags.NO_UNDO
         )
 
-    def find_rulers(self, view: sublime.View, subject_line_limit: int, body_line_limit: int) -> List[int]:
+    def find_rulers(self, view: sublime.View, subject_line_limit: int, body_line_limit: int) -> list[int]:
         ruler_rules = (
             ("meta.commit.message.subject", subject_line_limit, 40),
             ("meta.commit.message.body",    body_line_limit,     0),
@@ -509,7 +508,7 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
                             view: sublime.View,
                             subject_line_limit: int,
                             body_line_limit: int,
-                            warning_length: int) -> Tuple[List[sublime.Region], List[sublime.Region]]:
+                            warning_length: int) -> tuple[list[sublime.Region], list[sublime.Region]]:
         warning_lines = []
         illegal_lines = []
         row_rules = {
@@ -653,7 +652,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
         util.view.refresh_gitsavvy_interfaces(window)
 
 
-def adjacent_views_on_the_left(view: sublime.View) -> List[sublime.View]:
+def adjacent_views_on_the_left(view: sublime.View) -> list[sublime.View]:
     window = view.window()
     if not window:
         return []
@@ -661,7 +660,7 @@ def adjacent_views_on_the_left(view: sublime.View) -> List[sublime.View]:
     return window.views_in_group(group)[:idx]
 
 
-def mark_all_diff_views(window: sublime.Window, repo_path: str) -> List[sublime.View]:
+def mark_all_diff_views(window: sublime.Window, repo_path: str) -> list[sublime.View]:
     open_diff_views = []
     for view in window.views():
         if is_relevant_diff_view(view, repo_path):
@@ -729,13 +728,13 @@ class gs_commit_log_helper(TextCommand, LogHelperMixin):
         cursor = view.sel()[0].begin()
 
         def action(entry: LogEntry) -> None:
-            text = "{}{}".format(prefix, entry.summary)
+            text = f"{prefix}{entry.summary}"
             replace_view_content(view, text, region=view.line(cursor))
             if move_to_eol:
                 view.sel().clear()
                 view.sel().add(len(text))
 
-        def preselected_commit(items: List[LogEntry]) -> int:
+        def preselected_commit(items: list[LogEntry]) -> int:
             return next(chain(
                 head(idx for idx, item in enumerate(items) if item.summary == clean_subject),
                 head(

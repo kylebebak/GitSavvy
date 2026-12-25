@@ -59,7 +59,7 @@ class TestStatusDashboard(DeferrableTestCase):
         when(GitCommand).get_skipped_files().thenReturn([])
         when(GitCommand).git('status', ...).thenReturn(file_status)
         when(GitCommand).git('log', ...).thenReturn(
-            "{0}%00%00{1}".format(*last_commit.split(" ", 1)))
+            "{}%00%00{}".format(*last_commit.split(" ", 1)))
         when(GitCommand).git('stash', 'list').thenReturn(stash_list)
         when(GitCommand).git('for-each-ref', ...).thenReturn("")
 

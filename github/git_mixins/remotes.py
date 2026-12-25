@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Dict, Optional
+from typing import TYPE_CHECKING
 
 from GitSavvy.core.git_mixins.branches import Upstream
 
@@ -19,7 +19,7 @@ UPSTREAM_NOT_SET = Upstream("", "", "", "")
 
 
 class GithubRemotesMixin(base):
-    def read_gitsavvy_config(self) -> Dict[str, str]:
+    def read_gitsavvy_config(self) -> dict[str, str]:
         return dict(
             line[9:].split()
             for line in self.git(
@@ -30,14 +30,14 @@ class GithubRemotesMixin(base):
             ).splitlines()
         )
 
-    def get_integrated_branch_name(self) -> Optional[str]:
+    def get_integrated_branch_name(self) -> str | None:
         return self.read_gitsavvy_config().get("ghbranch")
 
     def get_integrated_remote_name(
         self,
-        remotes: Dict[name, url],
-        current_upstream: Optional[Upstream] = UPSTREAM_NOT_SET,
-        configured_remote_name: Optional[str] = NOTSET
+        remotes: dict[name, url],
+        current_upstream: Upstream | None = UPSTREAM_NOT_SET,
+        configured_remote_name: str | None = NOTSET
     ) -> name:
         if len(remotes) == 0:
             raise ValueError("GitHub integration will not function when no remotes defined.")
@@ -66,7 +66,7 @@ class GithubRemotesMixin(base):
         configured_remote_name = self.get_integrated_remote_name(remotes)
         return remotes[configured_remote_name]
 
-    def guess_github_remote(self, remotes: Dict[name, url]) -> Optional[name]:
+    def guess_github_remote(self, remotes: dict[name, url]) -> name | None:
         if len(remotes) == 1:
             return list(remotes.keys())[0]
 

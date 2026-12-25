@@ -36,7 +36,8 @@ __all__ = (
 )
 
 
-from typing import Dict, Generator, List, Literal, Optional, Set, TypedDict, Union
+from collections.abc import Generator
+from typing import Literal, TypedDict
 
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.tags import TagDetails
@@ -53,24 +54,22 @@ class Erred(TypedDict):
 
 class Succeeded(TypedDict):
     state: Literal["succeeded"]
-    tags: List[TagDetails]
+    tags: list[TagDetails]
 
 
-FetchStateMachine = Union[
-    Loading, Erred, Succeeded
-]
-RemoteTagsInfo = Dict[str, FetchStateMachine]
+FetchStateMachine = Loading | Erred | Succeeded
+RemoteTagsInfo = dict[str, FetchStateMachine]
 
 
 class TagsViewState(TypedDict, total=False):
     git_root: str
     long_status: str
     local_tags: TagList
-    remotes: Dict[str, str]
-    remotes_with_no_tags_set: Set[str]
+    remotes: dict[str, str]
+    remotes_with_no_tags_set: set[str]
     remote_tags_info: RemoteTagsInfo
-    recent_commits: List[Commit]
-    max_items: Optional[int]
+    recent_commits: list[Commit]
+    max_items: int | None
     show_remotes: bool
     show_help: bool
 
@@ -153,7 +152,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         }
 
     def title(self) -> str:
-        return "TAGS: {}".format(os.path.basename(self.repo_path))
+        return f"TAGS: {os.path.basename(self.repo_path)}"
 
     def refresh_view_state(self) -> None:
         enqueue_on_worker(self.get_local_tags)
@@ -177,8 +176,8 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
 
     @ui.inject_state()
     def maybe_populate_remote_tags(self,
-                                   remotes: Dict[str, str],
-                                   remotes_with_no_tags_set: Set[str],
+                                   remotes: dict[str, str],
+                                   remotes_with_no_tags_set: set[str],
                                    remote_tags_info: RemoteTagsInfo) -> None:
         def do_tags_fetch(remote_name):
             try:
@@ -233,7 +232,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return git_root
 
     @ui.section("head")
-    def render_head(self, recent_commits: List[Commit]) -> ui.RenderFnReturnType:
+    def render_head(self, recent_commits: list[Commit]) -> ui.RenderFnReturnType:
         if not recent_commits:
             return "No commits yet."
 
@@ -272,10 +271,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                                                 # the syntax expects the remote section begins
             filter_((
                 "\n".join(
-                    "    {} {}".format(
-                        self.get_short_hash(tag.sha),
-                        tag.tag,
-                    )
+                    f"    {self.get_short_hash(tag.sha)} {tag.tag}"
                     for tag in local_tags.regular[:max_items]
                 ),
                 "\n".join(
@@ -284,7 +280,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                         self.get_short_hash(tag.sha),
                         tag.tag,
                         tag.human_date,
-                        " ({})".format(tag.relative_date) if tag.relative_date != tag.human_date else ""
+                        f" ({tag.relative_date})" if tag.relative_date != tag.human_date else ""
                     )
                     for tag in local_tags.versions[:max_items]
                 )
@@ -293,7 +289,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
 
     @ui.section("remote_tags")
     def render_remote_tags(self,
-                           remotes: Dict[str, str],
+                           remotes: dict[str, str],
                            show_remotes: bool,
                            remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
         if not remotes:
@@ -342,7 +338,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                     if tag.tag[-3:] != "^{}" and (tag.sha, tag.tag) not in seen
                 ]
                 msg = "\n".join(
-                    "    {} {}".format(self.get_short_hash(tag.sha), tag.tag)
+                    f"    {self.get_short_hash(tag.sha)} {tag.tag}"
                     for tag in tags_list[:max_items]
                 ) or NO_MORE_TAGS_MESSAGE
 
@@ -371,19 +367,19 @@ SHA_SELECTOR = "constant.other.git-savvy.tags.sha1"
 class TagsInterfaceCommand(ui.InterfaceCommand):
     interface: TagsInterface
 
-    def selected_local_tags(self) -> List[str]:
+    def selected_local_tags(self) -> list[str]:
         return ui.extract_by_selector(
             self.view, TAGS_SELECTOR, self.region_name_for("local_tags"))
 
-    def selected_local_commits(self) -> List[str]:
+    def selected_local_commits(self) -> list[str]:
         return ui.extract_by_selector(
             self.view, SHA_SELECTOR, self.region_name_for("local_tags"))
 
-    def selected_remote_tags(self, remote_name: str) -> List[str]:
+    def selected_remote_tags(self, remote_name: str) -> list[str]:
         return ui.extract_by_selector(
             self.view, TAGS_SELECTOR, self.remote_section_name_for(remote_name))
 
-    def selected_remote_commits(self, remote_name: str) -> List[str]:
+    def selected_remote_commits(self, remote_name: str) -> list[str]:
         return ui.extract_by_selector(
             self.view, SHA_SELECTOR, self.remote_section_name_for(remote_name))
 
@@ -444,7 +440,7 @@ class gs_tags_delete(TagsInterfaceCommand):
                 self.interface.state["remote_tags_info"] = {}
             util.view.refresh_gitsavvy(self.view)
 
-    def delete_local(self) -> List[str]:
+    def delete_local(self) -> list[str]:
         tags_to_delete = self.selected_local_tags()
         for tag in tags_to_delete:
             rv = self.git("tag", "-d", tag)
@@ -455,7 +451,7 @@ class gs_tags_delete(TagsInterfaceCommand):
 
         return tags_to_delete
 
-    def delete_remote(self) -> List[str]:
+    def delete_remote(self) -> list[str]:
         all_deleted_tags = []
         for remote_name in self.interface.state["remotes"]:
             tags_to_delete = self.selected_remote_tags(remote_name)
@@ -550,7 +546,7 @@ class gs_tags_show_graph(TagsInterfaceCommand):
 
         self.window.run_command('gs_graph', {
             'all': True,
-            'follow': "tag: {}".format(tags[0])
+            'follow': f"tag: {tags[0]}"
         })
 
 

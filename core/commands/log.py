@@ -1,8 +1,8 @@
 import re
+from collections.abc import Callable
 from copy import deepcopy
 from functools import lru_cache, partial
 from itertools import islice
-from typing import Callable, Union
 
 import sublime
 from sublime_plugin import WindowCommand
@@ -36,7 +36,7 @@ class LogMixin(GitCommand):
     but the subclass must also inherit from GitCommand (for the `git()` method)
     """
 
-    selected_index: Union[int, Callable[[str], bool]] = 0
+    selected_index: int | Callable[[str], bool] = 0
 
     def run(self, *_edit, commit_hash=None, file_path=None, **kwargs):
         if commit_hash:
@@ -141,7 +141,7 @@ class gs_log_by_author(LogMixin, WindowCommand, GitCommand):
             if m is None:
                 continue
             commit_count, author_name, author_email = m.groups()
-            author_text = "{} <{}>".format(author_name, author_email)
+            author_text = f"{author_name} <{author_email}>"
             self._entries.append((commit_count, author_name, author_email, author_text))
 
         try:

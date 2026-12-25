@@ -25,7 +25,7 @@ https://github.com/timbrel/GitSavvy/blob/master/docs/gitlab.md#setup
 GitLabRepo = namedtuple("GitLabRepo", ("url", "fqdn", "owner", "repo", "token"))
 
 
-@lru_cache()
+@lru_cache
 def remote_to_url(remote):
     """
     Parse out a GitLab HTTP URL from a remote URI:
@@ -50,11 +50,11 @@ def remote_to_url(remote):
     elif remote.startswith("http"):
         return remote
     else:
-        util.debug.log_error('Cannot parse remote "%s" to url' % remote)
+        util.debug.log_error(f'Cannot parse remote "{remote}" to url')
         return None
 
 
-@lru_cache()
+@lru_cache
 def parse_remote(remote):
     """
     Given a line of output from `git remote -v`, parse the string and return
@@ -68,7 +68,7 @@ def parse_remote(remote):
     match = re.match(r"https?://([a-zA-Z-\.0-9]+)/([a-zA-Z-\._0-9]+)/([a-zA-Z-\._0-9]+)/?", url)
 
     if not match:
-        util.debug.log_error('Invalid gitlab url: %s' % url)
+        util.debug.log_error(f'Invalid gitlab url: {url}')
         return None
 
     fqdn, owner, repo = match.groups()
@@ -84,14 +84,9 @@ def open_file_in_browser(rel_path, remote, commit_hash, start_line=None, end_lin
     if not github_repo:
         return None
 
-    line_numbers = "#L{}-{}".format(start_line, end_line) if start_line is not None else ""
+    line_numbers = f"#L{start_line}-{end_line}" if start_line is not None else ""
 
-    url = "{repo_url}/blob/{commit_hash}/{path}{lines}".format(
-        repo_url=github_repo.url,
-        commit_hash=commit_hash,
-        path=rel_path,
-        lines=line_numbers
-    )
+    url = f"{github_repo.url}/blob/{commit_hash}/{rel_path}{line_numbers}"
 
     open_in_browser(url)
 
@@ -113,7 +108,7 @@ def open_issues(remote):
     github_repo = parse_remote(remote)
     if not github_repo:
         return None
-    open_in_browser("{}/issues".format(github_repo.url))
+    open_in_browser(f"{github_repo.url}/issues")
 
 
 def get_api_fqdn(gitlab_repo):
@@ -139,14 +134,10 @@ def gitlab_api_url(api_url_template, repository, url_params={}, query_params={})
     base_path = "/api/v4" if is_enterprise else ""
     # project ID can be specified as an encoded namespaced path:
     # https://docs.gitlab.com/ee/api/README.html#namespaced-path-encoding
-    project_id = interwebs.quote('{namespace}/{project_name}'.format(
-        namespace=repository.owner, project_name=repository.repo), safe='')
+    project_id = interwebs.quote(f'{repository.owner}/{repository.repo}', safe='')
     url_params['project_id'] = project_id
     request_path = api_url_template.format(**url_params)
-    return fqdn, "{base_path}{path}?{query_params}".format(
-        base_path=base_path,
-        path=request_path,
-        query_params=interwebs.urlencode(query_params))
+    return fqdn, f"{base_path}{request_path}?{interwebs.urlencode(query_params)}"
 
 
 def validate_response(response, method="GET"):
@@ -180,8 +171,8 @@ def query_gitlab(api_url_template, gitlab_repo, url_params={}, query_params={}):
 
     util.debug.add_to_log({
         "type": "debug",
-        "error": 'sending gitlab request to {0}, path={1}, '
-                 'kwargs: {2}'.format(fqdn, path, kwargs)
+        "error": f'sending gitlab request to {fqdn}, path={path}, '
+                 f'kwargs: {kwargs}'
     })
     response = interwebs.get(fqdn, path=path, **kwargs)
     validate_response(response)
@@ -221,8 +212,7 @@ def iteratively_query_gitlab(api_url_template, gitlab_repo, url_params={}, query
         validate_response(response)
 
         if response.payload:
-            for item in response.payload:
-                yield item
+            yield from response.payload
         else:
             break
 

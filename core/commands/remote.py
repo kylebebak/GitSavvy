@@ -91,5 +91,5 @@ class gs_remote_rename(GsWindowCommand):
         if new_name == self.remote:
             return
         self.git("remote", "rename", self.remote, new_name)
-        self.window.status_message("remote {} was renamed as {}.".format(self.remote, new_name))
+        self.window.status_message(f"remote {self.remote} was renamed as {new_name}.")
         util.view.refresh_gitsavvy_interfaces(self.window, refresh_status_bar=False)

@@ -32,10 +32,9 @@ __all__ = (
 )
 
 
-from typing import Dict, Optional, Set, Tuple
 
 SHOW_COMMIT_TITLE = "FILE: {}, {}"
-views_with_reference_document: Set[sublime.View] = set()
+views_with_reference_document: set[sublime.View] = set()
 
 
 # Reapply the reference document as Sublime forgets these on reload.
@@ -56,7 +55,7 @@ class RenewReferenceDocument(ViewEventListener):
         views_with_reference_document.discard(self.view)
 
 
-def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
+def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
         settings.get('git_savvy.repo_path'),
@@ -67,8 +66,8 @@ def compute_identifier_for_view(view: sublime.View) -> Optional[Tuple]:
 
 class gs_show_file_at_commit(GsWindowCommand):
 
-    def run(self, commit_hash: Optional[str] = None, filepath: Optional[str] = None,
-            position: Optional[Position] = None, lang: Optional[str] = None) -> None:
+    def run(self, commit_hash: str | None = None, filepath: str | None = None,
+            position: Position | None = None, lang: str | None = None) -> None:
         fix_position = False
         if not filepath:
             view = self._current_view()
@@ -116,7 +115,7 @@ class gs_show_file_at_commit(GsWindowCommand):
             self.create_view(commit_hash, filepath, position, lang)
 
     def create_view(self, commit_hash: str, file_path: str,
-                    position: Optional[Position], syntax: Optional[str]) -> None:
+                    position: Position | None, syntax: str | None) -> None:
         active_view = self.window.active_view()
         title = SHOW_COMMIT_TITLE.format(
             os.path.basename(file_path),
@@ -158,7 +157,7 @@ class _gs_show_file_at_commit_refresh_mixin(GsTextCommand):
 
 
 class gs_show_file_at_commit_just_refresh_reference_document(_gs_show_file_at_commit_refresh_mixin):
-    def run(self, edit: sublime.Edit, position: Optional[Position] = None, sync: bool = True) -> None:
+    def run(self, edit: sublime.Edit, position: Position | None = None, sync: bool = True) -> None:
         view = self.view
         settings = view.settings()
         file_path = settings.get("git_savvy.file_path")
@@ -168,7 +167,7 @@ class gs_show_file_at_commit_just_refresh_reference_document(_gs_show_file_at_co
 
 
 class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
-    def run(self, edit: sublime.Edit, position: Optional[Position] = None, sync: bool = True) -> None:
+    def run(self, edit: sublime.Edit, position: Position | None = None, sync: bool = True) -> None:
         view = self.view
         settings = view.settings()
         file_path = settings.get("git_savvy.file_path")
@@ -230,7 +229,7 @@ class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
 
 
 @text_command
-def render(view: sublime.View, text: str, position: Optional[Position]) -> None:
+def render(view: sublime.View, text: str, position: Position | None) -> None:
     replace_view_content(view, text)
     if position:
         apply_position(view, *position)
@@ -323,7 +322,7 @@ def get_previous_commit(
     view: sublime.View,
     commit_hash: str,
     file_path: str | None = None
-) -> Optional[str]:
+) -> str | None:
     commit_hash = cmd.get_short_hash(commit_hash)
     if previous := recall_previous_commit_for(view, commit_hash):
         return previous
@@ -342,35 +341,35 @@ def get_previous_commit(
     return None
 
 
-def remember_next_commit_for(view: sublime.View, mapping: Dict[str, str]) -> None:
+def remember_next_commit_for(view: sublime.View, mapping: dict[str, str]) -> None:
     settings = view.settings()
-    store: Dict[str, str] = settings.get("git_savvy.next_commits", {})
+    store: dict[str, str] = settings.get("git_savvy.next_commits", {})
     store.update(mapping)
     settings.set("git_savvy.next_commits", store)
 
 
-def recall_next_commit_for(view: sublime.View, commit_hash: str) -> Optional[str]:
+def recall_next_commit_for(view: sublime.View, commit_hash: str) -> str | None:
     settings = view.settings()
-    store: Dict[str, str] = settings.get("git_savvy.next_commits", {})
+    store: dict[str, str] = settings.get("git_savvy.next_commits", {})
     return store.get(commit_hash)
 
 
-def recall_previous_commit_for(view: sublime.View, commit_hash: str) -> Optional[str]:
+def recall_previous_commit_for(view: sublime.View, commit_hash: str) -> str | None:
     settings = view.settings()
-    store: Dict[str, str] = settings.get("git_savvy.next_commits", {})
+    store: dict[str, str] = settings.get("git_savvy.next_commits", {})
     try:
         return next(previous for previous, next_commit in store.items() if next_commit == commit_hash)
     except StopIteration:
         return None
 
 
-def pass_next_commits_info_along(view: Optional[sublime.View], to: sublime.View) -> None:
+def pass_next_commits_info_along(view: sublime.View | None, to: sublime.View) -> None:
     if not view:
         return
     from_settings, to_settings = view.settings(), to.settings()
     if from_settings.get("git_savvy.file_path") != to_settings.get("git_savvy.file_path"):
         return
-    store: Dict[str, str] = from_settings.get("git_savvy.next_commits", {})
+    store: dict[str, str] = from_settings.get("git_savvy.next_commits", {})
     if store:
         to_settings.set("git_savvy.next_commits", store)
 
@@ -485,7 +484,7 @@ class gs_show_file_at_commit_open_file_on_working_dir(GsTextCommand):
         row, col = self.view.rowcol(self.view.sel()[0].begin())
         line = self.find_matching_lineno(commit_hash, None, row + 1, full_path)
         window.open_file(
-            "{file}:{line}:{col}".format(file=full_path, line=line, col=col + 1),
+            f"{full_path}:{line}:{col + 1}",
             sublime.ENCODED_POSITION
         )
 

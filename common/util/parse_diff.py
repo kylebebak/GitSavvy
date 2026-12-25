@@ -4,7 +4,8 @@ from __future__ import annotations
 Parse and process output from `git diff` command.
 """
 
-from typing import Iterator, List, NamedTuple
+from collections.abc import Iterator
+from typing import NamedTuple
 
 from GitSavvy.core.parse_diff import HunkLine, SplittedDiff
 from GitSavvy.core.types import LineNo
@@ -19,15 +20,15 @@ class Change(NamedTuple):
 
 
 class Hunk(NamedTuple):
-    raw_lines: List[str]
-    changes: List[Change]
+    raw_lines: list[str]
+    changes: list[Change]
     head_start: LineNo
     head_length: int
     saved_start: LineNo
     saved_length: int
 
 
-def parse_diff(diff_str: str) -> List[Hunk]:
+def parse_diff(diff_str: str) -> list[Hunk]:
     """
     Given the string output from a `git diff` command, parse the string into
     hunks and, more granularly, meta-data and change information for each of
@@ -53,7 +54,7 @@ def parse_diff(diff_str: str) -> List[Hunk]:
     return hunks
 
 
-def _get_changes(hunk_lines: List[HunkLine], head_start: LineNo, saved_start: LineNo) -> Iterator[Change]:
+def _get_changes(hunk_lines: list[HunkLine], head_start: LineNo, saved_start: LineNo) -> Iterator[Change]:
     """
     Transform a list of `+` or `-` lines from a `git diff` output
     into tuples with the original raw line, the type of the change,

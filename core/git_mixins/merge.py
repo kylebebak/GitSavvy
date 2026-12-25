@@ -79,7 +79,7 @@ class MergeMixin(mixin_base):
 
             tool = self.get_configured_tool()
             trust_exit = self.git(
-                'config', '--bool', 'mergetool.{}.trustExitCode'.format(tool)) == 'true'
+                'config', '--bool', f'mergetool.{tool}.trustExitCode') == 'true'
 
             if ret_code == 0:
                 if trust_exit:
@@ -89,7 +89,7 @@ class MergeMixin(mixin_base):
                     # or check if the file was modified
                     self.resolve_merge(merge_path)
             else:
-                sublime.error_message("Merge tool failed with status %s, reverting" % ret_code)
+                sublime.error_message(f"Merge tool failed with status {ret_code}, reverting")
                 copyfile(backup_path, merge_path)
         except Exception as e:
             rmtree(temp_dir)
@@ -107,7 +107,7 @@ class MergeMixin(mixin_base):
         """
         Query Git for the command to invoke the external merge tool.
         """
-        return self.git("config", "mergetool.{}.cmd".format(tool))
+        return self.git("config", f"mergetool.{tool}.cmd")
 
     def get_versioned_content(self, fpath):
         """

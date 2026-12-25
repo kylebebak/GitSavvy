@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
+from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import count
-from typing import Sequence, Tuple
 
 import sublime
 
@@ -33,7 +33,7 @@ class BusyIndicatorConfig:
 
 
 STATUS_BUSY_KEY = "gitsavvy-x-is-busy"
-Key = Tuple[sublime.View, str]
+Key = tuple[sublime.View, str]
 running_busy_indicators: dict[Key, BusyIndicatorConfig] = {}
 stack: defaultdict[Key, list[tuple[int, dict]]] = defaultdict(list)
 c = count()

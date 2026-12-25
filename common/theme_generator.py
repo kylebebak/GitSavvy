@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from collections import OrderedDict
-from typing import Sequence
+from collections.abc import Sequence
 from xml.etree import ElementTree
 
 import sublime
@@ -46,7 +46,7 @@ def generator_for_scheme(color_scheme: str, name: str) -> AbstractThemeGenerator
         return JSONThemeGenerator(color_scheme, name)
 
 
-class ThemeGenerator():
+class ThemeGenerator:
     @classmethod
     def for_view(cls, view: sublime.View) -> ThemeGenerator:
         settings = view.settings()
@@ -91,7 +91,7 @@ class AbstractThemeGenerator:
         self._dirty = False
         try:
             self.color_scheme_string = sublime.load_resource(original_color_scheme)
-        except IOError:
+        except OSError:
             # then use sublime.find_resources
             paths = [
                 path for path in sublime.find_resources(original_color_scheme)
@@ -99,7 +99,7 @@ class AbstractThemeGenerator:
                 if not path.startswith("Packages/User/GitSavvy/")
             ]
             if not paths:
-                raise IOError("{} cannot be found".format(original_color_scheme))
+                raise OSError(f"{original_color_scheme} cannot be found")
             for path in paths:
                 if path.startswith("Packages/User/"):
                     # load user specific theme first
@@ -151,7 +151,7 @@ class AbstractThemeGenerator:
         if not os.path.exists(os.path.join(sublime.packages_path(), "User", "GitSavvy")):
             os.makedirs(os.path.join(sublime.packages_path(), "User", "GitSavvy"))
 
-        theme_name = "GitSavvy.{}.{}.{}".format(name, self.setting_name, self.hidden_theme_extension)
+        theme_name = f"GitSavvy.{name}.{self.setting_name}.{self.hidden_theme_extension}"
         return os.path.join("User", "GitSavvy", theme_name)
 
 
@@ -209,8 +209,8 @@ def try_apply_theme(view: sublime.View, setting_name: str, theme_path: str, trie
     except Exception:
         if tries >= 8:
             print(
-                'GitSavvy: The theme {} is not ready to load. Maybe restart to get colored '
-                'highlights.'.format(theme_path)
+                f'GitSavvy: The theme {theme_path} is not ready to load. Maybe restart to get colored '
+                'highlights.'
             )
             return
 

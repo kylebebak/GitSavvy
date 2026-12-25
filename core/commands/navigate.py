@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 import sublime
 from sublime_plugin import TextCommand
@@ -74,7 +74,7 @@ class GsNavigate(TextCommand, GitCommand):
 
     def next_region(self,
                     current_position: sublime.Point,
-                    regions: Sequence[sublime.Region]) -> Optional[sublime.Region]:
+                    regions: Sequence[sublime.Region]) -> sublime.Region | None:
         for region in regions:
             if region.a > current_position:
                 return region
@@ -83,7 +83,7 @@ class GsNavigate(TextCommand, GitCommand):
 
     def previous_region(self,
                         current_position: sublime.Point,
-                        regions: Sequence[sublime.Region]) -> Optional[sublime.Region]:
+                        regions: Sequence[sublime.Region]) -> sublime.Region | None:
         for region in reversed(regions):
             if min(region.a + self.offset, region.b) < current_position:
                 return region

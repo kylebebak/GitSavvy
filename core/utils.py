@@ -10,11 +10,12 @@ import threading
 import time
 import traceback
 from collections import OrderedDict
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from functools import wraps
 from itertools import count
 from types import SimpleNamespace
-from typing import Any, Callable, Dict, Generator, Iterator, Optional, ParamSpec, Sequence, Tuple, Type, TypeVar
+from typing import Any, ParamSpec, TypeVar
 
 import sublime
 
@@ -31,7 +32,7 @@ def print_runtime(message: str) -> Generator[None]:
     end_time = time.perf_counter()
     duration = round((end_time - start_time) * 1000)
     thread_name = threading.current_thread().name[0]
-    print('{} took {}ms [{}]'.format(message, duration, thread_name))
+    print(f'{message} took {duration}ms [{thread_name}]')
 
 
 @contextmanager
@@ -51,7 +52,7 @@ def print_runtime_marks() -> Callable[[str], None]:
         end_time = time.perf_counter()
         duration = round((end_time - start_time) * 1000)
         thread_name = threading.current_thread().name[0]
-        print('{} after {}ms [{}]'.format(message, duration, thread_name))
+        print(f'{message} after {duration}ms [{thread_name}]')
 
     return print_mark
 
@@ -67,12 +68,12 @@ class timer:
 
 
 def is_younger_than(timedelta: datetime.timedelta, now: datetime.datetime, timestamp: int) -> bool:
-    dt = datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
+    dt = datetime.datetime.fromtimestamp(timestamp, datetime.UTC)
     return (now - dt) < timedelta
 
 
 @contextmanager
-def eat_but_log_errors(exception: Type[Exception] = Exception) -> Generator[None]:
+def eat_but_log_errors(exception: type[Exception] = Exception) -> Generator[None]:
     try:
         yield
     except exception:
@@ -123,13 +124,13 @@ def erase_regions(view: sublime.View, region_key: str) -> None:
     view.erase_regions(region_key)
 
 
-def yes_no_switch(name: str, value: Optional[bool]) -> Optional[str]:
+def yes_no_switch(name: str, value: bool | None) -> str | None:
     assert name.startswith("--")
     if value is None:
         return None
     if value:
         return name
-    return "--no-{}".format(name[2:])
+    return f"--no-{name[2:]}"
 
 
 def focus_view(view: sublime.View) -> None:
@@ -158,7 +159,7 @@ if sys.platform == "win32":
     STARTUPINFO.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 
 
-def open_folder_in_new_window(path: str, *, then: Optional[Callable[[sublime.Window], None]] = None):
+def open_folder_in_new_window(path: str, *, then: Callable[[sublime.Window], None] | None = None):
     bin = get_sublime_executable()
     cmd = [bin, path]
     subprocess.Popen(cmd, startupinfo=STARTUPINFO)
@@ -191,14 +192,14 @@ def kill_proc(proc: subprocess.Popen) -> None:
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         subprocess.Popen(
-            "taskkill /PID %d /T /F" % proc.pid,
+            f"taskkill /PID {proc.pid} /T /F",
             startupinfo=startupinfo)
     else:
         os.killpg(proc.pid, signal.SIGTERM)
         proc.terminate()
 
 
-def try_kill_proc(proc: Optional[subprocess.Popen]) -> None:
+def try_kill_proc(proc: subprocess.Popen | None) -> None:
     if proc:
         try:
             kill_proc(proc)
@@ -248,11 +249,11 @@ class Cache(OrderedDict):
             self.popitem(last=False)
 
 
-general_purpose_cache: Dict[Tuple, Any] = Cache(maxsize=512)
+general_purpose_cache: dict[tuple, Any] = Cache(maxsize=512)
 
 
-def cached(not_if: Dict[str, Callable],
-           cache: Dict[Tuple, Any] = general_purpose_cache) -> Callable[[Callable[P, T]], Callable[P, T]]:
+def cached(not_if: dict[str, Callable],
+           cache: dict[tuple, Any] = general_purpose_cache) -> Callable[[Callable[P, T]], Callable[P, T]]:
     def decorator(fn: Callable[P, T]) -> Callable[P, T]:
         fn_s = inspect.signature(fn)
 

@@ -17,9 +17,10 @@ import subprocess
 import time
 import traceback
 from collections import ChainMap, deque
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from functools import lru_cache, partial
 from itertools import chain, repeat
-from typing import IO, Callable, Deque, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, TypeVar, Union
+from typing import IO
 
 import sublime
 
@@ -31,21 +32,19 @@ from ..common import util
 from .settings import SettingsMixin
 from .utils import STARTUPINFO, paths_upwards, proc_has_been_killed, resolve_path, try_kill_proc
 
-T = TypeVar("T")
 
-
-def map_(it: Iterable[T], k: Callable[[T], object]):
+def map_[T](it: Iterable[T], k: Callable[[T], object]):
     consume(map(k, it))
 
 
 #: A mapping from a git binary to its version
-git_binaries: Dict[str, Tuple[int, int, int]] = {}
+git_binaries: dict[str, tuple[int, int, int]] = {}
 binary_not_found_message_displayed, git_too_old_message_displayed = False, False
 
-repo_paths: Dict[str, str] = {}
+repo_paths: dict[str, str] = {}
 #: A mapping from a repo_path to the actual ".git" path
 #: Typically this *is* "{repo_path}/.git"
-git_dirs: Dict[str, str] = {}
+git_dirs: dict[str, str] = {}
 
 DECODE_ERROR_MESSAGE = """
 The Git command returned data that is unparsable.  This may happen
@@ -91,14 +90,14 @@ class _NullTimeoutManager(TimeoutManager):
 NeverTimeout = _NullTimeoutManager()
 
 
-def timer(timeout: Optional[float]) -> TimeoutManager:
+def timer(timeout: float | None) -> TimeoutManager:
     return TimeoutManager(timeout) if timeout else NeverTimeout
 
 
 def communicate_and_log(proc: subprocess.Popen,
                         stdin: bytes,
                         log: Callable[[bytes], None],
-                        timeout: Optional[float] = None) -> Tuple[bytes, bytes]:
+                        timeout: float | None = None) -> tuple[bytes, bytes]:
     """
     Emulates Popen.communicate
     Writes stdin (if provided)
@@ -123,12 +122,12 @@ def communicate_and_log(proc: subprocess.Popen,
     return stdout, stderr
 
 
-def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: Optional[float]) -> Iterator[bytes]:
+def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: float | None) -> Iterator[bytes]:
     assert proc.stdout
     assert proc.stderr
 
     timeout_manager = timer(timeout)
-    container: Deque[bytes] = deque()
+    container: deque[bytes] = deque()
 
     def on_line(line: bytes,
                 tag: Callable[[bytes], bytes] = bytes,
@@ -152,7 +151,7 @@ def stream_stdout_and_err(proc: subprocess.Popen[bytes], timeout: Optional[float
                 time.sleep(next(delay) / 1000)
                 if timeout_manager.has_timed_out():
                     try_kill_proc(proc)
-                    raise TimeoutError("timed out after {} seconds".format(timeout))
+                    raise TimeoutError(f"timed out after {timeout} seconds")
 
     # Check and raise exceptions if any
     out_f.result()
@@ -194,7 +193,7 @@ def _group_bytes_to_lines(bytewise: Iterator[bytes]) -> Iterator[bytes]:
         yield line
 
 
-def log_git_runtime(fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]]:
+def log_git_runtime[T](fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]]:
     """A specialized log decorator for `git_streaming`."""
     def decorated(self, *args, **kwargs):
         start_time = time.perf_counter()
@@ -213,7 +212,7 @@ def log_git_runtime(fn: Callable[..., Iterator[T]]) -> Callable[..., Iterator[T]
     return decorated
 
 
-def __search_for_git(folder: str) -> Optional[str]:
+def __search_for_git(folder: str) -> str | None:
     for p in paths_upwards(folder):
         if is_git_directory(os.path.join(p, ".git")):
             return p
@@ -233,20 +232,20 @@ def is_git_directory(suspect: str) -> bool:
     # Test if the dir looks like a git dir.  `HEAD` is mandatory.
     ok = os.path.exists(os.path.join(suspect, "HEAD"))
     if not ok:
-        util.debug.dprint("fatal: {} has no HEAD file.".format(suspect))
+        util.debug.dprint(f"fatal: {suspect} has no HEAD file.")
     return ok
 
 
-def search_for_git(folder: str) -> Optional[str]:
+def search_for_git(folder: str) -> str | None:
     util.debug.dprint("searching .git repo starting at ", folder)
     try:
         return __search_for_git(folder)
     except Exception as e:
-        util.debug.dprint("searching raised: {}".format(e))
+        util.debug.dprint(f"searching raised: {e}")
         return None
 
 
-def search_for_git_toplevel(start_folder: str) -> Optional[str]:
+def search_for_git_toplevel(start_folder: str) -> str | None:
     real_start_folder = resolve_path(start_folder)
     real_repo_path = search_for_git(real_start_folder)
     if real_start_folder == start_folder:
@@ -261,11 +260,11 @@ def search_for_git_toplevel(start_folder: str) -> Optional[str]:
 
 
 @lru_cache(1)
-def which_git() -> Optional[str]:
+def which_git() -> str | None:
     return shutil.which("git")
 
 
-def git_version_from_path(git_path: str) -> Tuple[int, int, int]:
+def git_version_from_path(git_path: str) -> tuple[int, int, int]:
     try:
         stdout = subprocess.check_output(
             [git_path, "--version"],
@@ -274,8 +273,8 @@ def git_version_from_path(git_path: str) -> Tuple[int, int, int]:
         ).decode()
     except Exception as exc:
         print(
-            "fatal: asking `{} --version` raised:\n{}"
-            .format(git_path, exc)
+            f"fatal: asking `{git_path} --version` raised:\n{exc}"
+
         )
         return MIN_GIT_VERSION
 
@@ -284,8 +283,8 @@ def git_version_from_path(git_path: str) -> Tuple[int, int, int]:
         return tuple(map(int, match.groups()))  # ty: ignore[invalid-explicit-return]
     else:
         util.debug.dprint(
-            "could not parse the `git --version` output:\n\n{}\n\n"
-            "pretend a minimal, valid version".format(stdout)
+            f"could not parse the `git --version` output:\n\n{stdout}\n\n"
+            "pretend a minimal, valid version"
         )
         return MIN_GIT_VERSION
 
@@ -306,7 +305,7 @@ class _GitCommand(SettingsMixin):
     def git(
         self,
         git_cmd,
-        *args: Optional[str],
+        *args: str | None,
         stdin=None,
         working_dir=None,
         show_panel=None,
@@ -344,7 +343,7 @@ class _GitCommand(SettingsMixin):
         if show_panel:
             panel = util.log.init_panel(window)
             log = partial(util.log.append_to_panel, panel)
-            log("$ {}\n".format(command_str))
+            log(f"$ {command_str}\n")
 
         if not working_dir:
             try:
@@ -398,22 +397,18 @@ class _GitCommand(SettingsMixin):
 
         except (subprocess.TimeoutExpired, TimeoutError):
             raise GitSavvyError(
-                "$ {} ({})\n\n"
-                "Timeout after {} seconds:\n\n{}".format(
-                    command_str, working_dir, timeout, traceback.format_exc()
-                ),
+                f"$ {command_str} ({working_dir})\n\n"
+                f"Timeout after {timeout} seconds:\n\n{traceback.format_exc()}",
                 cmd=command,
-                stderr="timed out after {} seconds".format(timeout),
+                stderr=f"timed out after {timeout} seconds",
                 show_panel=show_panel_on_error,
                 window=window
             )
 
         except Exception as e:
             raise GitSavvyError(
-                "$ {} ({})\n\n"
-                "Please report this error to GitSavvy:\n\n{}\n\n{}".format(
-                    command_str, working_dir, e, traceback.format_exc()
-                ),
+                f"$ {command_str} ({working_dir})\n\n"
+                f"Please report this error to GitSavvy:\n\n{e}\n\n{traceback.format_exc()}",
                 cmd=command,
                 show_panel=show_panel_on_error,
                 window=window
@@ -424,7 +419,7 @@ class _GitCommand(SettingsMixin):
                 end = time.time()
                 util.debug.log_git(final_args, working_dir, stdin, stdout, stderr, end - start)
                 if log:
-                    log("\n[Done in {:.2f}s]".format(end - start))
+                    log(f"\n[Done in {end - start:.2f}s]")
 
         if decode:
             try:
@@ -433,12 +428,7 @@ class _GitCommand(SettingsMixin):
                 stdout_s = stdout.decode("utf-8", "replace")
                 stderr_s = stderr.decode("utf-8", "replace")
                 raise GitSavvyError(
-                    "$ {}\n{}{}{}".format(
-                        command_str,
-                        DECODE_ERROR_MESSAGE,
-                        stdout_s,
-                        stderr_s,
-                    ),
+                    f"$ {command_str}\n{DECODE_ERROR_MESSAGE}{stdout_s}{stderr_s}",
                     cmd=command,
                     stdout=stdout_s,
                     stderr=stderr_s,
@@ -458,7 +448,7 @@ class _GitCommand(SettingsMixin):
                     command_str,
                     stdout_s,
                     (
-                        "<no output, exit code: {}>".format(p.returncode)
+                        f"<no output, exit code: {p.returncode}>"
                         if not stdout_s and not stderr_s else
                         stderr_s
                     )
@@ -528,7 +518,7 @@ class _GitCommand(SettingsMixin):
         decoded, _ = self.try_decode(input, encodings)
         return decoded
 
-    def ensure_decoded(self, input: Union[str, bytes]) -> str:
+    def ensure_decoded(self, input: str | bytes) -> str:
         if isinstance(input, str):
             return input
         return self.lax_decode(input)
@@ -544,7 +534,7 @@ class _GitCommand(SettingsMixin):
                 pass
         return input.decode('utf8', errors='replace')
 
-    def try_decode(self, input: bytes, encodings: Sequence[str]) -> Tuple[str, str]:
+    def try_decode(self, input: bytes, encodings: Sequence[str]) -> tuple[str, str]:
         for n, encoding in enumerate(encodings, start=1):
             try:
                 return input.decode(encoding), encoding
@@ -587,9 +577,9 @@ class _GitCommand(SettingsMixin):
         try:
             version = git_binaries[git_path]
         except KeyError:
-            util.debug.dprint("git executable: {}".format(git_path))
+            util.debug.dprint(f"git executable: {git_path}")
             git_binaries[git_path] = version = git_version_from_path(git_path)
-            util.debug.dprint("git version: {}".format(version))
+            util.debug.dprint(f"git version: {version}")
 
         if version < MIN_GIT_VERSION:
             if not git_too_old_message_displayed:
@@ -600,22 +590,22 @@ class _GitCommand(SettingsMixin):
         return git_path
 
     @property
-    def git_version(self) -> Tuple[int, int, int]:
+    def git_version(self) -> tuple[int, int, int]:
         return git_binaries[self.git_binary_path]
 
-    def _current_window(self) -> Optional[sublime.Window]:
+    def _current_window(self) -> sublime.Window | None:
         try:
             return self.window  # ty: ignore[missing-attribute]
         except AttributeError:
             return self.view.window()  # ty: ignore[missing-attribute]
 
-    def _current_view(self) -> Optional[sublime.View]:
+    def _current_view(self) -> sublime.View | None:
         try:
             return self.view  # ty: ignore[missing-attribute]
         except AttributeError:
             return self.window.active_view()  # ty: ignore[missing-attribute]
 
-    def _current_filename(self) -> Optional[str]:
+    def _current_filename(self) -> str | None:
         try:
             return self.view.file_name()  # ty: ignore[missing-attribute]
         except AttributeError:
@@ -647,7 +637,7 @@ class _GitCommand(SettingsMixin):
 
         return filter(os.path.isdir, __search_paths())
 
-    def find_repo_path(self) -> Optional[str]:
+    def find_repo_path(self) -> str | None:
         view = self._current_view()
         repo_path = view.settings().get("git_savvy.repo_path") if view else None
         if repo_path and os.path.exists(repo_path):
@@ -655,7 +645,7 @@ class _GitCommand(SettingsMixin):
 
         return next(filter_(map(self._find_git_toplevel, self._search_paths())), None)
 
-    def _find_git_toplevel(self, folder: str) -> Optional[str]:
+    def _find_git_toplevel(self, folder: str) -> str | None:
         try:
             return repo_paths[folder]
         except KeyError:
@@ -674,7 +664,7 @@ class _GitCommand(SettingsMixin):
                 else:
                     repo_paths[folder] = repo_path
             else:
-                util.debug.dprint("found no .git path for {}".format(folder))
+                util.debug.dprint(f"found no .git path for {folder}")
             return repo_path
 
     def get_repo_path(self) -> str:
@@ -732,7 +722,7 @@ class _GitCommand(SettingsMixin):
             return gitdir
 
     @property
-    def file_path(self) -> Optional[str]:
+    def file_path(self) -> str | None:
         """
         Return the absolute path to the file this view interacts with. In most
         cases, this will be the open file.  However, for views with special
@@ -769,7 +759,7 @@ class _GitCommand(SettingsMixin):
             return self.get_rel_path(p)
         return p.replace(NORM_HOME, "~")
 
-    def _add_global_flags(self, git_cmd: str, args: List[Optional[str]]) -> List[str]:
+    def _add_global_flags(self, git_cmd: str, args: list[str | None]) -> list[str]:
         """
         Transforms the Git command arguments with flags indicated in the
         global GitSavvy settings.

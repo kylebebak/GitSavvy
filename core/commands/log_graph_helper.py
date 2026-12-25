@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Literal, Optional, Sequence, TypedDict
+from collections.abc import Sequence
+from typing import Literal, TypedDict
 
 import sublime
 
@@ -14,28 +15,26 @@ DEFAULT_NODE_CHAR = "●"
 ROOT_NODE_CHAR = "⌂"
 GRAPH_HEIGHT = 5000
 COMMIT_LINE = re.compile(
-    r"^[{graph_chars}]*(?P<dot>[{node_chars}])[{graph_chars}]* "
-    r"(?P<commit_hash>[a-f0-9]{{5,40}}) +"
+    rf"^[{GRAPH_CHAR_OPTIONS}]*(?P<dot>[{COMMIT_NODE_CHARS}])[{GRAPH_CHAR_OPTIONS}]* "
+    r"(?P<commit_hash>[a-f0-9]{5,40}) +"
     r"(\((?P<decoration>.+?)\))?"
-    .format(graph_chars=GRAPH_CHAR_OPTIONS, node_chars=COMMIT_NODE_CHARS)
+
 )
-FIND_COMMIT_HASH = "^[{graph_chars}]*[{node_chars}][{graph_chars}]* ".format(
-    graph_chars=GRAPH_CHAR_OPTIONS, node_chars=COMMIT_NODE_CHARS
-)
+FIND_COMMIT_HASH = f"^[{GRAPH_CHAR_OPTIONS}]*[{COMMIT_NODE_CHARS}][{GRAPH_CHAR_OPTIONS}]* "
 
 
 class LineInfo(TypedDict, total=False):
     commit: str
     HEAD: str
-    branches: List[str]
-    local_branches: List[str]
-    tags: List[str]
+    branches: list[str]
+    local_branches: list[str]
+    tags: list[str]
 
 
 ListItems = Literal["branches", "local_branches", "tags"]
 
 
-def describe_graph_line(line: str, known_branches: Dict[str, Branch]) -> Optional[LineInfo]:
+def describe_graph_line(line: str, known_branches: dict[str, Branch]) -> LineInfo | None:
     match = COMMIT_LINE.match(line)
     if match is None:
         return None
@@ -73,7 +72,7 @@ def describe_graph_line(line: str, known_branches: Dict[str, Branch]) -> Optiona
     return rv
 
 
-def describe_head(view: sublime.View, branches: Dict[str, Branch]) -> Optional[LineInfo]:
+def describe_head(view: sublime.View, branches: dict[str, Branch]) -> LineInfo | None:
     try:
         region = find_by_selector(
             view,
@@ -95,9 +94,9 @@ def format_revision_list(revisions: Sequence[str]) -> str:
         if len(revisions) == 1
         else "{} and {}".format(*revisions)
         if len(revisions) == 2
-        else "{}, {}, and {}".format(revisions[0], revisions[1], revisions[-1])
+        else f"{revisions[0]}, {revisions[1]}, and {revisions[-1]}"
         if len(revisions) == 3
-        else "{}, {} ... {}".format(revisions[0], revisions[1], revisions[-1])
+        else f"{revisions[0]}, {revisions[1]} ... {revisions[-1]}"
     )
 
 

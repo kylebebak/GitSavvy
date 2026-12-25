@@ -29,7 +29,7 @@ __all__ = (
 )
 
 
-from typing import DefaultDict, Iterator, List, Optional
+from collections.abc import Iterator
 
 BlamedLine = namedtuple("BlamedLine", ("contents", "commit_hash", "orig_lineno", "final_lineno"))
 
@@ -77,9 +77,9 @@ class gs_blame(BlameMixin):
     def run(
         self,
         edit,
-        file_path: Optional[str] = None,
-        repo_path: Optional[str] = None,
-        commit_hash: Optional[str] = None
+        file_path: str | None = None,
+        repo_path: str | None = None,
+        commit_hash: str | None = None
     ):
         self.__repo_path = repo_path or self.repo_path
         self._file_path = file_path or self.file_path
@@ -191,12 +191,12 @@ class gs_blame_refresh(BlameMixin):
 
         settings = self.view.settings()
         file_path = settings.get("git_savvy.file_path")
-        commit_hash: Optional[str] = settings.get("git_savvy.commit_hash", None)
+        commit_hash: str | None = settings.get("git_savvy.commit_hash", None)
 
         self.view.set_name(
             BLAME_TITLE.format(
                 self.get_rel_path(file_path),
-                " at {}".format(commit_hash[0:7]) if commit_hash else ""
+                f" at {commit_hash[0:7]}" if commit_hash else ""
             )
         )
 
@@ -288,7 +288,7 @@ class gs_blame_refresh(BlameMixin):
         lines_iter = iter(blame_porcelain)
 
         blamed_lines = []
-        commits: DefaultDict[str, DefaultDict[str, str]] = defaultdict(lambda: defaultdict(str))
+        commits: defaultdict[str, defaultdict[str, str]] = defaultdict(lambda: defaultdict(str))
 
         for line in lines_iter:
             match = re.match(r"([0-9a-f]{40}) (\d+) (\d+)( \d+)?", line)
@@ -321,7 +321,7 @@ class gs_blame_refresh(BlameMixin):
 
         return blamed_lines, commits
 
-    def group_consecutive_lines(self, blamed_lines: List[BlamedLine]) -> Iterator[List[BlamedLine]]:
+    def group_consecutive_lines(self, blamed_lines: list[BlamedLine]) -> Iterator[list[BlamedLine]]:
         for _, lines in groupby(blamed_lines, lambda line: line.commit_hash):
             yield list(lines)
 
@@ -368,7 +368,7 @@ class gs_blame_refresh(BlameMixin):
             yield output
 
     def select_line(self, lineno):
-        pattern = r".{{30}} \| {lineno: >4}\s".format(lineno=lineno)
+        pattern = rf".{{30}} \| {lineno: >4}\s"
         corresponding_region = self.view.find(pattern, 0)
         blame_view_pt = corresponding_region.end()
         if blame_view_pt >= 0:
@@ -383,7 +383,7 @@ class gs_blame_action(BlameMixin, PanelActionMixin):
     the index. Goto Default.sublime-keymap under section BLAME VIEW to see
     more details on it which.
     """
-    default_actions: List[List] = [
+    default_actions: list[list] = [
         ["show_commit", "Show Commit"],
         ["blame_neighbor", "Blame a commit before this line's commit", (),
             {'position': "older", 'selected': True}],
@@ -496,7 +496,7 @@ class gs_blame_toggle_setting(BlameMixin):
     `detect_move_or_copy_within_commit` and `detect_move_or_copy_within_all_commits`.
     """
     def run(self, edit, setting, value=None):
-        setting_str = "git_savvy.blame_view.{}".format(setting)
+        setting_str = f"git_savvy.blame_view.{setting}"
         settings = self.view.settings()
         if setting == "detect_move_or_copy_within":
             detect_move_or_copy_within = settings.get(setting_str)
@@ -509,7 +509,7 @@ class gs_blame_toggle_setting(BlameMixin):
         else:
             settings.set(setting_str, not settings.get(setting_str))
 
-        self.window.status_message("{} is now {}".format(setting, settings.get(setting_str)))
+        self.window.status_message(f"{setting} is now {settings.get(setting_str)}")
         self.view.settings().set("git_savvy.lineno", self.find_lineno())
         self.view.run_command("gs_blame_refresh")
 

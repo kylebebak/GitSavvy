@@ -37,8 +37,8 @@ class gs_github_create_fork(GsWindowCommand, git_mixins.GithubRemotesMixin):
             if remote_url == url:
                 sublime.ok_cancel_dialog(
                     "You forked previously!  "
-                    "The fork is available under the name '{}'."
-                    .format(remote_name)
+                    f"The fork is available under the name '{remote_name}'."
+
                 )
                 break
         else:

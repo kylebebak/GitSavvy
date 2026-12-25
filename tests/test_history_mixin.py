@@ -71,7 +71,7 @@ class TestFollowRenames(DeferrableTestCase):
         self.path = os.path.join(self.repo, "new", "file.txt")
         self.test.git("init", "-q")
 
-        lines = ["line {}".format(n) for n in range(20)]
+        lines = [f"line {n}" for n in range(20)]
         self.contents = []
         self.commits = []
         self.commit("old.txt", lines)

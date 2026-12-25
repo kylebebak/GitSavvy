@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import itertools
-from typing import Callable, Dict, List, Literal, Optional, Union
+from collections.abc import Callable
+from typing import Literal
 
 import sublime
 
@@ -38,7 +39,7 @@ class PanelActionMixin(GitCommand):
         self.other_method(kwarg1='foo')
     """
     selected_index = 0      # Every instance gets it's own `selected_index`
-    default_actions: List = None  # must be set by inheriting class  # ty: ignore[invalid-assignment]
+    default_actions: list = None  # must be set by inheriting class  # ty: ignore[invalid-assignment]
     async_action = False    # if True, executes action with set_timeout_async
 
     def run(self, *args, **kwargs):
@@ -128,7 +129,7 @@ def show_remote_panel(
     show_option_all: bool = False,
     allow_direct: bool = False,
     show_url: bool = False,
-    remotes: Optional[Dict[str, str]] = None,
+    remotes: dict[str, str] | None = None,
 ) -> RemotePanel:
     """
     Show a quick panel with remotes. The callback `on_done(remote)` will
@@ -160,7 +161,7 @@ class RemotePanel(GitCommand):
         show_option_all: bool = False,
         allow_direct: bool = False,
         show_url: bool = False,
-        remotes: Optional[Dict[str, str]] = None,
+        remotes: dict[str, str] | None = None,
     ) -> None:
         if show_option_all and show_url:
             raise TypeError(
@@ -230,8 +231,8 @@ def show_branch_panel(
         remote_branches_only: bool = False,
         ignore_current_branch: bool = False,
         ask_remote_first: bool = False,
-        selected_branch: Optional[str] = None,
-        merged: Optional[bool] = None,
+        selected_branch: str | None = None,
+        merged: bool | None = None,
 ):
     """
     Show a quick panel with branches. The callback `on_done(branch)` will
@@ -268,8 +269,8 @@ class BranchPanel(GitCommand):
             remote_branches_only: bool = False,
             ignore_current_branch: bool = False,
             ask_remote_first: bool = False,
-            selected_branch: Optional[str] = None,
-            merged: Optional[bool] = None,
+            selected_branch: str | None = None,
+            merged: bool | None = None,
     ):
         self.window = sublime.active_window()
         self.on_done = on_done
@@ -331,7 +332,7 @@ class BranchPanel(GitCommand):
 
     def get_pre_selected_branch_index(self, selected_branch, remote):
         if remote:
-            branch_candidates = ["{}/{}".format(remote, selected_branch), selected_branch]
+            branch_candidates = [f"{remote}/{selected_branch}", selected_branch]
         else:
             branch_candidates = [selected_branch]
 
@@ -400,12 +401,12 @@ class PaginatedPanel:
 
     flags = sublime.MONOSPACE_FONT | sublime.KEEP_OPEN_ON_FOCUS_LOST
     next_page_message: str | list[str] = ">>> NEXT PAGE >>>"
-    empty_page_message: Optional[str] = None
+    empty_page_message: str | None = None
     last_page_empty_message = ">>> LAST PAGE >>>"
-    status_message: Optional[str] = None
+    status_message: str | None = None
     limit = 6000
-    selected_index: Union[Optional[int], Callable[[object], bool]] = None
-    on_highlight: Optional[Callable[[Union[int|object]], None]] = None
+    selected_index: int | None | Callable[[object], bool] = None
+    on_highlight: Callable[[int | object], None] | None = None
 
     def __init__(self, items, on_done, **kwargs):
         self._is_empty = True
@@ -419,7 +420,7 @@ class PaginatedPanel:
 
     def load_next_batch(self):
         self.display_list: list[str | list[str]] = []
-        self.ret_list: List[object] = []
+        self.ret_list: list[object] = []
         for item in itertools.islice(self.item_generator, self.limit):
             self.extract_item(item)
         if self.ret_list and len(self.ret_list) != len(self.display_list):
@@ -564,7 +565,7 @@ def short_ref(ref):
     refs = ref.split(', ')
     refs = [simplify(r) for r in refs]
     refs = [r for r in refs if remote_diverged_from_local(refs, r)]
-    refs = ["|{}|".format(r) for r in refs]
+    refs = [f"|{r}|" for r in refs]
 
     return ' '.join(refs)
 
@@ -572,7 +573,7 @@ def short_ref(ref):
 class LogPanel(PaginatedPanel):
     def __init__(self, *args, **kwargs):
         self.next_page_message = [
-            ">>> NEXT {} COMMITS >>>".format(self.limit),
+            f">>> NEXT {self.limit} COMMITS >>>",
             "Skip this set of commits and choose from the next-oldest batch."
         ]
         super().__init__(*args, **kwargs)
@@ -593,7 +594,7 @@ class LogPanel(PaginatedPanel):
 class LogHelperMixin(GitCommand):
     def show_log_panel(self,
                        action: Callable[[LogEntry], None],
-                       preselected_commit: Callable[[List[LogEntry]], int] = lambda items: -1) -> None:
+                       preselected_commit: Callable[[list[LogEntry]], int] = lambda items: -1) -> None:
         window = self._current_window()
         if not window:
             return

@@ -45,7 +45,7 @@ class GitRepoTestCase(TempDirectoryTestCase, AssertionsMixin):
     @classmethod
     def setUpClass(cls):
         # since TempDirectoryTestCase.setUpClass is a generator
-        yield from super(GitRepoTestCase, cls).setUpClass()
+        yield from super().setUpClass()
         assert tidy_path(cls._temp_dir) == tidy_path(sublime.active_window().folders()[0])
         assert tidy_path(cls._temp_dir) == tidy_path(cls.window.folders()[0])
         subprocess.check_call(

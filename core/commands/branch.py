@@ -23,12 +23,9 @@ __all__ = (
 )
 
 
-from typing import Callable, Optional, TypeVar
+from collections.abc import Callable
 
 from GitSavvy.core.base_commands import Args, Kont
-
-T = TypeVar("T")
-
 
 NEW_BRANCH_PROMPT = "Branch name:"
 NEW_BRANCH_INVALID = "`{}` is a invalid branch name.\nRead more on $(man git-check-ref-format)"
@@ -47,22 +44,22 @@ NOT_MERGED_WARNING = re.compile(r"the branch.*is not fully merged", re.I)
 CANT_DELETE_USED_BRANCH = re.compile(r"cannot delete branch .+ (checked out|used by worktree) at ", re.I)
 
 
-def just(value: T) -> Callable[..., T]:
+def just[T](value: T) -> Callable[..., T]:
     return lambda: value
 
 
-def call_with_wanted_args(fn: Callable[..., T], args: Args) -> T:
+def call_with_wanted_args[T](fn: Callable[..., T], args: Args) -> T:
     fs = _signature(fn)
     return fn(**{k: args[k] for k in fs.parameters.keys() if k in args})
 
 
-@lru_cache()
+@lru_cache
 def _signature(fn):
     return inspect.signature(fn)
 
 
 def ask_for_name(caption=just(NEW_BRANCH_PROMPT), initial_text=just("")):
-    def handler(cmd: GsWindowCommand, args: Args, done: Kont, initial_text_: Optional[str] = None) -> None:
+    def handler(cmd: GsWindowCommand, args: Args, done: Kont, initial_text_: str | None = None) -> None:
         def done_(branch_name):
             branch_name = branch_name.strip().replace(" ", "-")
             if not branch_name:
@@ -86,7 +83,7 @@ class gs_create_branch(GsWindowCommand):
         "branch_name": ask_for_name(),
     }
 
-    def run(self, branch_name: str, start_point: Optional[str] = None, force: bool = False) -> None:
+    def run(self, branch_name: str, start_point: str | None = None, force: bool = False) -> None:
         try:
             self.git_throwing_silently(
                 "branch",
@@ -121,7 +118,7 @@ class gs_create_branch(GsWindowCommand):
 
         self.window.status_message("Created {}{}".format(
             branch_name,
-            " at {}".format(start_point) if start_point else "")
+            f" at {start_point}" if start_point else "")
         )
         util.view.refresh_gitsavvy_interfaces(self.window)
 
@@ -130,7 +127,7 @@ class gs_rename_branch(GsWindowCommand):
     defaults = {
         "branch": push.take_current_branch_name,
         "new_name": ask_for_name(
-            caption=lambda branch: "Enter new branch name (for {}):".format(branch),
+            caption=lambda branch: f"Enter new branch name (for {branch}):",
             initial_text=lambda branch: branch,
         ),
     }
@@ -139,7 +136,7 @@ class gs_rename_branch(GsWindowCommand):
         if branch == new_name:
             return
         self.git("branch", "-m", branch, new_name)
-        self.window.status_message("Renamed {} -> {}".format(branch, new_name))
+        self.window.status_message(f"Renamed {branch} -> {new_name}")
         util.view.refresh_gitsavvy_interfaces(self.window)
 
 
@@ -150,7 +147,7 @@ class gs_unset_tracking_information(GsWindowCommand):
 
     def run(self, branch):
         self.git("branch", branch, "--unset-upstream")
-        self.window.status_message("Removed the upstream information for {}".format(branch))
+        self.window.status_message(f"Removed the upstream information for {branch}")
         util.view.refresh_gitsavvy_interfaces(self.window)
 
 
@@ -184,14 +181,14 @@ class gs_delete_branch(GsWindowCommand):
             commit = match.group(1)
             uprint(DELETE_UNDO_MESSAGE.format(branch, commit))
         self.window.status_message(
-            "Deleted local branch ({}).".format(branch)
+            f"Deleted local branch ({branch})."
             + (" Open Sublime console for undo instructions." if match else "")
         )
         util.view.refresh_gitsavvy_interfaces(self.window)
 
     def offer_force_deletion(self, branch_name: str) -> None:
         show_actions_panel(self.window, [
-            noop("Abort, '{}' is not fully merged.".format(branch_name)),
+            noop(f"Abort, '{branch_name}' is not fully merged."),
             (
                 "Delete anyway.",
                 lambda: self.window.run_command("gs_delete_branch", {
@@ -207,6 +204,6 @@ class gs_delete_branch(GsWindowCommand):
             self.window.run_command("gs_delete_branch", {"branch": branch, "force": False})
 
         show_actions_panel(self.window, [
-            noop("Abort, '{}' is checked out.".format(branch)),
+            noop(f"Abort, '{branch}' is checked out."),
             ("Detach HEAD and delete.", kont)
         ])

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from itertools import chain, cycle, repeat
-from typing import Any, Callable, Iterator, NamedTuple, TypeAlias, TypeVar, Union, overload
+from typing import Any, NamedTuple, overload
 
 import sublime
 
@@ -31,8 +32,7 @@ def AnimatedText(*text: str, tick: float = 0.2, start_after: float = 0.8):
     return AnimatedText_(cycle(text), ticks)
 
 
-busy_text: TypeAlias = Union[str, AnimatedText_]
-T = TypeVar("T")
+type busy_text = str | AnimatedText_
 
 
 @overload
@@ -44,12 +44,12 @@ def show_busy_panel(  # noqa: E704
     window: sublime.Window, text: busy_text, task: Callable[[], None], kont: Callable[[Any], None]
 ) -> None: ...
 @overload
-def show_busy_panel(  # noqa: E704
+def show_busy_panel[T](  # noqa: E704
     window: sublime.Window, text: busy_text, task: Callable[[], T], kont: Callable[[T], None]
 ) -> None: ...
 
 
-def show_busy_panel(
+def show_busy_panel[T](
     window: sublime.Window, text: busy_text, task: Callable[[], T], kont: Callable[..., None]
 ) -> None:
     """

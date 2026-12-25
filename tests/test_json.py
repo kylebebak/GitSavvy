@@ -86,7 +86,7 @@ VIOLATION_MSG = {
 }
 
 
-class CheckJsonFormat(object):
+class CheckJsonFormat:
     """Test JSON for format irregularities.
 
         - Trailing spaces.
@@ -171,9 +171,9 @@ class CheckJsonFormat(object):
         Log failure code, line number (if available) and message.
         """
         if line:
-            print('%s: Line %d - %s' % (code, line, VIOLATION_MSG[code]))
+            print(f'{code}: Line {line} - {VIOLATION_MSG[code]}')
         else:
-            print('%s: %s' % (code, VIOLATION_MSG[code]))
+            print(f'{code}: {VIOLATION_MSG[code]}')
         self.fail = True
 
     def check_format(self, file_name):
@@ -254,7 +254,7 @@ class TestSublimeResources(unittest.TestCase):
         folder = os.path.dirname(os.path.dirname(__file__))
         for pattern in patterns:
             for file in self._get_files(pattern, folder=folder):
-                print('checking %s ... ' % file)
+                print(f'checking {file} ... ')
                 not_ok |= CheckJsonFormat(False, True).check_format(file)
 
         if not_ok:

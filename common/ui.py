@@ -37,32 +37,18 @@ __all__ = (
 )
 
 
+from collections.abc import Callable, Generator, Iterable, Iterator, MutableMapping
+from collections.abc import Set as AbstractSet
 from typing import (
-    AbstractSet,
-    Callable,
-    Dict,
-    Generator,
-    Generic,
-    Iterable,
-    Iterator,
-    List,
-    MutableMapping,
-    Optional,
     Protocol,
-    Set,
-    Tuple,
-    Type,
     TypeVar,
-    Union,
     cast,
 )
 
 T = TypeVar("T")
-T_fn = TypeVar("T_fn", bound=Callable)
-T_state = TypeVar("T_state", Dict, MutableMapping)
 
-SectionRegions = Dict[str, sublime.Region]
-RenderFnReturnType = Union[str, Tuple[str, List["SectionFn"]]]
+SectionRegions = dict[str, sublime.Region]
+type RenderFnReturnType = str | tuple[str, list[SectionFn]]
 T_R = TypeVar("T_R", bound=RenderFnReturnType, covariant=True)
 FunctionReturning = Callable[..., T]
 
@@ -76,15 +62,15 @@ class SectionFn(RenderFn[T_R]):
     key: str = ''
 
 
-interfaces: Dict[sublime.ViewId, Interface] = {}
+interfaces: dict[sublime.ViewId, Interface] = {}
 edit_views = {}
-known_interface_types: Dict[str, Type[Interface]] = {}
+known_interface_types: dict[str, type[Interface]] = {}
 
 EDIT_DEFAULT_HELP_TEXT = "## To finalize your edit, press {super_key}+Enter.  To cancel, close the view.\n"
 
 
 class _PrepareInterface(type):
-    def __init__(cls: "Type[T]", cls_name, bases, attrs):
+    def __init__(cls: type[T], cls_name, bases, attrs):
         for attr_name, value in attrs.items():
             if attr_name.startswith("template"):
                 setattr(cls, attr_name, dedent(value))
@@ -132,19 +118,19 @@ def ensure_interface_object(view: sublime.View) -> Interface:
         if not typ:
             raise RuntimeError(
                 "Assertion failed! "
-                "The view {} has no interface information set".format(view)
+                f"The view {view} has no interface information set"
             )
         interface = interfaces[vid] = klass_for_typ(typ)(view=view)
         return interface
 
 
-def klass_for_typ(typ: str) -> Type[Interface]:
+def klass_for_typ(typ: str) -> type[Interface]:
     try:
         return known_interface_types[typ]
     except KeyError:
         raise RuntimeError(
             "Assertion failed! "
-            "no class found for interface type '{}'".format(typ)
+            f"no class found for interface type '{typ}'"
         )
 
 
@@ -152,7 +138,7 @@ class Interface(metaclass=_PrepareInterface):
     interface_type = ""
     syntax_file = ""
     template = ""
-    sections: List[str] = []
+    sections: list[str] = []
 
     def __init__(self, view: sublime.View) -> None:
         self.view = view
@@ -165,7 +151,7 @@ class Interface(metaclass=_PrepareInterface):
         view = window.new_file()
 
         view.settings().set("git_savvy.repo_path", repo_path)
-        view.settings().set("git_savvy.{}_view".format(cls.interface_type), True)
+        view.settings().set(f"git_savvy.{cls.interface_type}_view", True)
         view.settings().set("git_savvy.tabbable", True)
         view.settings().set("git_savvy.interface", cls.interface_type)
         view.settings().set("git_savvy.help_hidden", GitSavvySettings().get("hide_help_menu"))
@@ -241,7 +227,7 @@ class Interface(metaclass=_PrepareInterface):
             "regions": {key: region_as_tuple(region) for key, region in regions.items()}
         })
 
-    def _render_template(self) -> Tuple[str, SectionRegions]:
+    def _render_template(self) -> tuple[str, SectionRegions]:
         """
         Generate new content for the view given the interface template
         and partial content.  As partial content is added to the rendered
@@ -285,8 +271,8 @@ class Interface(metaclass=_PrepareInterface):
             elif region.b > idx or region.a == idx:
                 region.b += shift
 
-    def _get_keyed_content(self) -> Iterator[Tuple[str, str]]:
-        render_fns: List[SectionFn] = [getattr(self, name) for name in self.sections]
+    def _get_keyed_content(self) -> Iterator[tuple[str, str]]:
+        render_fns: list[SectionFn] = [getattr(self, name) for name in self.sections]
         for fn in render_fns:
             result = fn()
             if isinstance(result, tuple):
@@ -336,9 +322,9 @@ def noop_context() -> Generator[None]:
     yield
 
 
-class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
+class ReactiveInterface[T_state: (dict, MutableMapping)](Interface, GitCommand):
     state: T_state
-    subscribe_to: Set[str]
+    subscribe_to: set[str]
 
     def __init__(self, *args, **kwargs):
         self._lock = threading.Lock()
@@ -381,7 +367,7 @@ class ReactiveInterface(Interface, GitCommand, Generic[T_state]):
         with ctx:
             self.draw(self.title(), content, regions)
 
-    def initial_state(self) -> Dict:
+    def initial_state(self) -> dict:
         """Return the initial state of the view."""
         return {}
 
@@ -420,15 +406,15 @@ def section(key: str) -> Callable[[RenderFn[T_R]], SectionFn[T_R]]:
     return decorator
 
 
-def inject_state() -> Callable[[FunctionReturning[T]], FunctionReturning[Union[T, str]]]:
-    def decorator(fn: FunctionReturning[T]) -> FunctionReturning[Union[T, str]]:
+def inject_state() -> Callable[[FunctionReturning[T]], FunctionReturning[T | str]]:
+    def decorator(fn: FunctionReturning[T]) -> FunctionReturning[T | str]:
         sig = inspect.signature(fn)
         keys = ordered_positional_args(sig)
         if "self" not in keys:
             return fn
 
         @wraps(fn)  # <- copies our key too! 🙏
-        def decorated(self, *args, **kwargs) -> Union[T, str]:
+        def decorated(self, *args, **kwargs) -> T | str:
             b = sig.bind_partial(self, *args, **kwargs)
             given_args = b.arguments.keys()
             try:
@@ -443,7 +429,7 @@ def inject_state() -> Callable[[FunctionReturning[T]], FunctionReturning[Union[T
     return decorator
 
 
-def ordered_positional_args(sig: inspect.Signature) -> List[str]:
+def ordered_positional_args(sig: inspect.Signature) -> list[str]:
     return [
         name
         for name, parameter in sig.parameters.items()
@@ -462,7 +448,7 @@ def should_do_a_full_render(current: AbstractSet[str], previous: AbstractSet[str
 class gs_new_content_and_regions(TextCommand):
     current_region_names: AbstractSet[str] = set()
 
-    def run(self, edit: object, content: str, regions: Dict[str, Tuple[int, int]]) -> None:
+    def run(self, edit: object, content: str, regions: dict[str, tuple[int, int]]) -> None:
         def region_key(key):
             return "git_savvy_interface." + key
 
@@ -521,10 +507,10 @@ class gs_update_region(TextCommand):
 
 
 class collect_pre_run_handlers(type):
-    def __init__(cls: Type[InterfaceCommand],
+    def __init__(cls: type[InterfaceCommand],
                  cls_name: str,
-                 bases: Tuple[object, ...],
-                 attrs: Dict[str, object]) -> None:
+                 bases: tuple[object, ...],
+                 attrs: dict[str, object]) -> None:
         pre_run_handler = attrs.pop("pre_run", None)
         if pre_run_handler:
             cls._pre_run_handlers = [*cls._pre_run_handlers, pre_run_handler]
@@ -532,7 +518,7 @@ class collect_pre_run_handlers(type):
 
 class InterfaceCommand(GsTextCommand, metaclass=collect_pre_run_handlers):
     interface: Interface
-    _pre_run_handlers: List = []
+    _pre_run_handlers: list = []
 
     def run_(self, edit_token, args):
         try:
@@ -558,11 +544,11 @@ class InterfaceCommand(GsTextCommand, metaclass=collect_pre_run_handlers):
         return "git_savvy_interface." + section
 
 
-def region_as_tuple(region: sublime.Region) -> Tuple[int, int]:
+def region_as_tuple(region: sublime.Region) -> tuple[int, int]:
     return region.begin(), region.end()
 
 
-def region_from_tuple(tuple_: Tuple[int, int]) -> sublime.Region:
+def region_from_tuple(tuple_: tuple[int, int]) -> sublime.Region:
     return sublime.Region(*tuple_)
 
 
@@ -572,11 +558,11 @@ def unique_regions(regions: Iterable[sublime.Region]) -> Iterator[sublime.Region
     return map(region_from_tuple, set(map(region_as_tuple, regions)))
 
 
-def unique_selected_lines(view: sublime.View) -> List[sublime.Region]:
+def unique_selected_lines(view: sublime.View) -> list[sublime.Region]:
     return list(unique_regions(flatten(view.lines(s) for s in multi_selector.get_selection(view))))
 
 
-def extract_by_selector(view: sublime.View, item_selector: str, within_section: Optional[str] = None) -> List[str]:
+def extract_by_selector(view: sublime.View, item_selector: str, within_section: str | None = None) -> list[str]:
     selected_lines = unique_selected_lines(view)
     items = view.find_by_selector(item_selector)
     acceptable_sections = (
@@ -650,7 +636,7 @@ class gs_interface_show_commit(TextCommand):
                         window.run_command("gs_show_commit", {"commit_hash": view.substr(r)})
 
 
-class EditView():
+class EditView:
 
     def __init__(self, content, on_done, repo_path, help_text=None, window=None):
         self.window = window or sublime.active_window()

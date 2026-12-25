@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from collections import deque
-from typing import Callable, Dict, Final, Iterator, List, Literal, MutableMapping, Tuple, TypeVar
+from collections.abc import Callable, Iterator, MutableMapping
+from typing import Final, Literal
 
 import sublime
 
@@ -9,9 +10,8 @@ from GitSavvy.core.utils import Cache
 
 from .log_graph_helper import COMMIT_NODE_CHARS
 
-T = TypeVar('T')
 Point = int
-RowCol = Tuple[int, int]
+RowCol = tuple[int, int]
 View = sublime.View
 Region = sublime.Region
 NextFn = Callable[['Char'], Iterator['Char']]
@@ -66,7 +66,7 @@ class Char:
         return self.char()
 
     def __repr__(self):
-        return "Char({})".format(self.pt)
+        return f"Char({self.pt})"
 
     def __hash__(self) -> int:
         return self._hash_val
@@ -118,9 +118,9 @@ class NullChar_(Char):
 
 
 NullChar = NullChar_()
-down_handlers: Dict[str, NextFn] = {}
-up_handlers: Dict[str, NextFn] = {}
-PATH_CACHE: MutableMapping[Tuple[Char, Direction], List[Char]] = Cache()
+down_handlers: dict[str, NextFn] = {}
+up_handlers: dict[str, NextFn] = {}
+PATH_CACHE: MutableMapping[tuple[Char, Direction], list[Char]] = Cache()
 
 
 # Notes:
@@ -140,7 +140,7 @@ def follow(chars: str, direction: Direction) -> Callable[[NextFn], NextFn]:
         for ch in chars:
             registry = down_handlers if direction == "down" else up_handlers
             if ch in registry:
-                raise RuntimeError('{} already has a handler registered'.format(ch))
+                raise RuntimeError(f'{ch} already has a handler registered')
             registry[ch] = fn
         return fn
 
@@ -155,7 +155,7 @@ def follow_path_up(dot: Char) -> Iterator[Char]:
     return follow_path(dot, "up")
 
 
-def follow_path_if_cached(dot: Char, direction: Direction) -> List[Char]:
+def follow_path_if_cached(dot: Char, direction: Direction) -> list[Char]:
     cache_key = (dot, direction)
     try:
         return PATH_CACHE[cache_key]

@@ -17,11 +17,11 @@ __all__ = (
 )
 
 
-from typing import Dict, Iterator, List, Optional, Tuple, Union
+from collections.abc import Iterator
 
 
 class CopyIntercepterForGraph(sublime_plugin.EventListener):
-    def on_text_command(self, view: sublime.View, command_name: str, args: Dict) -> Union[None, str]:
+    def on_text_command(self, view: sublime.View, command_name: str, args: dict) -> None | str:
         if command_name != "copy":
             return None
 
@@ -40,7 +40,7 @@ class CopyIntercepterForGraph(sublime_plugin.EventListener):
         if not sel.empty():
             return None
 
-        def candidates() -> Iterator[Tuple[str, List[Region], str]]:
+        def candidates() -> Iterator[tuple[str, list[Region], str]]:
             cursor = sel.a
             line = line_from_pt(view, cursor)
             line_span = line.region()
@@ -60,7 +60,7 @@ class CopyIntercepterForGraph(sublime_plugin.EventListener):
                 yield commit_msg.text, [commit_msg.region()], "message"
             if commit_hash and commit_msg:
                 yield (
-                    "{} ({})".format(commit_hash.text, commit_msg.text),
+                    f"{commit_hash.text} ({commit_msg.text})",
                     [commit_hash.region(), commit_msg.region()],
                     "combo",
                 )
@@ -85,7 +85,7 @@ class CopyIntercepterForGraph(sublime_plugin.EventListener):
 
     def multiple_items(self, view: sublime.View, selections: list[sublime.Region]) -> str | None:
 
-        def candidates() -> Iterator[Tuple[str, List[Region], str]]:
+        def candidates() -> Iterator[tuple[str, list[Region], str]]:
             lines = [line_from_pt(view, sel.a) for sel in selections]
             commit_hashes = [read_commit_hash(view, line) for line in lines]
             if any(commit_hash is None for commit_hash in commit_hashes):
@@ -132,7 +132,7 @@ class CopyIntercepterForGraph(sublime_plugin.EventListener):
             return "noop"
 
 
-def set_clipboard_and_flash(view: sublime.View, text: str, regions: List[Region], kind: str) -> None:
+def set_clipboard_and_flash(view: sublime.View, text: str, regions: list[Region], kind: str) -> None:
     sublime.set_clipboard(text)
     view.run_command("gs_clear_multiselect")
     flash_regions(view, regions)
@@ -227,7 +227,7 @@ class gs_log_graph_smart_paste(sublime_plugin.TextCommand):
             })
 
 
-def read_commit_hash(view: sublime.View, line: TextRange) -> Optional[TextRange]:
+def read_commit_hash(view: sublime.View, line: TextRange) -> TextRange | None:
     commit_region = log_graph.extract_comit_hash_span(view, line)
     if not commit_region:
         return None
@@ -251,7 +251,7 @@ def read_commit_decoration(view: sublime.View, line_span: sublime.Region, select
             yield TextRange(view.substr(r), r.a, r.b)
 
 
-def read_commit_message(view: sublime.View, line_span: sublime.Region) -> Optional[TextRange]:
+def read_commit_message(view: sublime.View, line_span: sublime.Region) -> TextRange | None:
     for r in find_by_selector(view, "meta.graph.message.git-savvy"):
         if line_span.contains(r):
             return TextRange(view.substr(r), r.a, r.b)

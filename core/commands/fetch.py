@@ -34,7 +34,7 @@ class gs_fetch(GsWindowCommand):
         if fetch_all:
             self.window.status_message("Start fetching all remotes...")
         else:
-            self.window.status_message("Start fetching {}...".format(remote))
+            self.window.status_message(f"Start fetching {remote}...")
 
         self.fetch(None if fetch_all else remote, refspec)
         self.window.status_message("Fetch complete.")
@@ -52,15 +52,15 @@ class gs_ff_update_branch(GsWindowCommand):
         if not local_branch:
             raise RuntimeError(
                 "repo and view inconsistent.  "
-                "can't fetch more info about branch {}"
-                .format(branch)
+                f"can't fetch more info about branch {branch}"
+
             )
 
         if not local_branch.upstream:
-            self.window.status_message("{} has no upstream set.".format(branch))
+            self.window.status_message(f"{branch} has no upstream set.")
             return
 
         self.window.run_command("gs_fetch", {
             "remote": local_branch.upstream.remote,
-            "refspec": "{}:{}".format(local_branch.upstream.branch, branch)
+            "refspec": f"{local_branch.upstream.branch}:{branch}"
         })

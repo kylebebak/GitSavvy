@@ -19,7 +19,7 @@ __all__ = (
 )
 
 
-from typing import Literal, Optional
+from typing import Literal
 
 ReleaseTypes = Literal[
     "patch",
@@ -45,7 +45,7 @@ GitSavvy: Re-created tag '{0}', in case you want to undo, run:
 VERSION_ZERO = "v0.0.0"
 
 
-def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> Optional[str]:
+def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> str | None:
     """
     Automatic increment of a given tag depending on the type of release.
     """
@@ -89,7 +89,7 @@ class gs_tag_create(GsTextCommand):
     Through a series of panels, allow the user to add a tag and message.
     """
 
-    def run(self, edit: object, tag_name: str = "", target_commit: Optional[str] = None) -> None:
+    def run(self, edit: object, tag_name: str = "", target_commit: str | None = None) -> None:
         window = self.view.window()
         if not window:
             return
@@ -115,7 +115,7 @@ class gs_tag_create(GsTextCommand):
         if not stdout:
             util.log.display_panel(
                 self.window,
-                "'{}' is not a valid tag name.".format(tag_name)
+                f"'{tag_name}' is not a valid tag name."
             )
             return None
 
@@ -130,7 +130,7 @@ class gs_tag_create(GsTextCommand):
         else:
             self.on_entered_message()
 
-    def on_entered_message(self, message: Optional[str] = None, force: bool = False) -> None:
+    def on_entered_message(self, message: str | None = None, force: bool = False) -> None:
         """
         Create a tag with the specified tag name and message.
         """
