@@ -3,7 +3,12 @@ import os
 import sublime
 from unittesting import DeferrableTestCase, expectedFailure
 
-from GitSavvy.core.commands.log_graph import GitCommand, extract_commit_hash, navigate_to_symbol
+from GitSavvy.core.commands.log_graph import (
+    GitCommand,
+    GsLogGraphCursorListener,
+    extract_commit_hash,
+    navigate_to_symbol,
+)
 from GitSavvy.core.commands.log_graph_renderer import gs_log_graph_refresh
 from GitSavvy.core.commands.show_commit_info import gs_show_commit_info
 from GitSavvy.core.git_mixins.status import WorkingDirState
@@ -301,6 +306,9 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
         yield from self.setup_graph_view_async()
 
         self.window.focus_view(view)
+        # Sublime does not send `on_activated` while it is in the background,
+        # e.g. when the pre-push hook runs the tests from a terminal.
+        GsLogGraphCursorListener().on_activated(view)
 
         self.assertTrue(self.window.active_panel() is None)
 
