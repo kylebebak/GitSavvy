@@ -5,7 +5,7 @@ from . import log_graph
 from ..parse_diff import SplittedDiff
 
 from typing import Iterable
-from typing_extensions import TypeAlias
+from typing import TypeAlias
 
 import sublime
 from sublime_plugin import TextCommand

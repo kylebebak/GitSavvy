@@ -21,7 +21,7 @@ from typing import (
     Any, Callable, Dict, Generator, Literal, Optional, Sequence, Tuple, TypeVar, Union,
     overload)
 
-from typing_extensions import Concatenate as Con, ParamSpec, TypeAlias
+from typing import Concatenate as Con, ParamSpec, TypeAlias
 P = ParamSpec('P')
 T = TypeVar('T')
 F = TypeVar('F', bound=Callable[..., Any])

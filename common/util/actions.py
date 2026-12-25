@@ -8,7 +8,7 @@ from typing import Callable, Optional, TypeVar, TYPE_CHECKING
 T = TypeVar('T')
 
 if TYPE_CHECKING:
-    from typing_extensions import ParamSpec
+    from typing import ParamSpec
     P = ParamSpec('P')
 
 

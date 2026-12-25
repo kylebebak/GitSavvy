@@ -49,7 +49,6 @@ from GitSavvy.core.base_commands import GsCommand, Args, Kont
 from GitSavvy.core.types import LineNo, ColNo
 
 
-SUBLIME_SUPPORTS_REGION_ANNOTATIONS = int(sublime.version()) >= 4050
 SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 
 
@@ -118,10 +117,9 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         self.update_title(commit_details)
         show_commit_info.restore_view_state(view, commit_hash)
         intra_line_colorizer.annotate_intra_line_differences(view)
-        if SUBLIME_SUPPORTS_REGION_ANNOTATIONS:
-            url = url_cache.get(commit_hash)
-            self.update_annotation_link(url)
-            enqueue_on_worker(self.annotate_with_github_link, commit_hash)
+        url = url_cache.get(commit_hash)
+        self.update_annotation_link(url)
+        enqueue_on_worker(self.annotate_with_github_link, commit_hash)
 
     def update_title(self, commit_details) -> None:
         message = ", ".join(filter_((

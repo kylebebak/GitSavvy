@@ -20,16 +20,16 @@ from . import runtime
 
 
 from typing import (
-    Any, Callable, Dict, Iterator,
+    Generator, Any, Callable, Dict, Iterator,
     Optional, Sequence, Tuple, Type, TypeVar)
 
-from typing_extensions import ParamSpec
+from typing import ParamSpec
 P = ParamSpec('P')
 T = TypeVar('T')
 
 
 @contextmanager
-def print_runtime(message: str) -> Iterator[None]:
+def print_runtime(message: str) -> Generator[None]:
     start_time = time.perf_counter()
     yield
     end_time = time.perf_counter()
@@ -71,12 +71,12 @@ class timer:
 
 
 def is_younger_than(timedelta: datetime.timedelta, now: datetime.datetime, timestamp: int) -> bool:
-    dt = datetime.datetime.utcfromtimestamp(timestamp)
+    dt = datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
     return (now - dt) < timedelta
 
 
 @contextmanager
-def eat_but_log_errors(exception: Type[Exception] = Exception) -> Iterator[None]:
+def eat_but_log_errors(exception: Type[Exception] = Exception) -> Generator[None]:
     try:
         yield
     except exception:
@@ -146,17 +146,10 @@ def focus_view(view: sublime.View) -> None:
     window.focus_view(view)
 
 
-if int(sublime.version()) < 4000:
-    from Default import history_list  # ty: ignore[import-not-found]
-
-    def add_selection_to_jump_history(view):
-        history_list.get_jump_history_for_view(view).push_selection(view)
-
-else:
-    def add_selection_to_jump_history(view):
-        view.run_command("add_jump_record", {
-            "selection": [(r.a, r.b) for r in view.sel()]
-        })
+def add_selection_to_jump_history(view):
+    view.run_command("add_jump_record", {
+        "selection": [(r.a, r.b) for r in view.sel()]
+    })
 
 
 def line_indentation(line: str) -> int:
@@ -223,30 +216,8 @@ def proc_has_been_killed(proc: subprocess.Popen) -> bool:
 
 
 # `realpath` also supports `bytes` and we don't, hence the indirection
-def _resolve_path(path: str) -> str:
+def resolve_path(path: str) -> str:
     return os.path.realpath(path)
-
-
-if (
-    sys.platform == "win32"
-    and sys.version_info < (3, 8)
-    and sys.getwindowsversion()[:2] >= (6, 0)
-):
-    try:
-        from nt import _getfinalpathname
-    except ImportError:
-        resolve_path = _resolve_path
-    else:
-        def resolve_path(path: str) -> str:
-            rpath = _getfinalpathname(path)
-            if rpath.startswith("\\\\?\\"):
-                rpath = rpath[4:]
-                if rpath.startswith("UNC\\"):
-                    rpath = "\\" + rpath[3:]
-            return rpath
-
-else:
-    resolve_path = _resolve_path
 
 
 def paths_upwards(path: str) -> Iterator[str]:
@@ -265,8 +236,8 @@ class Cache(OrderedDict):
 
     def __getitem__(self, key):
         value = super().__getitem__(key)
-        # py>3.8 is optimized such that `pop` and `popitem`
-        # call `__getitem__` but `move_to_end` already throws.
+        # `pop` and `popitem` call `__getitem__` after removing the key,
+        # so `move_to_end` throws.
         try:
             self.move_to_end(key)
         except KeyError:

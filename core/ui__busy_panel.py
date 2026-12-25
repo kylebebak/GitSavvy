@@ -5,7 +5,7 @@ from typing import Any, Callable, Iterator, NamedTuple, TypeVar, Union, overload
 
 import sublime
 
-from typing_extensions import TypeAlias
+from typing import TypeAlias
 
 from . import runtime, fns
 from .ui__quick_panel import show_quick_panel

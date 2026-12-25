@@ -26,20 +26,19 @@ If you want the newest features, use [upstream](https://github.com/timbrel/GitSa
 
 Package Control installs upstream GitSavvy, not this fork.  To install the fork:
 
-1. Install the [Sublime Text Package Control](https://packagecontrol.io/) plugin if you don't have it already.
-2. If you have upstream GitSavvy installed, remove it.
-3. Clone this repository into your Packages folder (`Preferences: Browse Packages`).  The folder must be named `GitSavvy`:
+1. If you have upstream GitSavvy installed, remove it.
+2. Clone this repository into your Packages folder (`Preferences: Browse Packages`).  The folder must be named `GitSavvy`:
 
    ```
    git clone https://github.com/kylebebak/GitSavvy.git GitSavvy
    ```
 
-4. Run `Package Control: Satisfy Dependencies` from the command palette, then restart Sublime Text.
+3. Restart Sublime Text.
 
 
 **Note:** GitSavvy requires Git versions at or greater than 2.18.0.  However, it is highly recommended to use a more recent version of Git, as some advanced rebasing features in GitSavvy require at least version 2.38.0. Upgrading to the latest version of Git will ensure that you can take full advantage of all the features and improvements available in GitSavvy.
 
-**Note:** GitSavvy does not support Sublime Text 2. If you are using Sublime Text 3, you can access the last supported version by checking out the `st3-2.39.1` tag. That's to say, the current main line of GitSavvy only supports Sublime Text versions above build 4000. For the best experience, use the latest Sublime Text _dev_ build.  Or not, I mean it could also crash you, what am I to recommend here.
+**Note:** This fork needs a Sublime Text build that ships with Python 3.14.
 
 
 ## TLDR; aka Quick Start

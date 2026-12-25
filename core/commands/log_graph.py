@@ -81,7 +81,6 @@ from typing import (
 )
 T = TypeVar('T')
 
-QUICK_PANEL_SUPPORTS_WANT_EVENT = int(sublime.version()) >= 4096
 DOT_SCOPE = 'git_savvy.graph.dot'
 DOT_ABOVE_SCOPE = 'git_savvy.graph.dot.above'
 PATH_SCOPE = 'git_savvy.graph.path_char'
@@ -865,9 +864,7 @@ class gs_log_graph_edit_files(TextCommand, GitCommand):
             window,
             items,
             on_done,
-            flags=sublime.MONOSPACE_FONT | (
-                sublime.WANT_EVENT if QUICK_PANEL_SUPPORTS_WANT_EVENT else 0
-            ),
+            flags=sublime.MONOSPACE_FONT | sublime.WANT_EVENT,
             selected_index=selected_index
         )
 

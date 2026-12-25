@@ -50,7 +50,7 @@ __all__ = (
 )
 
 
-from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, TypedDict
+from typing import Generator, Dict, Iterable, List, NamedTuple, Optional, TypedDict
 
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
@@ -178,7 +178,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         })
 
     @contextmanager
-    def keep_cursor_on_something(self) -> Iterator[None]:
+    def keep_cursor_on_something(self) -> Generator[None]:
         def cursor_is_on_active_branch():
             sel = self.view.sel()
             return (
@@ -253,7 +253,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
         has_distance_to_head_information = any(b.distance_to_head for b in local_branches)
         if has_distance_to_head_information and group_by_distance_to_head:
             roughly_nine_months = datetime.timedelta(days=9 * 30)
-            now = datetime.datetime.utcnow()
+            now = datetime.datetime.now(datetime.timezone.utc)
             is_fresh = partial(is_younger_than, roughly_nine_months, now)
 
             def sort_key(branch):

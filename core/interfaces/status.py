@@ -43,7 +43,7 @@ __all__ = (
 )
 
 
-from typing import Iterable, Iterator, List, Optional, TypedDict
+from typing import Generator, Iterable, List, Optional, TypedDict
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.branches import Branch
 from ..git_mixins.stash import Stash
@@ -299,7 +299,7 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
         })
 
     @contextmanager
-    def keep_cursor_on_something(self) -> Iterator[None]:
+    def keep_cursor_on_something(self) -> Generator[None]:
         on_a_file = partial(self.cursor_is_on_something, 'meta.git-savvy.entity.filename')
         on_special_symbol = partial(
             self.cursor_is_on_something,

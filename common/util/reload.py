@@ -52,8 +52,7 @@ def get_package_modules(pkg_name: str) -> Dict[str, ModuleType]:
     )
 
     def module_in_package(module):
-        # Other (extracted) ST plugins using python 3.8 have this set to
-        # `None` surprisingly.
+        # Other (extracted) ST plugins have this set to `None` surprisingly.
         file = getattr(module, '__file__', None) or ''
         paths = getattr(module, '__path__', ())
         return (

@@ -19,7 +19,7 @@ __all__ = (
 )
 
 
-from typing import Iterable, Iterator, List, Optional, TypeVar
+from typing import Generator, Iterable, Iterator, List, Optional, TypeVar
 T = TypeVar("T")
 
 
@@ -153,7 +153,7 @@ def set_sel(view: sublime.View, selection: List[sublime.Region]) -> None:
 
 
 @contextmanager
-def restore_sel_and_viewport(view: sublime.View) -> Iterator[None]:
+def restore_sel_and_viewport(view: sublime.View) -> Generator[None]:
     frozen_sel = [s for s in view.sel()]
     vp = view.viewport_position()
     try:

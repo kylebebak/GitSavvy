@@ -37,7 +37,7 @@ __all__ = (
 
 
 from typing import (
-    AbstractSet, Callable, Dict, Generic, Iterable, Iterator, List, MutableMapping,
+    Generator, AbstractSet, Callable, Dict, Generic, Iterable, Iterator, List, MutableMapping,
     Protocol, Set, Tuple, Type, TypeVar, Union, cast, Optional
 )
 T = TypeVar("T")
@@ -207,7 +207,7 @@ class Interface(metaclass=_PrepareInterface):
             self.draw(self.title(), content, regions)
 
     @contextmanager
-    def keep_cursor_on_something(self) -> Iterator[None]:
+    def keep_cursor_on_something(self) -> Generator[None]:
         yield
 
     def cursor_is_on_something(self, what: str) -> bool:
@@ -315,7 +315,7 @@ def distinct_until_state_changed(just_render_fn):
 
 
 @contextmanager
-def noop_context() -> Iterator[None]:
+def noop_context() -> Generator[None]:
     yield
 
 

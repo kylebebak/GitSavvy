@@ -16,7 +16,7 @@ from typing import (
     TypeVar,
     Mapping,
 )
-from typing_extensions import TypeAlias
+from typing import TypeAlias
 
 
 CompletionKind: TypeAlias = Tuple[int, str, str]
@@ -34,7 +34,7 @@ class HoverZone(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``HOVER_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     TEXT = 1
@@ -57,7 +57,7 @@ class NewFileFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -132,7 +132,7 @@ class FindFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -175,7 +175,7 @@ class QuickPanelFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -204,7 +204,7 @@ class PopupFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -248,7 +248,7 @@ class RegionFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -300,7 +300,7 @@ class QueryOperator(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``OP_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     EQUAL = 0
@@ -331,7 +331,7 @@ class PointClassification(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration with a ``CLASS_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -373,7 +373,7 @@ class AutoCompleteFlags(enum.IntFlag):
     For backwards compatibility these values are also available outside this
     enumeration (without a prefix).
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     NONE = 0
@@ -421,7 +421,7 @@ class DialogResult(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``DIALOG_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     CANCEL = 0
@@ -452,7 +452,7 @@ class PhantomLayout(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``LAYOUT_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     INLINE = 0
@@ -480,7 +480,7 @@ class KindId(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``KIND_ID_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     AMBIGUOUS = 0
@@ -589,7 +589,7 @@ class SymbolSource(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``SYMBOL_SOURCE_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     ANY = 0
@@ -622,7 +622,7 @@ class SymbolType(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``SYMBOL_TYPE_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     ANY = 0
@@ -654,7 +654,7 @@ class CompletionFormat(enum.IntEnum):
     For backwards compatibility these values are also available outside this
     enumeration with a ``COMPLETION_FORMAT_`` prefix.
 
-    .. since:: 4132 3.8
+    .. since:: 4132
     """
 
     TEXT = 0

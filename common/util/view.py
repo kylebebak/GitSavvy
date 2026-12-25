@@ -4,7 +4,6 @@ import bisect
 
 import sublime
 from ...core.settings import GitSavvySettings
-from ...core.view import place_view
 
 
 from typing import Callable, Mapping, Optional
@@ -42,8 +41,6 @@ def single_cursor_coords(run):
 # NEW-VIEW HELPER FUNCTIONS #
 #############################
 
-# https://github.com/sublimehq/sublime_text/issues/5772
-SUBLIME_HAS_NEW_VIEW_PLACEMENT_BUG = int(sublime.version()) < 4144
 NO_DEFAULT = object()
 
 
@@ -55,13 +52,7 @@ def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, 
     and "syntax" are supported to configure the new view.  Any further
     key-value-pairs are treated as view settings.
     """
-    if SUBLIME_HAS_NEW_VIEW_PLACEMENT_BUG:
-        active_view = window.active_view()
-        view = window.new_file()
-        if active_view:
-            place_view(window, view, after=active_view)
-    else:
-        view = window.new_file()
+    view = window.new_file()
 
     type_str = "git_savvy.{}_view".format(typ)
     if type_str in options:

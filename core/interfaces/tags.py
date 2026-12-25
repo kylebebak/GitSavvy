@@ -36,7 +36,7 @@ __all__ = (
 )
 
 
-from typing import Dict, Iterator, List, Literal, Optional, Set, Union, TypedDict
+from typing import Generator, Dict, List, Literal, Optional, Set, Union, TypedDict
 from ..git_mixins.active_branch import Commit
 from ..git_mixins.tags import TagDetails
 
@@ -212,7 +212,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             }
 
     @contextmanager
-    def keep_cursor_on_something(self) -> Iterator[None]:
+    def keep_cursor_on_something(self) -> Generator[None]:
         on_special_symbol = partial(
             self.cursor_is_on_something,
             "meta.git-savvy.tags.tag"

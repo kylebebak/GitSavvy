@@ -10,7 +10,7 @@ import sublime_plugin
 from GitSavvy.core.git_command import GitCommand
 from GitSavvy.core.ui_mixins.quick_panel import show_branch_panel
 
-from typing import Any, Callable, Dict, Iterator, List, Literal, Optional, Protocol, TypeVar, Union
+from typing import Generator, Any, Callable, Dict, List, Literal, Optional, Protocol, TypeVar, Union
 
 
 class Kont(Protocol):
@@ -106,7 +106,7 @@ class Flag:
         self._event = threading.Event()
 
     @contextmanager
-    def set(self) -> Iterator[None]:
+    def set(self) -> Generator[None]:
         self._event.set()
         try:
             yield

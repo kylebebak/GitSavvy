@@ -7,7 +7,7 @@ import sublime
 from .runtime import text_command
 
 
-from typing import Callable, ContextManager, Iterator, List, NamedTuple, Optional, TypeVar
+from typing import Generator, Callable, ContextManager, Iterator, List, NamedTuple, Optional, TypeVar
 from .types import Row, Col
 WrapperFn = Callable[[sublime.View], ContextManager[None]]
 T_float = TypeVar("T_float", int, float)
@@ -224,7 +224,7 @@ def _replace_region(view: sublime.View,
 
 
 @contextmanager
-def writable_view(view: sublime.View) -> Iterator[None]:
+def writable_view(view: sublime.View) -> Generator[None]:
     is_read_only = view.is_read_only()
     view.set_read_only(False)
     try:
@@ -234,7 +234,7 @@ def writable_view(view: sublime.View) -> Iterator[None]:
 
 
 @contextmanager
-def restore_cursors(view: sublime.View) -> Iterator[None]:
+def restore_cursors(view: sublime.View) -> Generator[None]:
     save_cursors = [
         (view.rowcol(s.begin()), view.rowcol(s.end()))
         for s in view.sel()
@@ -251,7 +251,7 @@ def restore_cursors(view: sublime.View) -> Iterator[None]:
 
 
 @contextmanager
-def stable_viewport(view: sublime.View) -> Iterator[None]:
+def stable_viewport(view: sublime.View) -> Generator[None]:
     # Ref: https://github.com/SublimeTextIssues/Core/issues/2560
     # See https://github.com/jonlabelle/SublimeJsPrettier/pull/171/files
     # for workaround.

@@ -19,7 +19,7 @@ __all__ = (
     "gs_show_commit_info_minimize_view",
 )
 
-from typing import DefaultDict, Dict, Iterator, List, Tuple
+from typing import Generator, DefaultDict, Dict, List, Tuple
 ViewportPosition = Tuple[float, float]
 Selection = List[sublime.Region]
 
@@ -119,7 +119,7 @@ def _draw(window: sublime.Window, view: sublime.View, text: str, commit: str, fr
 
 
 @contextmanager
-def restore_viewport_position(view: sublime.View, next_commit: str) -> Iterator:
+def restore_viewport_position(view: sublime.View, next_commit: str) -> Generator:
     remember_view_state(view)
     view.settings().set("git_savvy.show_commit_view.commit", next_commit)
     yield

@@ -3,7 +3,7 @@ name = "GitSavvy"
 version = "2"
 description = "..."
 readme = "README.md"
-requires-python = "==3.8.*"
+requires-python = "==3.14.*"
 dependencies = []
 
 [dependency-groups]
@@ -30,8 +30,6 @@ ignore = [
 "stubs/*" = ["E501"]
 
 [tool.ty.environment]
-# Current Sublime Text builds run this plugin on 3.14, not on 3.8.
-python-version = "3.14"
 # ".." is Sublime's `Packages` folder, for `from GitSavvy.core import ...`
 extra-paths = ["stubs", ".."]
 
@@ -46,5 +44,3 @@ allowed-unresolved-imports = ["package_control.**"]
 incompatible-method-override = "ignore"
 incompatible-mutable-override = "ignore"
 lost-keyword-for-regular-parameter = "ignore"
-# These are deprecated in newer versions than the Python 3.8 we run on.
-deprecated = "ignore"

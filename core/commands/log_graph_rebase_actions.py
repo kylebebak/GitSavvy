@@ -53,7 +53,7 @@ __all__ = (
 
 
 from typing import (
-    Callable,
+    Generator, Callable,
     Dict,
     List,
     Iterator,
@@ -860,7 +860,7 @@ AWAITING: Optional[QuickAction] = None
 
 
 @contextmanager
-def await_todo_list(action: QuickAction) -> Iterator[None]:
+def await_todo_list(action: QuickAction) -> Generator[None]:
     global AWAITING
     AWAITING = action
     try:

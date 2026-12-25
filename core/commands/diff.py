@@ -57,7 +57,7 @@ from typing import (
     Callable, Dict, Iterable, Iterator, Literal, List, NamedTuple, Optional, Sequence, Set,
     Tuple, TypeVar, Union
 )
-from typing_extensions import TypeAlias
+from typing import TypeAlias
 from ..parse_diff import FileHeader, Hunk, HunkLine
 from ..text_helper import TextRange
 from ..types import LineNo, ColNo
