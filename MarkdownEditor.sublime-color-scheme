@@ -1,0 +1,10 @@
+{
+    // Sublime merges this into the color scheme of the same name
+    "rules": [
+        {
+            "name": "Changed lines in the gutter",
+            "scope": "region.orangish.git-savvy.gutter.changed",
+            "foreground": "#e0ac00"
+        }
+    ]
+}

@@ -39,7 +39,7 @@ DEBOUNCE_DELAY = 300  # [ms]
 SCOPES: dict[ChangeType, str] = {
     "added": "region.greenish",
     "removed": "region.redish",
-    "changed": "region.orangish",
+    "changed": "region.orangish.git-savvy.gutter.changed",
 }
 REGION_KEY = "git-savvy-gutter-{}"
 HUNKS_KEY = "git-savvy-gutter-hunks"

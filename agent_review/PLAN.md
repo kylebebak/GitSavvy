@@ -148,7 +148,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 
 - The description is what triggers it: "Read and answer the user's code review comments left in GitSavvy (Sublime Text). Use when the user asks to address, answer or check their comments or review feedback".
 - The body stays short: run `list`, do the work, reply to each thread with what changed or why not, don't read or edit the JSON, don't ask for threads to be resolved. Use `add` only when asked to review code.
-- Install: `ln -s <this directory> ~/.claude/skills/gitsavvy-comments`
+- Install: `ln -s "$PWD/agent_review" ~/.claude/skills/gitsavvy-comments`
 
 ## Build order
 
