@@ -19,6 +19,7 @@ from .help_panel import *
 from .ignore import *
 from .init import *
 from .inline_diff import *
+from .line_blame import *
 from .line_history import *
 from .log import *
 from .log_graph import *

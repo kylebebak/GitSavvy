@@ -302,6 +302,10 @@ To jump between changes, add key bindings, for example:
   { "keys": ["super+shift+option+k"], "command": "gs_navigate_change", "args": { "forward": false } },
 ```
 
+## Blame for the Current Line
+
+The last commit that touched the current line is shown next to it and in the status bar.  Click the commit hash to open the inline diff of the file at that commit.  Both follow renames.
+
 ## Git Diff View
 GitSavvy provides a `git diff` view that allows users to stage, unstage, and reset (discard) files, hunks, or individual lines.
 
