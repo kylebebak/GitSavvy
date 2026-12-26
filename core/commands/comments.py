@@ -1,0 +1,494 @@
+"""
+Show review comments below the lines they're about, and let the user write
+them.  Coding agents answer using `agent_review/comments.py`.
+"""
+
+from __future__ import annotations
+
+import html
+import os
+import re
+import sys
+import time
+
+import sublime
+from sublime_plugin import EventListener, TextCommand
+
+from GitSavvy.agent_review import comments as store
+from GitSavvy.agent_review.comments import CommentsError, Repo, Thread
+
+from ..git_command import GitCommand
+from ..runtime import enqueue_on_ui
+from ..utils import flash
+from ..view import visible_views
+from .inline_diff import diff_view_hunks, is_inline_diff_view
+from .line_blame import time_ago
+from .navigate import GsNavigate
+
+__all__ = (
+    "gs_comments_refresh",
+    "gs_comment",
+    "gs_comment_edit",
+    "gs_comment_resolve",
+    "gs_comment_reopen",
+    "gs_comment_navigate",
+    "gs_comment_editor_save",
+    "GsCommentsListener",
+)
+
+
+from collections.abc import Callable
+from typing import NamedTuple
+
+from ..types import Row
+
+KEY = "gitsavvy-comments"
+EDITOR_PANEL = "gitsavvy-comment"
+POLL_INTERVAL = 1000  # [ms]
+USER = "You"
+
+TEMPLATE = """
+<body id="gitsavvy-comments">
+    <style>
+        .message {{
+            border: 1px solid color(var(--yellowish) alpha(0.7));
+            border-radius: 4px;
+            padding: 0.4rem 0.6rem;
+            margin: 0.2rem 0;
+            background-color: color(var(--background) blend(var(--foreground) 94%));
+        }}
+        .reply {{ margin-left: 1.5rem; }}
+        .header {{ color: color(var(--foreground) alpha(0.6)); font-size: 0.9em; margin-bottom: 0.2rem; }}
+        .outdated {{ color: var(--orangish); }}
+        code {{ background-color: color(var(--foreground) alpha(0.12)); border-radius: 2px; padding: 0 0.2rem; }}
+        a {{ text-decoration: none; }}
+    </style>
+    {messages}
+</body>
+"""
+
+
+class ShownThread(NamedTuple):
+    thread: Thread
+    first: Row
+    last: Row
+    outdated: bool
+
+
+class DiffLines(NamedTuple):
+    """The old and the new version of a file, and the rows showing them."""
+
+    old: list[str]
+    old_rows: list[Row]
+    new: list[str]
+    new_rows: list[Row]
+
+
+class ViewState(NamedTuple):
+    store_path: str
+    modified_at: int | None
+    shown: list[ShownThread]
+    phantoms: sublime.PhantomSet
+
+
+class Editor(NamedTuple):
+    draft_key: tuple
+    view: sublime.View
+    save: Callable[[str], None]
+
+
+states: dict[sublime.ViewId, ViewState] = {}
+editors: dict[sublime.WindowId, Editor] = {}
+drafts: dict[tuple, str] = {}
+last_resolved: tuple[Repo, str] | None = None
+is_polling = False
+
+
+# WATCHING THE COMMENTS FILE
+
+
+class GsCommentsListener(EventListener):
+    def on_activated(self, view: sublime.View) -> None:
+        # Working tree diffs refresh themselves.
+        if view.id() not in states and is_inline_diff_view(view) and view.id() in diff_view_hunks:
+            view.run_command("gs_comments_refresh")
+
+    def on_close(self, view: sublime.View) -> None:
+        states.pop(view.id(), None)
+
+
+def modified_at(path: str) -> int | None:
+    try:
+        return os.stat(path).st_mtime_ns
+    except FileNotFoundError:
+        return None
+
+
+def ensure_polling() -> None:
+    global is_polling
+    if not is_polling:
+        is_polling = True
+        sublime.set_timeout_async(poll, POLL_INTERVAL)
+
+
+def poll() -> None:
+    global is_polling
+    is_current_module = getattr(sys.modules.get(__name__), "states", None) is states
+    if not states or not is_current_module:
+        is_polling = False
+        return
+    for view in visible_views():
+        state = states.get(view.id())
+        if state and modified_at(state.store_path) != state.modified_at:
+            enqueue_on_ui(refresh_after_agent, view)
+    sublime.set_timeout_async(poll, POLL_INTERVAL)
+
+
+def refresh_after_agent(view: sublime.View) -> None:
+    settings = view.settings()
+    if is_inline_diff_view(view) and not settings.get("git_savvy.inline_diff_view.target_commit"):
+        # The agent probably changed the code too.  This also draws the comments.
+        view.run_command("gs_inline_diff_refresh", {"sync": False})
+    else:
+        view.run_command("gs_comments_refresh")
+
+
+def refresh_visible_views() -> None:
+    for view in visible_views():
+        if view.id() in states:
+            view.run_command("gs_comments_refresh")
+
+
+# DRAWING
+
+
+class gs_comments_refresh(TextCommand, GitCommand):
+    def run(self, edit: sublime.Edit) -> None:
+        view = self.view
+        try:
+            repo = store.describe_repo(self.repo_path)
+        except CommentsError as e:
+            flash(view, str(e))
+            return
+        path = store.store_path(repo.common_dir)
+        # Read the time first, to not miss a change
+        time_ = modified_at(path)
+        try:
+            threads = store.open_threads(repo)
+        except CommentsError as e:
+            flash(view, str(e))
+            threads = []
+        shown = self.find_rows(repo, threads) if threads else []
+
+        state = states.get(view.id())
+        phantoms = state.phantoms if state else sublime.PhantomSet(view, KEY)
+        phantoms.update([make_phantom(view, s) for s in shown])
+        states[view.id()] = ViewState(path, time_, shown, phantoms)
+        ensure_polling()
+
+    def find_rows(self, repo: Repo, threads: list[Thread]) -> list[ShownThread]:
+        view = self.view
+        settings = view.settings()
+        # Other versions of the file don't need to have the commented lines
+        show_outdated = not (
+            settings.get("git_savvy.inline_diff_view.target_commit")
+            or settings.get("git_savvy.inline_diff_view.in_cached_mode")
+        )
+        path = path_in_repo(repo, settings.get("git_savvy.file_path"))
+        lines = lines_of_inline_diff(view)
+        return [
+            shown
+            for thread in threads
+            if thread["path"] == path
+            if (shown := place_thread(thread, lines, show_outdated))
+        ]
+
+
+def path_in_repo(repo: Repo, file_path: str) -> str:
+    return os.path.relpath(os.path.realpath(file_path), os.path.realpath(repo.root))
+
+
+def lines_of_inline_diff(view: sublime.View) -> DiffLines:
+    types = {
+        hunk.section_start + n: type_ for hunk in diff_view_hunks[view.id()] for n, type_ in enumerate(hunk.line_types)
+    }
+    lines = DiffLines([], [], [], [])
+    for row, line in enumerate(store.split_lines(view.substr(sublime.Region(0, view.size())))):
+        type_ = types.get(row, " ")
+        if type_ in " -":
+            lines.old.append(line)
+            lines.old_rows.append(row)
+        if type_ in " +":
+            lines.new.append(line)
+            lines.new_rows.append(row)
+    return lines
+
+
+def place_thread(thread: Thread, lines: DiffLines, show_outdated: bool) -> ShownThread | None:
+    old_side = thread["side"] == "old"
+    text, rows = (lines.old, lines.old_rows) if old_side else (lines.new, lines.new_rows)
+    if location := store.find_text(thread, text):
+        return ShownThread(thread, rows[location.start - 1], rows[location.end - 1], False)
+    if not show_outdated:
+        return None
+    if not lines.new:
+        return ShownThread(thread, 0, 0, True)
+    location = store.locate(thread, lines.new)
+    # Removed lines are expected to be gone at some point, but then we only know where they were
+    return ShownThread(thread, lines.new_rows[location.start - 1], lines.new_rows[location.end - 1], True)
+
+
+def make_phantom(view: sublime.View, shown: ShownThread) -> sublime.Phantom:
+    return sublime.Phantom(
+        view.line(view.text_point(shown.last, 0)),
+        render(shown),
+        sublime.PhantomLayout.BLOCK,
+        on_navigate=lambda command: view.run_command(command, {"thread_id": shown.thread["id"]}),
+    )
+
+
+def render(shown: ShownThread) -> str:
+    messages = shown.thread["messages"]
+    output = []
+    for n, message in enumerate(messages):
+        header = f"<b>{html.escape(message['name'])}</b> · {time_ago(time.time() - store.parse_time(message['at']))}"
+        if n == 0 and shown.outdated:
+            header += ' · <span class="outdated">outdated</span>'
+        if message is messages[-1]:
+            if message["from"] == "user":
+                links = {"reply": "gs_comment", "edit": "gs_comment_edit", "resolve": "gs_comment_resolve"}
+            else:
+                header = f"● {header}"
+                links = {"reply": "gs_comment", "resolve": "gs_comment_resolve"}
+            header += " ·" + "".join(f' <a href="{command}">{name}</a>' for name, command in links.items())
+        output.append(
+            f'<div class="message{" reply" if n else ""}">'
+            f'<div class="header">{header}</div><div>{render_body(message["body"])}</div></div>'
+        )
+    return TEMPLATE.format(messages="".join(output))
+
+
+def render_body(body: str) -> str:
+    body = html.escape(body).replace("\t", "    ")
+    body = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", body)
+    body = re.sub(r"^ +|  +", lambda match: "&nbsp;" * len(match[0]), body, flags=re.M)
+    return body.replace("\n", "<br>")
+
+
+# COMMANDS
+
+
+def thread_at_cursor(view: sublime.View, thread_id: str | None = None) -> Thread | None:
+    state = states.get(view.id())
+    if not state:
+        return None
+    if thread_id:
+        return next((s.thread for s in state.shown if s.thread["id"] == thread_id), None)
+
+    sel = view.sel()
+    if len(sel) != 1:
+        return None
+    row, _ = view.rowcol(sel[0].b)
+    matches = [s for s in state.shown if s.first <= row <= s.last]
+    # Prefer the thread whose card is closest
+    return min(matches, key=lambda s: s.last).thread if matches else None
+
+
+class CommentCommand(TextCommand, GitCommand):
+    def is_enabled(self, *args, **kwargs) -> bool:
+        return self.view.id() in states
+
+    def run(self, edit: sublime.Edit, thread_id: str | None = None) -> None:
+        try:
+            self.act(store.describe_repo(self.repo_path), thread_at_cursor(self.view, thread_id), thread_id)
+        except CommentsError as e:
+            flash(self.view, str(e))
+
+    def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
+        raise NotImplementedError
+
+
+class gs_comment(CommentCommand):
+    """Comment on the selected lines, or reply if the cursor is on a thread."""
+
+    def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
+        view = self.view
+        if thread and (thread_id or view.sel()[0].empty()):
+            id = thread["id"]
+            open_editor(
+                view,
+                (id, "reply"),
+                f"Reply to the comment on {thread['path']}",
+                "",
+                lambda body: void(store.reply(repo, id, store.make_message("user", USER, body))),
+            )
+        elif is_inline_diff_view(view):
+            self.start_thread(repo)
+        else:
+            flash(view, "No comment here")
+
+    def start_thread(self, repo: Repo) -> None:
+        view = self.view
+        settings = view.settings()
+        if len(view.sel()) != 1:
+            flash(view, "Only single selections are supported")
+            return
+
+        rows = selected_rows(view)
+        lines = lines_of_inline_diff(view)
+        for side, text, rows_ in (("new", lines.new, lines.new_rows), ("old", lines.old, lines.old_rows)):
+            if commented := [n for n, row in enumerate(rows_, 1) if row in rows]:
+                break
+        else:
+            flash(view, "No line to comment on")
+            return
+
+        path = path_in_repo(repo, settings.get("git_savvy.file_path"))
+        commit = settings.get("git_savvy.inline_diff_view.target_commit")
+        repo = repo._replace(commit=commit or repo.commit)
+        start, end = commented[0], commented[-1]
+        line_range = f"{start}-{end}" if start != end else str(start)
+        open_editor(
+            view,
+            (repo.common_dir, repo.branch, path, side, start, end),
+            f"Comment on {path}:{line_range}{' (removed)' if side == 'old' else ''}",
+            "",
+            lambda body: void(
+                store.add_thread(repo, path, side, text, start, end, store.make_message("user", USER, body))
+            ),
+        )
+
+
+def void(_: object) -> None: ...
+
+
+def selected_rows(view: sublime.View) -> range:
+    region = view.sel()[0]
+    first, _ = view.rowcol(region.begin())
+    last, col = view.rowcol(region.end())
+    if last > first and col == 0:
+        last -= 1  # Only the line break of the line above is selected
+    return range(first, last + 1)
+
+
+class gs_comment_edit(CommentCommand):
+    """Edit the last message, unless the agent has answered it."""
+
+    def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
+        if not thread:
+            flash(self.view, "No comment here")
+            return
+        last = thread["messages"][-1]
+        if last["from"] != "user":
+            flash(self.view, "Already answered, reply instead")
+            return
+        id = thread["id"]
+        open_editor(
+            self.view,
+            (id, "edit"),
+            f"Edit the comment on {thread['path']}",
+            last["body"],
+            lambda body: store.edit_last_message(repo, id, body),
+        )
+
+
+class gs_comment_resolve(CommentCommand):
+    def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
+        global last_resolved
+        if not thread:
+            flash(self.view, "No comment here")
+            return
+        store.resolve(repo, thread["id"])
+        last_resolved = repo, thread["id"]
+        refresh_visible_views()
+        flash(self.view, "Resolved, press X to reopen")
+
+
+class gs_comment_reopen(CommentCommand):
+    """Reopen the thread that was resolved last."""
+
+    def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
+        global last_resolved
+        if not last_resolved:
+            flash(self.view, "Nothing to reopen")
+            return
+        store.reopen(*last_resolved)
+        last_resolved = None
+        refresh_visible_views()
+
+
+class gs_comment_navigate(GsNavigate):
+    """Go to the next (or previous) thread."""
+
+    offset = 0
+    log_position = True
+    first_region_may_expand_to_bof = False
+
+    def get_available_regions(self) -> list[sublime.Region]:
+        view = self.view
+        state = states.get(view.id())
+        rows = sorted({(s.first, s.last) for s in state.shown}) if state else []
+        if not rows:
+            flash(view, "No comments here")
+        return [sublime.Region(view.text_point(first, 0), view.text_point(last + 1, 0)) for first, last in rows]
+
+
+# EDITOR
+
+
+def open_editor(view: sublime.View, draft_key: tuple, title: str, text: str, save: Callable[[str], None]) -> None:
+    window = view.window()
+    if not window:
+        return
+
+    keep_draft(window)
+    panel = window.create_output_panel(EDITOR_PANEL)
+    panel.assign_syntax("Packages/Markdown/Markdown.sublime-syntax")
+    settings = panel.settings()
+    settings.set("git_savvy.comment_editor", True)
+    settings.set("color_scheme", view.settings().get("color_scheme"))
+    settings.set("word_wrap", True)
+    settings.set("line_numbers", False)
+    settings.set("gutter", False)
+    settings.set("rulers", [])
+    panel.run_command("append", {"characters": drafts.get(draft_key, text)})
+    panel.sel().clear()
+    panel.sel().add(panel.size())
+    key = "cmd" if sublime.platform() == "osx" else "ctrl"
+    panel.add_regions(
+        KEY,
+        [sublime.Region(0)],
+        annotations=[f"{html.escape(title)} · {key}+enter saves, esc closes"],
+        annotation_color=view.style_for_scope("region.yellowish").get("foreground", "#fa0"),
+        flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
+    )
+    editors[window.id()] = Editor(draft_key, view, save)
+    window.run_command("show_panel", {"panel": f"output.{EDITOR_PANEL}"})
+    window.focus_view(panel)
+
+
+def keep_draft(window: sublime.Window) -> None:
+    """Remember what is in the editor, in case it was closed without saving."""
+    editor = editors.pop(window.id(), None)
+    panel = window.find_output_panel(EDITOR_PANEL)
+    if editor and panel:
+        drafts[editor.draft_key] = panel.substr(sublime.Region(0, panel.size()))
+
+
+class gs_comment_editor_save(TextCommand):
+    def run(self, edit: sublime.Edit) -> None:
+        panel = self.view
+        window = panel.window()
+        if not window or not (editor := editors.get(window.id())):
+            return
+        try:
+            editor.save(panel.substr(sublime.Region(0, panel.size())))
+        except CommentsError as e:
+            flash(panel, str(e))
+            return
+
+        del editors[window.id()]
+        drafts.pop(editor.draft_key, None)
+        window.run_command("hide_panel", {"panel": f"output.{EDITOR_PANEL}"})
+        window.focus_view(editor.view)
+        refresh_visible_views()

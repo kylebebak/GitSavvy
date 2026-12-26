@@ -278,6 +278,9 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | `tab` | Switch between unstaged and staged changes |
 | `n` / `p` | Go to the next / previous commit of the file |
 | `a` / `b` | Fold the added / removed lines, to see the file before / after |
+| `r` | Comment on the line or selection, or reply to a comment |
+| `e` / `x` | Edit your last comment / resolve the thread (`X` reopens it) |
+| `}` / `{` | Go to the next / previous comment |
 | `o` | Open the file at the cursor |
 | `?` | Show all keys |
 

@@ -288,5 +288,18 @@
         "keys": ["super+enter"],
         "command": "noop",
         "context": [{ "key": "setting.git_savvy.single_line_input_panel" }]
+    },
+
+    ////////////////////
+    // COMMENT EDITOR //
+    ////////////////////
+
+    {
+        "keys": ["super+enter"],
+        "command": "gs_comment_editor_save",
+        "context": [
+            { "key": "setting.command_mode", "operator": "equal", "operand": false },
+            { "key": "setting.git_savvy.comment_editor", "operator": "equal", "operand": true }
+        ]
     }
 ]

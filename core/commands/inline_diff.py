@@ -627,6 +627,8 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         with reapply_possible_fold(view):
             replace_view_content(view, inline_diff_contents)
             view.set_name(title)
+            # They take space, so draw them before scrolling
+            view.run_command("gs_comments_refresh")
 
             if match_position:
                 row, col, row_offset = match_position

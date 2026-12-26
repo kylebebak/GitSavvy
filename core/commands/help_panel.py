@@ -163,6 +163,11 @@ class gs_inline_diff_help_panel(GsAbstractOpenHelpPanel):
     [,]/[.]        go to previous/next hunk (also: [k]/[j] in vintageous mode)
     [alt+,]/[alt+.]  same, but also stop at staged changes
 
+    ### Comments ###
+    [r]            comment on the line or selection, or reply
+    [e]            edit your last comment
+    [x]/[X]        resolve thread, reopen it
+    [{{]/[}}]        go to previous/next thread
 
     ### Other ####
     [?]            show this help popup

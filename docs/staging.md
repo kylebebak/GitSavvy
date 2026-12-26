@@ -14,7 +14,7 @@ While the cursor is positioned at a hunk, you can stage that hunk by pressing `h
 
 You also have the option of resetting hunks.  To do so, press `H` (shift-H).  This will cause changes made in that hunk to be removed from the file in the working directory.  You can also reverse individual lines by positioning the cursor and pressing `L`.  Keep in mind that these actions **are** destructive.  They're refused on untracked files, because git has no copy of those.
 
-If at any time you would like to refresh the view, press `r`.  It will be refreshed automatically whenever you leave the view and then return.
+The view is refreshed automatically whenever you leave the view and then return.
 
 An undo mechanism is also provided.  To undo, press `SUPER-z` on Linux/OSX or `CTRL-z` on Windows.  This is especially useful if you mistakenly reverted a hunk/line and want to get it back.  A full history is kept so that you can undo multiple actions.
 

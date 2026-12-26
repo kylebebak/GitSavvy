@@ -5,6 +5,7 @@ from .branch import *
 from .changelog import *
 from .checkout import *
 from .cherry_pick import *
+from .comments import *
 from .commit import *
 from .commit_compare import *
 from .config import *

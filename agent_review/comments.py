@@ -221,6 +221,13 @@ def resolve(repo: Repo, thread_id: str) -> None:
         find_open(threads, thread_id)["resolved_at"] = now()
 
 
+def reopen(repo: Repo, thread_id: str) -> None:
+    with update(repo) as threads:
+        for thread in threads:
+            if thread["id"] == thread_id:
+                thread["resolved_at"] = None
+
+
 # FINDING THE COMMENTED LINES AGAIN
 
 
