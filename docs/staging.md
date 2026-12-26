@@ -4,13 +4,13 @@
 
 Running this command will open a special "Inline Diff" view related to the open file.  All changes made to the file will be displayed inline; removed lines are displayed in red, and added lines are displayed in green.  All lines keep their syntax highlighting.  You can change the red and green with the `inline_diff` entry of the `colors` setting.
 
-A blue dot in the gutter marks added lines that are already staged.  Staged removals have no line to mark, but they count towards the number of staged hunks shown in the status bar.
+Added lines that are already staged have a blue background and a blue dot in the gutter.  Staged removals have no line to mark, but they count towards the number of staged hunks shown in the status bar.  Press `tab` to see and unstage them.
 
-While in this view, you can navigate between changed hunks using the `,` and `.` keys.  `,` will take you to the previous hunk and `.` will take you to the next hunk. If you have the `inline_diff_auto_scroll` setting set to `true`, the cursor will be automatically placed on the first hunk when the view is opened.
+While in this view, you can navigate between changed hunks using the `,` and `.` keys.  `,` will take you to the previous hunk and `.` will take you to the next hunk.  Use `alt+,` and `alt+.` to also stop at staged changes.  If you have the `inline_diff_auto_scroll` setting set to `true`, the cursor will be automatically placed on the first hunk when the view is opened.
 
 If you'd like to make changes to the file, press `o` and you will be taken to the same cursor position in an editable window.
 
-While the cursor is positioned at a hunk, you can stage that hunk by pressing `h`.  If you'd like to stage a line only, and _not_ the full hunk, move the cursor to the desired line and press `l` (lower-case L).
+While the cursor is positioned at a hunk, you can stage that hunk by pressing `h`.  If you'd like to stage a line only, and _not_ the full hunk, move the cursor to the desired line and press `l` (lower-case L).  On a line that is already staged, the same keys unstage it.
 
 You also have the option of resetting hunks.  To do so, press `H` (shift-H).  This will cause changes made in that hunk to be removed from the file in the working directory.  You can also reverse individual lines by positioning the cursor and pressing `L`.  Keep in mind that these actions **are** destructive.
 

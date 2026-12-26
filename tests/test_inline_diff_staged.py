@@ -1,0 +1,81 @@
+import os
+import subprocess
+
+from GitSavvy.tests.test_git.common import GitRepoTestCase
+
+HEAD = "a\nb\nc\nd\ne\nf\ng\n"
+INDEX = "new\na\nb\nC1\nC2\nd\ne\nf\ng\n"
+WORKING_DIR = "new\na\nb\nC1\nC2\nd\ne\nf\nG\n"
+
+
+class TestStagedHunksInUnstagedView(GitRepoTestCase):
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self._temp_dir, text=True)
+
+    def write(self, content):
+        with open(self.file_path, "w", newline="\n") as f:
+            f.write(content)
+
+    def setUp(self):
+        self.file_path = os.path.join(self._temp_dir, "f.txt")
+        self.write(HEAD)
+        self.git("add", ".")
+        self.git("commit", "-m", "Add f.txt", "--allow-empty")
+        self.write(INDEX)
+        self.git("add", ".")
+        self.write(WORKING_DIR)
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {
+                "repo_path": self._temp_dir,
+                "file_path": self.file_path,
+                "syntax": "Packages/Text/Plain text.tmLanguage",
+                # At "d", to not depend on the auto scroll
+                "match_position": (5, 0, None),
+            },
+        )
+        self.view = self.window.active_view()
+        self.addCleanup(self.view.close)
+
+    def row(self):
+        return self.view.rowcol(self.view.sel()[0].b)[0]
+
+    def navigate(self, **args):
+        self.view.run_command("gs_inline_diff_navigate_hunk", args)
+        return self.row()
+
+    def index(self):
+        return self.git("show", ":f.txt")
+
+    def test_navigation(self):
+        self.assertEqual(self.view.substr(self.view.line(self.view.sel()[0])), "d")
+        self.assertEqual(self.navigate(forward=False, include_staged=True), 3)
+        self.assertEqual(self.navigate(forward=False, include_staged=True), 0)
+        self.assertEqual(self.navigate(forward=True, include_staged=True), 3)
+        self.assertEqual(self.navigate(forward=True), 8)
+
+    def test_highlights_staged_lines(self):
+        regions = [self.view.substr(r) for r in self.view.get_regions("git-savvy-staged-lines")]
+        self.assertEqual(regions, ["new\n", "C1\nC2\n"])
+
+    def test_unstage_hunk_and_undo(self):
+        self.navigate(forward=False, include_staged=True)
+        self.view.run_command("gs_inline_diff_stage_or_reset_hunk")
+        yield lambda: self.index() == "new\na\nb\nc\nd\ne\nf\ng\n"
+        yield lambda: self.view.substr(self.view.line(self.view.sel()[0])) == "C1"
+
+        self.view.run_command("gs_inline_diff_undo")
+        yield lambda: self.index() == INDEX
+
+    def test_unstage_line(self):
+        self.navigate(forward=False, include_staged=True)
+        self.view.run_command("gs_inline_diff_stage_or_reset_line")
+        yield lambda: self.index() == "new\na\nb\nC2\nd\ne\nf\ng\n"
+
+    def test_does_not_discard_staged_lines(self):
+        self.navigate(forward=False, include_staged=True)
+        self.view.run_command("gs_inline_diff_stage_or_reset_hunk", {"reset": True})
+        yield "AWAIT_WORKER"
+        self.assertEqual(self.index(), INDEX)
+        with open(self.file_path) as f:
+            self.assertEqual(f.read(), WORKING_DIR)

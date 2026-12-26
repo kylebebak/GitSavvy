@@ -145,8 +145,8 @@ class gs_inline_diff_help_panel(GsAbstractOpenHelpPanel):
     ### Actions ###
     [tab]          switch between staged/unstaged area
     [a]/[b]        show/hide the a and b (red or green) sides of the diff
-    [l]            stage line, unstage in cached mode
-    [h]            stage hunk, unstage in cached mode
+    [l]            stage line, unstage if already staged
+    [h]            stage hunk, unstage if already staged
     [L]            reset line
     [H]            reset hunk
     [{cr}-z]       undo last action
@@ -160,7 +160,8 @@ class gs_inline_diff_help_panel(GsAbstractOpenHelpPanel):
     [O]            open file revision at hunk
     [g]            show context in graph
     [n]/[p]        show next/previous revision of this file
-    [,]/[.]        go to next/previous hunk (also: [j]/[k] in vintageous mode)
+    [,]/[.]        go to previous/next hunk (also: [k]/[j] in vintageous mode)
+    [alt+,]/[alt+.]  same, but also stop at staged changes
 
 
     ### Other ####

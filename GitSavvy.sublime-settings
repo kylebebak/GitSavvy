@@ -131,7 +131,8 @@
         // of your color scheme.
         "inline_diff": {
             "added": "#2ec85a",
-            "removed": "#f03c46"
+            "removed": "#f03c46",
+            "staged": "#3c8cf0"
         }
     },
 

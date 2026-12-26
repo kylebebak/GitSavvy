@@ -254,13 +254,15 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 **Added in this fork**
 
 - **Syntax highlighting on changed lines.**  Added and removed lines keep their syntax colors, on a green or red background.  Changed characters get a stronger shade.  Previously all changed text was drawn in one color.
-- **Colors that work on dark and light backgrounds.**  The red and green are mixed into the background of your color scheme.  To change them, set `added` and `removed` under `colors` > `inline_diff` in the GitSavvy settings.
+- **Colors that work on dark and light backgrounds.**  The red, green and blue are mixed into the background of your color scheme.  To change them, set `added`, `removed` and `staged` under `colors` > `inline_diff` in the GitSavvy settings.
 - **Gutter markers.**  A green plus marks added lines, and a red minus marks removed lines.  A blue dot marks added lines that are already staged.
+- **Staged lines in place.**  Added lines that are already staged have a blue background.  You can jump to them and unstage them without switching to the staged view.
 - **Staged and unstaged counts.**  The status bar shows both, for example "File has 1 staged and 2 unstaged hunks".
 - **No LSP diagnostics.**  The view mixes old and new code, so linting it only produces noise.
 
 **Fixed in this fork**
 
+- Unstaging a hunk or line puts the old lines back in the right place.  Previously they could end up at the wrong line if there were other staged changes above.
 - Going to the previous or next commit works across file renames.  Previously it failed with a `git show` error.
 - The first version of a file shows its actual content.  Previously it showed the current file, or failed on the first commit of the repository.
 
@@ -269,7 +271,8 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | Key | Action |
 |---|---|
 | `.` / `,` | Go to the next / previous change |
-| `h` / `l` | Stage the hunk / line, or unstage it in the staged view |
+| `alt+.` / `alt+,` | Same, but also stop at staged changes |
+| `h` / `l` | Stage the hunk / line, or unstage it if it is already staged |
 | `H` / `L` | Discard the hunk / line in the working tree |
 | `tab` | Switch between unstaged and staged changes |
 | `n` / `p` | Go to the next / previous commit of the file |

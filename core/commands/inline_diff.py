@@ -61,6 +61,11 @@ class HunkReference(NamedTuple):
     lines: list[str]  # sic! => "line_contents"
 
 
+class StagedLine(NamedTuple):
+    hunk: InlineDiff_Hunk
+    nth_added_line: int
+
+
 DECODE_ERROR_MESSAGE = (
     "Can't decode diff output.  "
     "You may have checked in binary data git doesn't detect, or not UTF-8 "
@@ -69,7 +74,7 @@ DECODE_ERROR_MESSAGE = (
     "Note, however, that diffs with *mixed* encodings are not supported."
 )
 
-DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46"}
+DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46", "staged": "#3c8cf0"}
 LINE_OPACITY = 0.22
 CHAR_OPACITY = 0.42
 
@@ -82,6 +87,8 @@ DIFF_HEADER = """diff --git a/{path} b/{path}
 """
 
 diff_view_hunks: dict[sublime.ViewId, list[HunkReference]] = {}
+# The staged additions visible in a view showing the unstaged diff.
+diff_view_staged_lines: dict[sublime.ViewId, dict[Row, StagedLine]] = {}
 active_on_activated = True
 
 
@@ -108,16 +115,17 @@ def hunk_of_removals_only(hunk):
     return hunk.saved_length == 0 and hunk.head_length > 0
 
 
-def rows_of_staged_lines(staged: list[InlineDiff_Hunk], unstaged: list[InlineDiff_Hunk]) -> list[Row]:
+def find_staged_lines(staged: list[InlineDiff_Hunk], unstaged: list[InlineDiff_Hunk]) -> dict[Row, StagedLine]:
     """
-    Return the rows of staged additions in a view showing the unstaged diff.
+    Return the staged additions, by row, in a view showing the unstaged diff.
 
     The view shows the index with the unstaged additions inserted.  Lines
     changed again since staging are omitted, they're already highlighted.
     """
-    rows = []
+    rows = {}
     for staged_hunk in staged:
-        for line in range(staged_hunk.saved_start, staged_hunk.saved_start + staged_hunk.saved_length):
+        for n in range(staged_hunk.saved_length):
+            line = staged_hunk.saved_start + n
             shift = 0
             for hunk in unstaged:
                 if hunk.head_start + max(hunk.head_length, 1) - 1 < line:
@@ -125,8 +133,38 @@ def rows_of_staged_lines(staged: list[InlineDiff_Hunk], unstaged: list[InlineDif
                 elif hunk.head_length and hunk.head_start <= line:
                     break
             else:
-                rows.append(line - 1 + shift)
+                rows[line - 1 + shift] = StagedLine(staged_hunk, n)
     return rows
+
+
+def group_consecutive_rows(rows: Iterable[Row]) -> list[tuple[Row, Row]]:
+    """Return the `(first, last)` row of each block of consecutive rows."""
+    blocks: list[tuple[Row, Row]] = []
+    for row in sorted(rows):
+        if blocks and blocks[-1][1] == row - 1:
+            blocks[-1] = (blocks[-1][0], row)
+        else:
+            blocks.append((row, row))
+    return blocks
+
+
+def make_unstage_patch(hunk: InlineDiff_Hunk, line_index: int | None = None) -> str:
+    """
+    Return a patch to unstage `hunk`, or only one line of it, using `--reverse`.
+
+    Without context lines, git relies on the line numbers.  The patch is applied
+    to the index, so both sides must use the line numbers of the index.
+    """
+    start = real_saved_start(hunk)
+    lines = hunk.raw_lines[1:]
+    if line_index is not None:
+        start += sum(line[0] == "+" for line in lines[:line_index])
+        # Keep a following "\ No newline at end of file"
+        end = line_index + (2 if lines[line_index + 1 : line_index + 2] and lines[line_index + 1][0] == "\\" else 1)
+        lines = lines[line_index:end]
+    removed = sum(line[0] == "-" for line in lines)
+    added = sum(line[0] == "+" for line in lines)
+    return f"@@ -{start},{removed} +{start},{added} @@\n" + "".join(lines)
 
 
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
@@ -455,9 +493,11 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             self.view.close()
             return
 
-        staged_rows: list[Row] = []
+        staged_lines: dict[Row, StagedLine] = {}
         if is_interactive_diff(self.view):
-            other_diff = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
+            other_diff, encoding = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
+            if not diff:
+                settings.set("git_savvy.inline_diff.encoding", encoding)
             staged, unstaged = (diff, other_diff) if in_cached_mode else (other_diff, diff)
             flash(
                 self.view,
@@ -466,7 +506,7 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                 ),
             )
             if not in_cached_mode:
-                staged_rows = rows_of_staged_lines(staged, unstaged)
+                staged_lines = find_staged_lines(staged, unstaged)
 
         if in_cached_mode:
             original_content = self.get_file_content_at_commit(file_path, "HEAD")
@@ -490,30 +530,32 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         elif base_commit:
             title += f", ({self.get_short_hash(base_commit)}..WORKING DIR)"
         if runs_on_ui_thread:
-            self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
+            self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
         else:
-            enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_rows)
+            enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
 
     def get_other_side_of_index(
         self, file_path: str, in_cached_mode: bool, ignore_eol_ws: bool
-    ) -> list[InlineDiff_Hunk]:
-        """Return the unstaged hunks in cached mode, otherwise the staged ones."""
+    ) -> tuple[list[InlineDiff_Hunk], str]:
+        """Return the unstaged hunks in cached mode, otherwise the staged ones, and their encoding."""
+        raw_diff_output = self.git(
+            "diff",
+            "--no-color",
+            "-U0",
+            "--ignore-space-at-eol" if ignore_eol_ws else None,
+            None if in_cached_mode else "--cached",
+            "--",
+            file_path,
+            decode=False,
+        )
         try:
-            return util.parse_diff(
-                self.git(
-                    "diff",
-                    "--no-color",
-                    "-U0",
-                    "--ignore-space-at-eol" if ignore_eol_ws else None,
-                    None if in_cached_mode else "--cached",
-                    "--",
-                    file_path,
-                )
-            )
-        except UnsupportedCombinedDiff:
-            return []
+            raw_diff, encoding = self.try_decode(raw_diff_output, self.get_encoding_candidates())
+            return util.parse_diff(raw_diff), encoding
+        except UnicodeDecodeError, UnsupportedCombinedDiff:
+            return [], "utf-8"
 
-    def draw(self, view, title, match_position, inline_diff_contents, hunks, staged_rows):
+    def draw(self, view, title, match_position, inline_diff_contents, hunks, staged_lines):
+        diff_view_staged_lines[view.id()] = staged_lines
         navigate_to_first_hunk = (
             match_position is None
             and view.size() == 0  # t.i. only on the initial draw!
@@ -531,10 +573,10 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             elif navigate_to_first_hunk:
                 view.run_command("gs_inline_diff_navigate_hunk")
 
-            self.highlight_regions(hunks)
+            self.highlight_regions(hunks, staged_lines)
             view.add_regions(
                 "git-savvy-staged-gutter",
-                [sublime.Region(view.text_point(row, 0)) for row in staged_rows],
+                [sublime.Region(view.text_point(row, 0)) for row in staged_lines],
                 scope="region.bluish",
                 icon="dot",
                 flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
@@ -585,12 +627,12 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
         diff_view_hunks[self.view.id()] = hunks
         return "".join(lines), hunks
 
-    def highlight_regions(self, replaced_lines: list[HunkReference]) -> None:
+    def highlight_regions(self, replaced_lines: list[HunkReference], staged_rows: Iterable[Row]) -> None:
         """
         Given an array of tuples, where each tuple contains the start and end
         of an inlined diff hunk as well as an array of line-types (add/remove)
         for the lines in that hunk, highlight the added regions in green and
-        the removed regions in red.
+        the removed regions in red.  Highlight `staged_rows` in blue.
         """
         add_regions: list[sublime.Region] = []
         add_bold_regions = []
@@ -636,7 +678,17 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
                         region_end = add_start + change.new_end
                         add_bold_regions.append(sublime.Region(region_start, region_end))
 
-        self.draw_regions({"added": (add_regions, add_bold_regions), "removed": (remove_regions, remove_bold_regions)})
+        staged_regions = [
+            sublime.Region(self.view.text_point(first, 0), self.view.full_line(self.view.text_point(last, 0)).b)
+            for first, last in group_consecutive_rows(staged_rows)
+        ]
+        self.draw_regions(
+            {
+                "added": (add_regions, add_bold_regions),
+                "removed": (remove_regions, remove_bold_regions),
+                "staged": (staged_regions, []),
+            }
+        )
 
     def draw_regions(self, regions_by_type: dict[str, tuple[list[sublime.Region], list[sublime.Region]]]) -> None:
         view = self.view
@@ -844,7 +896,13 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
             return
 
         row, _ = self.view.rowcol(frozen_sel[0].begin())
-        diff_lines = self.get_diff_from_line(row, reset)
+        on_staged_line = row in diff_view_staged_lines.get(self.view.id(), {})
+        if on_staged_line and reset:
+            flash(self.view, "Can't discard staged changes.  Unstage first.")
+            return
+
+        unstage = in_cached_mode or on_staged_line
+        diff_lines = self.get_unstage_diff(row) if unstage else self.get_diff_from_line(row, reset)
         if not diff_lines:
             flash(self.view, "Not on a hunk.")
             return
@@ -861,18 +919,15 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         # 2) The user is in non-cached mode and wants to undo a line/hunk, so
         #    DO apply the patch in reverse, and do apply it both against the
         #    index and the working tree.
-        # 3) The user is in cached mode and wants to undo a line/hunk, so DO
-        #    apply the patch in reverse, but only apply it against the cached/
-        #    indexed file.
-        #
-        # Note: When in cached mode, the action taken will always be to apply
-        #       the patch in reverse only to the index.
+        # 3) The user is in cached mode, or on a staged line in non-cached
+        #    mode, and wants to unstage a line/hunk, so DO apply the patch in
+        #    reverse, but only apply it against the cached/indexed file.
 
         args = [
             "apply",
             "--unidiff-zero",
-            "--reverse" if (reset or in_cached_mode) else None,
-            "--cached" if (not reset or in_cached_mode) else None,
+            "--reverse" if (reset or unstage) else None,
+            "--cached" if not reset else None,
             ignore_ws,
             "-",
         ]
@@ -881,7 +936,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         self.git(*args, stdin=full_diff, stdin_encoding=encoding)
         self.save_to_history(args, full_diff, encoding)
 
-        if reset or in_cached_mode or self.name() == "gs_inline_diff_stage_or_reset_line":
+        if reset or in_cached_mode or (self.name() == "gs_inline_diff_stage_or_reset_line" and not on_staged_line):
             cur_pos = None
         else:
             cur_pos = capture_cur_position(self.view)
@@ -900,6 +955,21 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         history = self.view.settings().get("git_savvy.inline_diff.history") or []
         history.append((args, full_diff, encoding))
         self.view.settings().set("git_savvy.inline_diff.history", history)
+
+    def get_unstage_diff(self, row: Row) -> str | None:
+        only_line = self.name() == "gs_inline_diff_stage_or_reset_line"
+        if staged_line := diff_view_staged_lines.get(self.view.id(), {}).get(row):
+            hunk, nth_added_line = staged_line
+            added_lines = [i for i, line in enumerate(hunk.raw_lines[1:]) if line[0] == "+"]
+            return make_unstage_patch(hunk, added_lines[nth_added_line] if only_line else None)
+
+        for hunk_ref in diff_view_hunks[self.view.id()]:
+            if hunk_ref.section_start <= row < hunk_ref.section_end:
+                line_index = row - hunk_ref.section_start
+                if only_line and hunk_ref.line_types[line_index] == "\\":
+                    return None
+                return make_unstage_patch(hunk_ref.hunk, line_index if only_line else None)
+        return None
 
     def get_diff_from_line(self, row: Row, reset: bool) -> str | None:
         raise NotImplementedError
@@ -1213,17 +1283,26 @@ def closest_hunk_ref_before_line(hunks: list[HunkReference], line: LineNo) -> Hu
 class gs_inline_diff_navigate_hunk(GsNavigate):
     """
     Navigate to the next/previous hunk that appears after the current cursor
-    position.
+    position.  With `include_staged`, also stop at the staged lines shown in
+    the unstaged diff.
     """
 
     offset = 0
     log_position = True
     first_region_may_expand_to_bof = False
 
+    def run(self, edit, forward=True, include_staged=False):
+        self.include_staged = include_staged
+        super().run(edit, forward)
+
     def get_available_regions(self):
+        sections = [(hunk.section_start, hunk.section_end) for hunk in diff_view_hunks[self.view.id()]]
+        if self.include_staged:
+            staged_lines = diff_view_staged_lines.get(self.view.id(), {})
+            sections += [(first, last + 1) for first, last in group_consecutive_rows(staged_lines)]
         return [
-            sublime.Region(self.view.text_point(hunk.section_start, 0), self.view.text_point(hunk.section_end + 1, 0))
-            for hunk in diff_view_hunks[self.view.id()]
+            sublime.Region(self.view.text_point(start, 0), self.view.text_point(end + 1, 0))
+            for start, end in sorted(sections)
         ]
 
 

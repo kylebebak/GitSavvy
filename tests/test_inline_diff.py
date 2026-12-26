@@ -2,7 +2,7 @@ import sublime
 from unittesting import DeferrableTestCase
 
 from GitSavvy.common.util.parse_diff import Hunk
-from GitSavvy.core.commands.inline_diff import rows_of_staged_lines, subtract_regions
+from GitSavvy.core.commands.inline_diff import find_staged_lines, make_unstage_patch, subtract_regions
 from GitSavvy.tests.parameterized import parameterized as p
 
 
@@ -10,7 +10,7 @@ def hunk(head_start, head_length, saved_start, saved_length):
     return Hunk([], [], head_start, head_length, saved_start, saved_length)
 
 
-class TestRowsOfStagedLines(DeferrableTestCase):
+class TestFindStagedLines(DeferrableTestCase):
     @p.expand(
         [
             ("nothing unstaged", [hunk(1, 0, 2, 2)], [], [1, 2]),
@@ -22,7 +22,25 @@ class TestRowsOfStagedLines(DeferrableTestCase):
         ]
     )
     def test_rows(self, _, staged, unstaged, expected):
-        self.assertEqual(rows_of_staged_lines(staged, unstaged), expected)
+        self.assertEqual(list(find_staged_lines(staged, unstaged)), expected)
+
+
+class TestMakeUnstagePatch(DeferrableTestCase):
+    CHANGE = ["@@ -2,2 +5,2 @@\n", "-a\n", "-b\n", "+c\n", "+d\n"]
+    REMOVAL = ["@@ -8 +6,0 @@\n", "-a\n"]
+    NO_EOL = ["@@ -3,0 +4 @@\n", "+a\n", "\\ No newline at end of file\n"]
+
+    @p.expand(
+        [
+            ("hunk", CHANGE, (2, 2, 5, 2), None, "@@ -5,2 +5,2 @@\n-a\n-b\n+c\n+d\n"),
+            ("removed line", CHANGE, (2, 2, 5, 2), 1, "@@ -5,1 +5,0 @@\n-b\n"),
+            ("added line", CHANGE, (2, 2, 5, 2), 3, "@@ -6,0 +6,1 @@\n+d\n"),
+            ("removal only", REMOVAL, (8, 1, 6, 0), None, "@@ -7,1 +7,0 @@\n-a\n"),
+            ("no newline", NO_EOL, (3, 0, 4, 1), 0, "@@ -4,0 +4,1 @@\n+a\n\\ No newline at end of file\n"),
+        ]
+    )
+    def test_patch(self, _, raw_lines, positions, line_index, expected):
+        self.assertEqual(make_unstage_patch(Hunk(raw_lines, [], *positions), line_index), expected)
 
 
 class TestSubtractRegions(DeferrableTestCase):
