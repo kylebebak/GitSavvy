@@ -281,6 +281,7 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | `r` | Comment on the line or selection, or reply to a comment |
 | `e` / `x` | Edit your last comment / resolve the thread (`X` reopens it) |
 | `}` / `{` | Go to the next / previous comment |
+| `R` | Show all open comments |
 | `o` | Open the file at the cursor |
 | `?` | Show all keys |
 
@@ -294,6 +295,18 @@ To open the view with a shortcut, add these to your key bindings.  The second on
 ```
 
 See [the docs](docs/staging.md#git-diff-current-file-inline) for more.
+
+## Review Comments for Coding Agents
+
+Press `r` in the inline diff to comment on a line or selection, then ask your agent to address your comments.  Its replies show up below the code.  `git: review comments`, or `R` in the inline diff, shows all open threads with the code around them.  There, `.` and `,` move between threads and `o` opens the inline diff.
+
+Comments belong to a branch, not a commit, and stay open until you resolve them.  They are stored in `~/.local/share/gitsavvy/comments`, outside of your repository.
+
+Agents learn how to read and answer comments from a skill.  To install it for Claude Code, run this in the root of this repository:
+
+```
+ln -s "$PWD/agent_review" ~/.claude/skills/gitsavvy-comments
+```
 
 ## Changes in the Gutter
 
