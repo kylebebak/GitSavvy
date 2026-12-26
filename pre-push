@@ -8,6 +8,6 @@ ty check
 # The tests run inside Sublime Text, which writes the results to a file
 out=$(mktemp)
 subl --background --command "unit_testing {\"package\": \"GitSavvy\", \"output\": \"$out\"}"
-until grep -q "^UnitTesting: Done" "$out"; do sleep 1; done
+for _ in {1..60}; do grep -q "^UnitTesting: Done" "$out" && break; sleep 1; done
 sed -n '/^======/,$p' "$out"  # failures
 tail -n 5 "$out" | grep "^OK"
