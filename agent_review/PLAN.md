@@ -1,6 +1,6 @@
 # Agent review: comments in the inline diff
 
-Status: in progress on branch `agent-review`. Step 1 of the build order is done.
+Status: everything in the build order is implemented on branch `agent-review`.
 
 ## Goal
 
@@ -27,10 +27,14 @@ agent_review/
   SKILL.md        the skill
   comments.py     storage, line matching and the agent's CLI (standard library only)
 core/commands/
-  comments.py     cards, editor panel, polling, comments view
+  comments.py            cards, editor panel, polling
+  comments_placement.py  finds the rows that show a comment
+  comments_view.py       the view of all open threads
 tests/
   test_comments_store.py
   test_comments.py
+  test_comments_view.py
+  test_inline_diff_untracked.py
 ```
 
 GitSavvy imports `agent_review/comments.py`, so the plugin and the agent run the same code. The agent runs it with whatever `python3` is on its PATH, so this one file has to avoid syntax that needs Python 3.14, and ruff has to be told so.
@@ -91,8 +95,8 @@ Tests: moved, edited, deleted and duplicated lines, two writers at once, worktre
 
 **Cards.** Phantoms below the last commented line, one bordered box per message. The header shows the author, the age, "outdated" when it applies, and links to reply, edit and resolve.
 
-- Working tree and staged diffs show every open thread for the file.
-- Historical diffs show a thread only if its text is found in that version.
+- Working tree diffs show every open thread for the file.
+- Staged and historical diffs show a thread only if its text is found in that version.
 
 **Keys**, all unused in the inline diff today:
 
@@ -100,7 +104,7 @@ Tests: moved, edited, deleted and duplicated lines, two writers at once, worktre
 | --- | --- |
 | `r` | Comment on the line or selection, or reply if the cursor is on a thread |
 | `e` | Edit your last message in the thread |
-| `x` | Resolve the thread |
+| `x` / `X` | Resolve the thread / reopen the one resolved last |
 | `}` / `{` | Next / previous thread |
 | `R` | Open the comments view |
 
@@ -155,6 +159,11 @@ One commit each, with its tests and a short README entry when the user can see t
 3. Cards, editor, keys and polling
 4. Comments view
 5. Skill, and a full round trip with a real agent
+
+## Known limits
+
+- Renaming a file leaves its comments at the old path. They stay in the comments view, but the inline diff of the renamed file doesn't show them.
+- Renaming a branch hides its comments.
 
 ## Not now
 
