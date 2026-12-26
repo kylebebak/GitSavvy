@@ -78,6 +78,15 @@ class TestCommentsView(CommentsTestCase):
         self.assertEqual(self.line(view), "line 29")
         self.assertEqual(len(self.shown(view)), 1)
 
+    def test_opens_from_status_view(self):
+        self.add("f.txt", 1)
+        self.window.run_command("gs_show_status")
+        status_view = self.window.active_view()
+        self.addCleanup(status_view.close)
+        self.assertTrue(status_view.settings().get("git_savvy.status_view"))
+        view = self.open_comments()
+        self.assertEqual(self.header(view), "1 open, 0 waiting for you")
+
     def test_answer_and_resolve_in_place(self):
         first = self.add("f.txt", 1, body="1")
         second = self.add("f.txt", 8, body="2")

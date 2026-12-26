@@ -123,7 +123,7 @@ Staging a line or hunk runs `git add --intent-to-add` first, and then the normal
 A view of every open thread on the branch, with the code around it, written in diff format:
 
 ```
-  COMMENTS: GitSavvy, agent-review
+  AGENT REVIEW: GitSavvy, agent-review
   3 open, 1 waiting for you
 
 diff --git a/core/commands/gutter.py b/core/commands/gutter.py
@@ -141,7 +141,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 - Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
 - `.` and `,` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
-- It opens with `R` or from the command palette, and updates the same way as the inline diff.
+- It opens with `R` in the inline diff or the status view, or with `GitSavvy: Agent Review` in the command palette, and updates the same way as the inline diff.
 - It has no staging.
 
 ## 5. Skill: `SKILL.md`

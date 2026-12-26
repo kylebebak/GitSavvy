@@ -298,7 +298,7 @@ See [the docs](docs/staging.md#git-diff-current-file-inline) for more.
 
 ## Review Comments for Coding Agents
 
-Press `r` in the inline diff to comment on a line or selection, then ask your agent to address your comments.  Its replies show up below the code.  `git: review comments`, or `R` in the inline diff, shows all open threads with the code around them.  There, `.` and `,` move between threads and `o` opens the inline diff.
+Press `r` in the inline diff to comment on a line or selection, then ask your agent to address your comments.  Its replies show up below the code.  `GitSavvy: Agent Review` in the command palette, or `R` in the status view or the inline diff, shows all open threads with the code around them.  There, `.` and `,` move between threads and `o` opens the inline diff.
 
 Comments belong to a branch, not a commit, and stay open until you resolve them.  They are stored in `~/.local/share/gitsavvy/comments`, outside of your repository.
 

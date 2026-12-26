@@ -170,6 +170,7 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
       [O]         show most recent commit
       [g]         show graph repo history
       [G]         show overview of branches and tags
+      [R]         show agent review comments
       [?]         toggle this help menu
       [tab]       transition to next dashboard
       [shift-tab] transition to previous dashboard

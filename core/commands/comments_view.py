@@ -54,7 +54,7 @@ class gs_comments_view(WindowCommand, GitCommand):
                 self.window,
                 "comments",
                 {
-                    "title": f"COMMENTS: {os.path.basename(repo_path)}",
+                    "title": f"AGENT REVIEW: {os.path.basename(repo_path)}",
                     "syntax": "Packages/GitSavvy/syntax/diff_view.sublime-syntax",
                     "git_savvy.repo_path": repo_path,
                     # Otherwise long comments don't wrap either
@@ -125,7 +125,7 @@ def make_document(repo: Repo, threads: list[Thread], files: dict[str, list[Typed
     waiting = sum(not store.waits_for_agent(t) for t in threads)
     output = [
         "",
-        f"  COMMENTS: {os.path.basename(repo.root)}, {repo.branch}",
+        f"  AGENT REVIEW: {os.path.basename(repo.root)}, {repo.branch}",
         f"  {len(threads)} open, {waiting} waiting for you" if threads else "  No open comments",
         "",
         "--",

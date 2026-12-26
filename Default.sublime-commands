@@ -318,7 +318,7 @@
         "args": { "recursive": true }
     },
     {
-        "caption": "git: review comments",
+        "caption": "GitSavvy: Agent Review",
         "command": "gs_comments_view"
     },
     {
