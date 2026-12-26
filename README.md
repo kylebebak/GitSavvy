@@ -253,18 +253,18 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 
 **Added in this fork**
 
-- **Syntax highlighting on changed lines.**  Added and removed lines keep their syntax colors, on a green or red background.  Changed characters get a stronger shade.  Previously all changed text was drawn in one color.
-- **Colors that work on dark and light backgrounds.**  The red, green and blue are mixed into the background of your color scheme.  To change them, set `added`, `removed` and `staged` under `colors` > `inline_diff` in the GitSavvy settings.
-- **Gutter markers.**  A green plus marks added lines, and a red minus marks removed lines.  A blue dot marks added lines that are already staged.
-- **Staged lines in place.**  Added lines that are already staged have a blue background.  You can jump to them and unstage them without switching to the staged view.
-- **Staged and unstaged counts.**  The status bar shows both, for example "File has 1 staged and 2 unstaged hunks".
-- **No LSP diagnostics.**  The view mixes old and new code, so linting it only produces noise.
+- **Syntax highlighting on changed lines**, on a green or red background.  Changed characters get a stronger shade.
+- **Staged lines in blue.**  Jump to them and unstage them without leaving the view.
+- **Gutter markers:** plus for added, minus for removed, blue dot for staged.
+- **Staged and unstaged hunk counts** in the status bar.
+- **Colors that fit dark and light color schemes.**  Change them with `added`, `removed` and `staged` under `colors` > `inline_diff` in the settings.
+- **No LSP diagnostics**, because the view mixes old and new code.
 
 **Fixed in this fork**
 
-- Unstaging a hunk or line puts the old lines back in the right place.  Previously they could end up at the wrong line if there were other staged changes above.
-- Going to the previous or next commit works across file renames.  Previously it failed with a `git show` error.
-- The first version of a file shows its actual content.  Previously it showed the current file, or failed on the first commit of the repository.
+- Unstaging could change the wrong line if there were other staged changes above it.
+- Going to the previous or next commit failed across file renames.
+- The first version of a file showed the wrong content, or failed.
 
 **Keys**
 
