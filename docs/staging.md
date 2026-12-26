@@ -12,7 +12,7 @@ If you'd like to make changes to the file, press `o` and you will be taken to th
 
 While the cursor is positioned at a hunk, you can stage that hunk by pressing `h`.  If you'd like to stage a line only, and _not_ the full hunk, move the cursor to the desired line and press `l` (lower-case L).  On a line that is already staged, the same keys unstage it.
 
-You also have the option of resetting hunks.  To do so, press `H` (shift-H).  This will cause changes made in that hunk to be removed from the file in the working directory.  You can also reverse individual lines by positioning the cursor and pressing `L`.  Keep in mind that these actions **are** destructive.
+You also have the option of resetting hunks.  To do so, press `H` (shift-H).  This will cause changes made in that hunk to be removed from the file in the working directory.  You can also reverse individual lines by positioning the cursor and pressing `L`.  Keep in mind that these actions **are** destructive.  They're refused on untracked files, because git has no copy of those.
 
 If at any time you would like to refresh the view, press `r`.  It will be refreshed automatically whenever you leave the view and then return.
 

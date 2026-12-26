@@ -8,6 +8,7 @@ import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
 from ...common import util
+from ..exceptions import GitSavvyError
 from ..git_command import GitCommand
 from ..git_mixins.history import EMPTY_TREE
 from ..inline_diff_colors import ColorPair, blend, ensure_rules, group_by_text_color, scope_for
@@ -77,6 +78,8 @@ DECODE_ERROR_MESSAGE = (
 DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46", "staged": "#3c8cf0"}
 LINE_OPACITY = 0.22
 CHAR_OPACITY = 0.42
+
+EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
 INLINE_DIFF_TITLE = "INLINE: {}"
 INLINE_DIFF_CACHED_TITLE = "INLINE: {}, STAGE"
@@ -421,7 +424,39 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
         diff_view.run_command("gs_inline_diff_refresh", {"match_position": match_position, "sync": True})
 
 
-class gs_inline_diff_refresh(TextCommand, GitCommand):
+class InlineDiffIndexMixin(GitCommand):
+    def is_untracked(self, file_path: str) -> bool:
+        return bool(self.git("ls-files", "--others", "--", file_path))
+
+    def apply_patch(self, args: list[str | None], patch: str, encoding: str) -> None:
+        """
+        Run `git apply` for the current file.
+
+        Files must be in the index to stage only parts of them.  Add untracked
+        files before, and remove them again if nothing is left staged.
+        """
+        file_path = self.file_path
+        assert file_path
+        only_index = "--cached" in args
+        was_untracked = only_index and self.is_untracked(file_path)
+        if was_untracked:
+            self.intent_to_add(file_path)
+        try:
+            self.git(*args, stdin=patch, stdin_encoding=encoding)
+        except GitSavvyError:
+            if was_untracked:
+                self.undo_intent_to_add(file_path)
+            raise
+        if only_index and self.is_new_and_empty_in_index(file_path):
+            self.undo_intent_to_add(file_path)
+
+    def is_new_and_empty_in_index(self, file_path: str) -> bool:
+        if EMPTY_BLOB not in self.git("ls-files", "--stage", "--", file_path):
+            return False
+        return bool(self.git("diff", "--cached", "--name-only", "--diff-filter=A", "--", file_path))
+
+
+class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
     """
     Diff one version of a file (the base) against another, and display the
     changes inline.
@@ -488,10 +523,20 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             self.view.close()
             return
 
-        if not diff and self.is_probably_untracked_file(file_path):
-            flash(self.view, "Inline-diff cannot be displayed for untracked files.")
-            self.view.close()
-            return
+        if not diff and is_interactive_diff(self.view) and self.is_untracked(file_path):
+            if in_cached_mode:
+                in_cached_mode = False
+                settings.set("git_savvy.inline_diff_view.in_cached_mode", False)
+            try:
+                raw_diff, encoding = self.try_decode(
+                    self.diff_untracked_file(file_path), self.get_encoding_candidates()
+                )
+            except UnicodeDecodeError:
+                sublime.error_message(DECODE_ERROR_MESSAGE)
+                self.view.close()
+                return
+            settings.set("git_savvy.inline_diff.encoding", encoding)
+            diff = util.parse_diff(raw_diff)
 
         staged_lines: dict[Row, StagedLine] = {}
         if is_interactive_diff(self.view):
@@ -508,7 +553,9 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             if not in_cached_mode:
                 staged_lines = find_staged_lines(staged, unstaged)
 
-        if in_cached_mode:
+        if "\nnew file mode " in raw_diff:
+            original_content = ""
+        elif in_cached_mode:
             original_content = self.get_file_content_at_commit(file_path, "HEAD")
         elif target_commit and not base_commit:
             # For historical diffs, not having a `base_commit` means we
@@ -533,6 +580,21 @@ class gs_inline_diff_refresh(TextCommand, GitCommand):
             self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
         else:
             enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
+
+    def diff_untracked_file(self, file_path: str) -> bytes:
+        return self.git(
+            "diff",
+            "--no-index",
+            "--no-color",
+            "--no-ext-diff",
+            "-U0",
+            "--",
+            os.devnull,
+            file_path,
+            decode=False,
+            throw_on_error=False,  # exits with 1 if there are differences
+            show_panel_on_error=False,
+        )
 
     def get_other_side_of_index(
         self, file_path: str, in_cached_mode: bool, ignore_eol_ws: bool
@@ -868,7 +930,7 @@ class GsInlineDiffFocusEventListener(EventListener):
                 other_view.run_command("gs_inline_diff_refresh", {"sync": False})
 
 
-class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
+class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
     """
     Base class for any stage or reset operation in the inline-diff view.
     Determine the line number of the current cursor location, and use that
@@ -885,6 +947,11 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         in_cached_mode = self.view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
         if in_cached_mode and reset:
             flash(self.view, "Can't discard staged changes.  Unstage first.")
+            return None
+
+        file_path = self.file_path
+        if reset and file_path and self.is_untracked(file_path):
+            flash(self.view, "Can't discard an untracked file, git has no copy of it.")
             return None
 
         ignore_ws = (
@@ -933,7 +1000,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, GitCommand):
         ]
         encoding = self.view.settings().get("git_savvy.inline_diff.encoding", "utf-8")
 
-        self.git(*args, stdin=full_diff, stdin_encoding=encoding)
+        self.apply_patch(args, full_diff, encoding)
         self.save_to_history(args, full_diff, encoding)
 
         if reset or in_cached_mode or (self.name() == "gs_inline_diff_stage_or_reset_line" and not on_staged_line):
@@ -1306,7 +1373,7 @@ class gs_inline_diff_navigate_hunk(GsNavigate):
         ]
 
 
-class gs_inline_diff_undo(TextCommand, GitCommand):
+class gs_inline_diff_undo(TextCommand, InlineDiffIndexMixin):
     """
     Undo the last action taken in the inline-diff view, if possible.
     """
@@ -1328,7 +1395,7 @@ class gs_inline_diff_undo(TextCommand, GitCommand):
         was_reset = last_args[2] and not last_args[3]
         last_args[2] = "--reverse" if not last_args[2] else None
 
-        self.git(*last_args, stdin=last_stdin, stdin_encoding=encoding)
+        self.apply_patch(last_args, last_stdin, encoding)
         self.view.settings().set("git_savvy.inline_diff.history", history)
 
         cur_pos = capture_cur_position(self.view) if not was_reset else None

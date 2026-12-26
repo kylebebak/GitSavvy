@@ -255,6 +255,7 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 
 - **Syntax highlighting on changed lines**, on a green or red background.  Changed characters get a stronger shade.
 - **Staged lines in blue.**  Jump to them and unstage them without leaving the view.
+- **Untracked files** show as all added, and you can stage parts of them.
 - **Gutter markers:** plus for added, minus for removed, blue dot for staged.
 - **Staged and unstaged hunk counts** in the status bar.
 - **Colors that fit dark and light color schemes.**  Change them with `added`, `removed` and `staged` under `colors` > `inline_diff` in the settings.
