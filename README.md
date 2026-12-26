@@ -291,6 +291,17 @@ To open the view with a shortcut, add these to your key bindings.  The second on
 
 See [the docs](docs/staging.md#git-diff-current-file-inline) for more.
 
+## Changes in the Gutter
+
+While you edit a file, the gutter marks what changed since `HEAD`, including unsaved changes: plus for added, minus on the line below removed ones, orange square for changed.  This replaces the GitGutter package, so uninstall that one.
+
+To jump between changes, add key bindings, for example:
+
+```
+  { "keys": ["super+shift+option+j"], "command": "gs_navigate_change", "args": { "forward": true } },
+  { "keys": ["super+shift+option+k"], "command": "gs_navigate_change", "args": { "forward": false } },
+```
+
 ## Git Diff View
 GitSavvy provides a `git diff` view that allows users to stage, unstage, and reset (discard) files, hunks, or individual lines.
 

@@ -14,6 +14,7 @@ from .diff import *
 from .fetch import *
 from .fixup import *
 from .flow import *
+from .gutter import *
 from .help_panel import *
 from .ignore import *
 from .init import *
