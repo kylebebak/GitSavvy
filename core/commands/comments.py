@@ -21,6 +21,8 @@ from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
 from ..utils import flash
 from ..view import visible_views
+from .comments_placement import DiffLines, ShownThread, place_thread
+from .comments_view import CommentsDocumentMixin, is_comments_view
 from .inline_diff import diff_view_hunks, is_inline_diff_view
 from .line_blame import time_ago
 from .navigate import GsNavigate
@@ -39,8 +41,6 @@ __all__ = (
 
 from collections.abc import Callable
 from typing import NamedTuple
-
-from ..types import Row
 
 KEY = "gitsavvy-comments"
 EDITOR_PANEL = "gitsavvy-comment"
@@ -68,22 +68,6 @@ TEMPLATE = """
 """
 
 
-class ShownThread(NamedTuple):
-    thread: Thread
-    first: Row
-    last: Row
-    outdated: bool
-
-
-class DiffLines(NamedTuple):
-    """The old and the new version of a file, and the rows showing them."""
-
-    old: list[str]
-    old_rows: list[Row]
-    new: list[str]
-    new_rows: list[Row]
-
-
 class ViewState(NamedTuple):
     store_path: str
     modified_at: int | None
@@ -109,8 +93,10 @@ is_polling = False
 
 class GsCommentsListener(EventListener):
     def on_activated(self, view: sublime.View) -> None:
+        if is_comments_view(view):
+            view.run_command("gs_comments_refresh")  # HEAD or the files may have changed
         # Working tree diffs refresh themselves.
-        if view.id() not in states and is_inline_diff_view(view) and view.id() in diff_view_hunks:
+        elif view.id() not in states and is_inline_diff_view(view) and view.id() in diff_view_hunks:
             view.run_command("gs_comments_refresh")
 
     def on_close(self, view: sublime.View) -> None:
@@ -162,7 +148,7 @@ def refresh_visible_views() -> None:
 # DRAWING
 
 
-class gs_comments_refresh(TextCommand, GitCommand):
+class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
     def run(self, edit: sublime.Edit) -> None:
         view = self.view
         try:
@@ -178,13 +164,28 @@ class gs_comments_refresh(TextCommand, GitCommand):
         except CommentsError as e:
             flash(view, str(e))
             threads = []
-        shown = self.find_rows(repo, threads) if threads else []
-
         state = states.get(view.id())
+        current = thread_at_cursor(view)
+        if is_comments_view(view):
+            shown = self.draw_comments_document(view, repo, threads)
+        else:
+            shown = self.find_rows(repo, threads) if threads else []
+
         phantoms = state.phantoms if state else sublime.PhantomSet(view, KEY)
         phantoms.update([make_phantom(view, s) for s in shown])
         states[view.id()] = ViewState(path, time_, shown, phantoms)
         ensure_polling()
+        if is_comments_view(view) and current:
+            self.keep_cursor_on(current, shown)
+
+    def keep_cursor_on(self, thread: Thread, shown: list[ShownThread]) -> None:
+        view = self.view
+        row, _ = view.rowcol(view.sel()[0].b)
+        if match := next((s for s in shown if s.thread["id"] == thread["id"]), None):
+            if not match.first <= row <= match.last:
+                view.sel().clear()
+                view.sel().add(view.text_point(match.first, 0))
+                view.show(view.sel())
 
     def find_rows(self, repo: Repo, threads: list[Thread]) -> list[ShownThread]:
         view = self.view
@@ -212,30 +213,8 @@ def lines_of_inline_diff(view: sublime.View) -> DiffLines:
     types = {
         hunk.section_start + n: type_ for hunk in diff_view_hunks[view.id()] for n, type_ in enumerate(hunk.line_types)
     }
-    lines = DiffLines([], [], [], [])
-    for row, line in enumerate(store.split_lines(view.substr(sublime.Region(0, view.size())))):
-        type_ = types.get(row, " ")
-        if type_ in " -":
-            lines.old.append(line)
-            lines.old_rows.append(row)
-        if type_ in " +":
-            lines.new.append(line)
-            lines.new_rows.append(row)
-    return lines
-
-
-def place_thread(thread: Thread, lines: DiffLines, show_outdated: bool) -> ShownThread | None:
-    old_side = thread["side"] == "old"
-    text, rows = (lines.old, lines.old_rows) if old_side else (lines.new, lines.new_rows)
-    if location := store.find_text(thread, text):
-        return ShownThread(thread, rows[location.start - 1], rows[location.end - 1], False)
-    if not show_outdated:
-        return None
-    if not lines.new:
-        return ShownThread(thread, 0, 0, True)
-    location = store.locate(thread, lines.new)
-    # Removed lines are expected to be gone at some point, but then we only know where they were
-    return ShownThread(thread, lines.new_rows[location.start - 1], lines.new_rows[location.end - 1], True)
+    lines = store.split_lines(view.substr(sublime.Region(0, view.size())))
+    return DiffLines.from_typed_lines((types.get(row, " "), line) for row, line in enumerate(lines))
 
 
 def make_phantom(view: sublime.View, shown: ShownThread) -> sublime.Phantom:

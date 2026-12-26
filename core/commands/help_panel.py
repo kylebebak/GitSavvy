@@ -168,6 +168,7 @@ class gs_inline_diff_help_panel(GsAbstractOpenHelpPanel):
     [e]            edit your last comment
     [x]/[X]        resolve thread, reopen it
     [{{]/[}}]        go to previous/next thread
+    [R]            show all open threads
 
     ### Other ####
     [?]            show this help popup

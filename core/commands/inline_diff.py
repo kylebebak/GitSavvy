@@ -218,7 +218,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
             active_view.close()
             return
 
-        if active_view.settings().get("git_savvy.diff_view"):
+        if active_view.settings().get("git_savvy.diff_view") or active_view.settings().get("git_savvy.comments_view"):
             self.open_from_diff_view(active_view)
         elif (
             # Or: cursor matches the scope `git-savvy.commit git-savvy.diff`
@@ -411,6 +411,8 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
                     # Old and new lines are mixed here, so linting makes no sense.
                     # LSP ignores views with this setting.
                     "repl": True,
+                    # Otherwise long comments don't wrap either
+                    "word_wrap": True,
                     "git_savvy.repo_path": repo_path,
                     "git_savvy.file_path": file_path,
                     "git_savvy.inline_diff_view.in_cached_mode": cached,

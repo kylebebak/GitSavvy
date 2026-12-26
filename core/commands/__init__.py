@@ -6,6 +6,7 @@ from .changelog import *
 from .checkout import *
 from .cherry_pick import *
 from .comments import *
+from .comments_view import *
 from .commit import *
 from .commit_compare import *
 from .config import *

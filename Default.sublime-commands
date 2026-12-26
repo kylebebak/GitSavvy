@@ -318,6 +318,10 @@
         "args": { "recursive": true }
     },
     {
+        "caption": "git: review comments",
+        "command": "gs_comments_view"
+    },
+    {
         "caption": "git: diff",
         "command": "gs_diff"
     },
