@@ -1,49 +1,13 @@
-#!/bin/sh
-# Lint, check formatting and types, then run the tests in Sublime Text.
-#
-# This checks the files on disk, not the commits being pushed.
-#
+#!/bin/bash -e
 # Run from root of repo: `cd .git/hooks && ln -s -f ../../pre-push`
 
-cd "$(git rev-parse --show-toplevel)" || exit 1
+ruff check
+ruff format --check
+ty check
 
-TEST_TIMEOUT=120  # seconds
-
-fail() {
-    echo "pre-push: $1" >&2
-    exit 1
-}
-
-if ! git diff --quiet HEAD; then
-    echo "pre-push: warning: checking files with uncommitted changes" >&2
-fi
-
-echo "pre-push: lint"
-ruff check || fail "ruff check failed"
-echo "pre-push: format"
-ruff format --check || fail "ruff format failed, run \`ruff format\`"
-echo "pre-push: types"
-ty check || fail "ty check failed"
-
-echo "pre-push: tests"
-pgrep -x sublime_text >/dev/null || fail "Sublime Text must be running for the tests"
-out=$(mktemp) || exit 1
-trap 'rm -f "$out"' EXIT
-subl --background --command \
-    "unit_testing {\"package\": \"GitSavvy\", \"output\": \"$out\", \"failfast\": false}" \
-    || fail "could not start the tests"
-
-waited=0
-until grep -q "^UnitTesting: Done" "$out"; do
-    [ "$waited" -lt "$TEST_TIMEOUT" ] || fail "tests did not finish in ${TEST_TIMEOUT}s, is UnitTesting installed?"
-    sleep 1
-    waited=$((waited + 1))
-done
-
-if grep -q "^Ran [1-9]" "$out" && grep -Eq "^OK( |$)" "$out" && ! grep -q "^FAILED" "$out"; then
-    grep "^Ran " "$out"
-else
-    # Everything from the first failure's traceback to the summary
-    sed -n '/^======/,$p' "$out" >&2
-    fail "tests failed"
-fi
+# The tests run inside Sublime Text, which writes the results to a file
+out=$(mktemp)
+subl --background --command "unit_testing {\"package\": \"GitSavvy\", \"output\": \"$out\"}"
+until grep -q "^UnitTesting: Done" "$out"; do sleep 1; done
+sed -n '/^======/,$p' "$out"  # failures
+tail -n 5 "$out" | grep "^OK"
