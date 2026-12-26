@@ -1,12 +1,10 @@
 # Agent review: comments in the inline diff
 
-Status: planned on branch `agent-review`. Nothing below exists yet.
+Status: in progress on branch `agent-review`. Step 1 of the build order is done.
 
 ## Goal
 
-Comment on lines in the inline diff view, have a coding agent read and answer the comments, and see the
-answers appear in Sublime. The idea comes from [hunk](https://github.com/modem-dev/hunk) and its
-`hunk-review` skill.
+Comment on lines in the inline diff view, have a coding agent read and answer the comments, and see the answers appear in Sublime. The idea comes from [hunk](https://github.com/modem-dev/hunk) and its `hunk-review` skill.
 
 ## Decisions
 
@@ -19,8 +17,7 @@ answers appear in Sublime. The idea comes from [hunk](https://github.com/modem-d
 | How does Sublime notice changes? | It checks the file's timestamp every second while a view with comments is visible |
 | Where do the skill and script live? | In this directory, symlinked into `~/.claude/skills` |
 
-What we do differently from hunk: comments survive closing the window, there is no daemon, there is a
-"resolved" state, and threads are flat.
+What we do differently from hunk: comments survive closing the window, there is no daemon, there is a "resolved" state, and threads are flat.
 
 ## Files
 
@@ -36,9 +33,7 @@ tests/
   test_comments.py
 ```
 
-GitSavvy imports `agent_review/comments.py`, so the plugin and the agent run the same code. The agent runs
-it with whatever `python3` is on its PATH, so this one file has to avoid syntax that needs Python 3.14, and
-ruff has to be told so.
+GitSavvy imports `agent_review/comments.py`, so the plugin and the agent run the same code. The agent runs it with whatever `python3` is on its PATH, so this one file has to avoid syntax that needs Python 3.14, and ruff has to be told so.
 
 ## 1. Storage: `agent_review/comments.py`
 
@@ -60,20 +55,17 @@ ruff has to be told so.
       "after": ["up to 3 lines below"],
       "resolved_at": null,
       "messages": [
-        { "id": "d4e5f6", "from": "user", "name": "You", "at": "2026-12-25T22:56:00Z", "body": "..." }
+        { "from": "user", "name": "You", "at": "2026-12-25T22:56:00Z", "body": "..." }
       ]
     }
   ]
 }
 ```
 
-- The file is named after the repo's common git directory (its folder name plus a short hash), so all
-  worktrees share it. Moving the repo on disk loses the link to its comments.
+- The file is named after the repo's common git directory (its folder name plus a short hash), so all worktrees share it. Moving the repo on disk loses the link to its comments.
 - During a rebase, use the branch being rebased. Comments made on a detached HEAD are filed together.
-- Each write takes a lock, reads the file again, changes it, and replaces it atomically. An unreadable file
-  is reported and never overwritten.
-- Resolved threads are dropped 30 days after they were resolved. Open threads are never deleted
-  automatically.
+- Each write takes a lock, reads the file again, changes it, and replaces it atomically. An unreadable file is reported and never overwritten.
+- Resolved threads are dropped 30 days after they were resolved. Open threads are never deleted automatically.
 
 **Finding the lines again.** Done on every read, never written back, so errors can't add up:
 
@@ -86,21 +78,18 @@ Comments on removed lines (`side: old`) are matched against the removed lines of
 **The agent's commands**
 
 ```
-comments.py list [--all] [--json]    threads waiting for the agent on this branch
+comments.py list [--all]             threads waiting for the agent on this branch
 comments.py reply <thread-id>        body from stdin
 comments.py add <path> <start>[-<end>]    body from stdin
 ```
 
-`list` shows open threads whose last message is from the user, each with its current line numbers, code and
-messages. `--all` includes open threads that are waiting for the user. The script always writes as the
-agent and has no command to resolve, edit or delete.
+`list` shows open threads whose last message is from the user, each with its current line numbers, code and messages. `--all` includes open threads that are waiting for the user. The script always writes as the agent and has no command to resolve, edit or delete.
 
 Tests: moved, edited, deleted and duplicated lines, two writers at once, worktrees, branches, a broken file.
 
 ## 2. Inline diff
 
-**Cards.** Phantoms below the last commented line, one bordered box per message. The header shows the
-author, the age, "outdated" when it applies, and links to reply, edit and resolve.
+**Cards.** Phantoms below the last commented line, one bordered box per message. The header shows the author, the age, "outdated" when it applies, and links to reply, edit and resolve.
 
 - Working tree and staged diffs show every open thread for the file.
 - Historical diffs show a thread only if its text is found in that version.
@@ -115,21 +104,15 @@ author, the age, "outdated" when it applies, and links to reply, edit and resolv
 | `}` / `{` | Next / previous thread |
 | `R` | Open the comments view |
 
-**Editor.** A small panel at the bottom with Markdown highlighting. `cmd+enter` (`ctrl+enter` elsewhere)
-saves and `esc` closes. A closed draft is kept until it is saved or Sublime quits.
+**Editor.** A small panel at the bottom with Markdown highlighting. `cmd+enter` (`ctrl+enter` elsewhere) saves and `esc` closes. A closed draft is kept until it is saved or Sublime quits.
 
-**Updates.** When the comments file changes, redraw the cards in visible views and refresh working tree
-diffs, since the agent probably edited the code too. Keep the scroll position, and never touch an open
-draft.
+**Updates.** When the comments file changes, redraw the cards in visible views and refresh working tree diffs, since the agent probably edited the code too. Keep the scroll position, and never touch an open draft.
 
 ## 3. Untracked files in the inline diff
 
-Show the file as all added. `git diff --no-index` gives us that without touching the index, which matters
-because refreshes can happen while the agent is running git.
+Show the file as all added. `git diff --no-index` gives us that without touching the index, which matters because refreshes can happen while the agent is running git.
 
-Staging a line or hunk runs `git add --intent-to-add` first, and then the normal patch applies. Undoing
-back to nothing makes the file untracked again. Discarding (`L`, `H`) is refused, because it would delete
-work git has no copy of.
+Staging a line or hunk runs `git add --intent-to-add` first, and then the normal patch applies. Undoing back to nothing makes the file untracked again. Discarding (`L`, `H`) is refused, because it would delete work git has no copy of.
 
 ## 4. Comments view
 
@@ -150,23 +133,17 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
  [card]
 ```
 
-- Each thread gets a hunk covering its lines plus 5 lines on each side. It is cut from a diff of the whole
-  file against HEAD, so nearby changes show as `-` and `+`. Lines that were never edited show as plain
-  context. Threads close together share a hunk.
-- Because the text is a real diff, the existing diff parsing works on it, including the jump to the same
-  line in the inline diff.
+- Each thread gets a hunk covering its lines plus 5 lines on each side. It is cut from a diff of the whole file against HEAD, so nearby changes show as `-` and `+`. Lines that were never edited show as plain context. Threads close together share a hunk.
+- Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
-- `.` and `,` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as
-  in the inline diff. New threads can only be started in the inline diff.
+- `.` and `,` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
 - It opens with `R` or from the command palette, and updates the same way as the inline diff.
 - It has no staging.
 
 ## 5. Skill: `SKILL.md`
 
-- The description is what triggers it: "Read and answer the user's code review comments left in GitSavvy
-  (Sublime Text). Use when the user asks to address, answer or check their comments or review feedback".
-- The body stays short: run `list`, do the work, reply to each thread with what changed or why not, don't
-  read or edit the JSON, don't ask for threads to be resolved. Use `add` only when asked to review code.
+- The description is what triggers it: "Read and answer the user's code review comments left in GitSavvy (Sublime Text). Use when the user asks to address, answer or check their comments or review feedback".
+- The body stays short: run `list`, do the work, reply to each thread with what changed or why not, don't read or edit the JSON, don't ask for threads to be resolved. Use `add` only when asked to review code.
 - Install: `ln -s <this directory> ~/.claude/skills/gitsavvy-comments`
 
 ## Build order
@@ -181,8 +158,7 @@ One commit each, with its tests and a short README entry when the user can see t
 
 ## Not now
 
-- Cards in the normal diff view. The comments view draws cards on diff text, so this would be a small
-  addition later.
+- Cards in the normal diff view. The comments view draws cards on diff text, so this would be a small addition later.
 - Syntax highlighting in the diff and comments views.
 - A Claude Code hook that announces new comments.
 - Syncing comments with GitHub.
