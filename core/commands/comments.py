@@ -171,7 +171,12 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
         else:
             shown = self.find_rows(repo, threads) if threads else []
 
-        phantoms = state.phantoms if state else sublime.PhantomSet(view, KEY)
+        if state:
+            phantoms = state.phantoms
+        else:
+            # Reloading the plugin leaves the old ones behind
+            view.erase_phantoms(KEY)
+            phantoms = sublime.PhantomSet(view, KEY)
         phantoms.update([make_phantom(view, s) for s in shown])
         states[view.id()] = ViewState(path, time_, shown, phantoms)
         ensure_polling()

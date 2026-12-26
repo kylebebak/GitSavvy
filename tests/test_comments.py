@@ -156,6 +156,13 @@ class TestComments(CommentsTestCase):
             rows.append(view.rowcol(view.sel()[0].b)[0])
         self.assertEqual(rows, [3, 6, 3])
 
+    def test_removes_cards_left_by_a_plugin_reload(self):
+        view = self.open()
+        self.comment(view, 3)
+        old = comments.states.pop(view.id())
+        view.run_command("gs_comments_refresh")
+        self.assertEqual(view.query_phantoms([p.id for p in old.phantoms.phantoms])[0].empty(), True)
+
     def test_render_escapes(self):
         self.assertEqual(
             comments.render_body("a < b\n  `x`  &"), "a &lt; b<br>&nbsp;&nbsp;<code>x</code>&nbsp;&nbsp;&amp;"
