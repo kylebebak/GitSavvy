@@ -65,7 +65,7 @@ from typing import (
     NamedTuple,
 )
 
-from ..git_mixins.history import LogEntry
+from ..git_mixins.history import EMPTY_TREE, LogEntry
 from ..git_mixins.status import FileStatus
 from ..parse_diff import FileHeader, Hunk, HunkLine
 from ..text_helper import TextRange
@@ -213,7 +213,14 @@ class gs_diff(WindowCommand, GitCommand):
         elif active_view.settings().get("git_savvy.show_file_at_commit_view"):
             if base_commit is None and target_commit is None:
                 target_commit = active_view.settings().get("git_savvy.show_file_at_commit_view.commit")
-                base_commit = self.previous_commit(target_commit, file_path)
+                base_commit = (
+                    self.previous_commit_of_file(
+                        target_commit,
+                        file_path,  # ty: ignore[invalid-argument-type]
+                        follow=False,
+                    )
+                    or EMPTY_TREE
+                )
                 disable_stage = True
             if _cur_pos := capture_cur_position(active_view):
                 rel_file_path = self.get_rel_path(file_path)  # ty: ignore[invalid-argument-type]
@@ -1120,7 +1127,7 @@ class GsDiffFocusEventListener(EventListener):
         window = view.window()
         for other_view in visible_views(window):
             if not is_diff_view(other_view):
-                return
+                continue
 
             other_file_path = other_view.settings().get("git_savvy.file_path")
             if other_file_path == file_path:
