@@ -1,6 +1,8 @@
 import os
 import subprocess
 
+import sublime
+
 from GitSavvy.core.commands.diff import GsDiffFocusEventListener
 from GitSavvy.tests.test_git.common import GitRepoTestCase
 
@@ -47,3 +49,50 @@ class TestDiffViewOfFiles(GitRepoTestCase):
         # Sublime only calls this for files changed by other programs
         GsDiffFocusEventListener().on_reload(file_view)
         yield lambda: diff_view.find("^\\+b$", 0)
+
+    def test_diff_across_a_rename(self):
+        def commit(message):
+            self.git("add", "-A")
+            self.git("commit", "-m", message)
+            return self.git("rev-parse", "--short", "HEAD").strip()
+
+        lines = "".join(f"line {n}\n" for n in range(20))
+        old_path = os.path.join(self._temp_dir, "old.txt")
+        new_path = os.path.join(self._temp_dir, "new.txt")
+
+        def write(path, content):
+            with open(path, "w", newline="\n") as f:
+                f.write(content)
+
+        write(old_path, lines)
+        commit("Add old.txt")
+        write(old_path, lines + "before\n")
+        before = commit("Change old.txt")
+        os.rename(old_path, new_path)
+        write(new_path, lines + "before\nrenamed\n")
+        renamed = commit("Rename to new.txt")
+
+        for opener in ("gs_show_file_at_commit", "gs_inline_diff"):
+            for commit_hash, added in ((before, "before"), (renamed, "renamed")):
+                with self.subTest(opener=opener, added=added):
+                    self.window.run_command(
+                        "gs_show_file_at_commit", {"commit_hash": commit_hash, "filepath": new_path}
+                    )
+                    self.addCleanup(self.window.active_view().close)
+                    if opener == "gs_inline_diff":
+                        self.window.run_command("gs_inline_diff")
+                        self.addCleanup(self.window.active_view().close)
+                    self.window.run_command("gs_diff", {"current_file": True})
+                    diff_view = self.window.active_view()
+                    self.addCleanup(diff_view.close)
+                    yield lambda: diff_view.find(f"^\\+{added}$", 0)
+                    text = diff_view.substr(sublime.Region(0, diff_view.size()))
+                    self.assertEqual([line for line in text.splitlines() if line.startswith("+")][1:], [f"+{added}"])
+
+                    diff_view.sel().clear()
+                    diff_view.sel().add(diff_view.find(f"^\\+{added}$", 0).a)
+                    diff_view.run_command("gs_diff_open_file_at_hunk")
+                    file_view = self.window.active_view()
+                    self.assertTrue(file_view.settings().get("git_savvy.show_file_at_commit_view"))
+                    self.addCleanup(file_view.close)
+                    yield lambda: file_view.find(f"^{added}$", 0)

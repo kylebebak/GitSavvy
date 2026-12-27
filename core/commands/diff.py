@@ -197,15 +197,19 @@ class gs_diff(WindowCommand, GitCommand):
             return
 
         cur_pos = None
+        historical_names: list[str] = []
         if active_view.settings().get("git_savvy.inline_diff_view"):
             if base_commit is None and target_commit is None:
                 base_commit = active_view.settings().get("git_savvy.inline_diff_view.base_commit")
                 target_commit = active_view.settings().get("git_savvy.inline_diff_view.target_commit")
                 disable_stage = base_commit or target_commit
+                historical_names = self.historical_names(file_path, base_commit, target_commit)
             if in_cached_mode is None:
                 in_cached_mode = active_view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
             if _cur_pos := capture_cur_position(active_view):
-                rel_file_path = self.get_rel_path(file_path)  # ty: ignore[invalid-argument-type]
+                rel_file_path = self.get_rel_path(
+                    historical_names[-1] if historical_names else file_path  # ty: ignore[invalid-argument-type]
+                )
                 row, col, offset = _cur_pos
                 line_no, col_no = inline_diff.translate_pos_from_diff_view_to_file(active_view, row + 1, col + 1)
                 cur_pos = ("from_file", Position(line_no - 1, col_no - 1, offset), rel_file_path)
@@ -213,17 +217,18 @@ class gs_diff(WindowCommand, GitCommand):
         elif active_view.settings().get("git_savvy.show_file_at_commit_view"):
             if base_commit is None and target_commit is None:
                 target_commit = active_view.settings().get("git_savvy.show_file_at_commit_view.commit")
-                base_commit = (
-                    self.previous_commit_of_file(
-                        target_commit,
-                        file_path,  # ty: ignore[invalid-argument-type]
-                        follow=False,
-                    )
-                    or EMPTY_TREE
+                previous_commit = self.previous_commit_of_file(
+                    target_commit,
+                    file_path,  # ty: ignore[invalid-argument-type]
+                    follow=bool(self.savvy_settings.get("log_follow_rename")),
                 )
+                base_commit = previous_commit or EMPTY_TREE
                 disable_stage = True
+                historical_names = self.historical_names(file_path, previous_commit, target_commit)
             if _cur_pos := capture_cur_position(active_view):
-                rel_file_path = self.get_rel_path(file_path)  # ty: ignore[invalid-argument-type]
+                rel_file_path = self.get_rel_path(
+                    historical_names[-1] if historical_names else file_path  # ty: ignore[invalid-argument-type]
+                )
                 cur_pos = ("from_file", _cur_pos, rel_file_path)
 
         elif av_fname := active_view.file_name():
@@ -266,6 +271,7 @@ class gs_diff(WindowCommand, GitCommand):
                     "git_savvy.diff_view.context_lines": context_lines,
                     "git_savvy.diff_view.base_commit": base_commit,
                     "git_savvy.diff_view.target_commit": target_commit,
+                    "git_savvy.diff_view.historical_names": historical_names,
                     "git_savvy.diff_view.show_diffstat": show_diffstat,
                     "git_savvy.diff_view.disable_stage": disable_stage,
                     "git_savvy.diff_view.history": [],
@@ -282,6 +288,10 @@ class gs_diff(WindowCommand, GitCommand):
         # Assume diffing a single file is very fast and do it
         # sync because it looks better.
         diff_view.run_command("gs_diff_refresh", {"sync": bool(file_path), "match_position": cur_pos})
+
+    def historical_names(self, file_path: str | None, *commits: str | None) -> list[str]:
+        """Return the names the file had at `commits`, so that git finds it before a rename."""
+        return [self.file_path_at(file_path, commit) for commit in commits if file_path and commit]
 
 
 def augment_color_scheme(view: sublime.View) -> None:
@@ -321,6 +331,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
         ignore_whitespace = settings.get("git_savvy.diff_view.ignore_whitespace")
         base_commit = settings.get("git_savvy.diff_view.base_commit")
         target_commit = settings.get("git_savvy.diff_view.target_commit")
+        historical_names = settings.get("git_savvy.diff_view.historical_names") or []
         show_diffstat = settings.get("git_savvy.diff_view.show_diffstat")
         disable_stage = settings.get("git_savvy.diff_view.disable_stage")
         context_lines = settings.get("git_savvy.diff_view.context_lines")
@@ -338,6 +349,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
                 target_commit,
                 "--",
                 file_path,
+                *historical_names,
                 decode=False,
             )
 
