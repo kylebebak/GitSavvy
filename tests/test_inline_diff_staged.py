@@ -1,6 +1,8 @@
 import os
 import subprocess
 
+import sublime
+
 from GitSavvy.tests.test_git.common import GitRepoTestCase
 
 HEAD = "a\nb\nc\nd\ne\nf\ng\n"
@@ -79,3 +81,38 @@ class TestStagedHunksInUnstagedView(GitRepoTestCase):
         self.assertEqual(self.index(), INDEX)
         with open(self.file_path) as f:
             self.assertEqual(f.read(), WORKING_DIR)
+
+
+class TestUnusualLineSeparators(GitRepoTestCase):
+    """Git and Sublime only end lines at a newline, but `str.splitlines` also at e.g. form feeds."""
+
+    def test_stage_line(self):
+        head = "a\n\f\nb\u2028b\nc\nd\ne\n"
+        path = os.path.join(self._temp_dir, "f.txt")
+
+        def write(content):
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(content)
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self._temp_dir, encoding="utf-8")
+
+        write(head)
+        git("add", ".")
+        git("commit", "-m", "Add f.txt")
+        write(head + "x\ny\nz\n")
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {"repo_path": self._temp_dir, "file_path": path, "syntax": "Packages/Text/Plain text.tmLanguage"},
+        )
+        view = self.window.active_view()
+        self.addCleanup(view.close)
+        yield lambda: view.size()
+        self.assertEqual(view.substr(sublime.Region(0, view.size())), head + "x\ny\nz\n")
+
+        view.sel().clear()
+        view.sel().add(view.find("^y$", 0))
+        view.run_command("move_to", {"to": "bol"})
+        view.run_command("gs_inline_diff_stage_or_reset_line")
+        yield lambda: git("diff", "--cached")
+        self.assertEqual(git("show", ":f.txt"), head + "y\n")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Final
 
@@ -9,6 +10,11 @@ from .fns import accumulate
 
 if TYPE_CHECKING:
     from typing import Self
+
+
+def split_lines(text: str) -> list[str]:
+    """Split like git and Sublime.  `str.splitlines` also splits at e.g. form feeds, which shifts all line numbers."""
+    return re.findall(r"[^\n]*\n|[^\n]+", text)
 
 
 class TextRange:
@@ -52,7 +58,7 @@ class TextRange:
 
     def lines(self, factory: type[TextRange] | None = None, keepends: bool = True) -> list[TextRange]:
         factory_ = factory or TextRange
-        lines = self.text.splitlines(keepends=True)
+        lines = split_lines(self.text)
         return [
             factory_(line if keepends else line.rstrip("\n"), a)
             for line, a in zip(lines, accumulate(map(len, lines), initial=self.a))

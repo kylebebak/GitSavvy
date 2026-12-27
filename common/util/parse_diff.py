@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from GitSavvy.core.parse_diff import HunkLine, SplittedDiff
+from GitSavvy.core.text_helper import split_lines
 from GitSavvy.core.types import LineNo
 
 
@@ -42,7 +43,7 @@ def parse_diff(diff_str: str) -> list[Hunk]:
         changes_filtered = [change for change in changes if change.type != "\\"]
         hunks.append(
             Hunk(
-                hunk.text.splitlines(keepends=True),
+                split_lines(hunk.text),
                 changes_filtered,
                 head_start,
                 head_length,

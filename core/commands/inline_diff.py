@@ -25,6 +25,7 @@ from ..git_command import GitCommand
 from ..git_mixins.history import EMPTY_TREE
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..runtime import enqueue_on_ui, enqueue_on_worker
+from ..text_helper import split_lines
 from ..utils import flash, focus_view
 from ..view import (
     Position,
@@ -669,7 +670,7 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         in `diff_view_hunks` to be used when the user takes an
         action in the view.
         """
-        lines = original_contents.splitlines(keepends=True)
+        lines = split_lines(original_contents)
         hunks: list[HunkReference] = []
         adjustment = 0
 
