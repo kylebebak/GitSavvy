@@ -95,21 +95,3 @@ def format_revision_list(revisions: Sequence[str]) -> str:
         if len(revisions) == 3
         else f"{revisions[0]}, {revisions[1]} ... {revisions[-1]}"
     )
-
-
-def headline_cursorline(view: sublime.View) -> tuple[int, int]:
-    try:
-        head_region = find_by_selector(
-            view, "meta.graph.graph-line.head.git-savvy constant.numeric.graph.commit-hash.git-savvy"
-        )[0]
-    except IndexError:
-        head_line = 0
-    else:
-        head_line, _ = view.rowcol(head_region.b)
-
-    try:
-        cursor_line, _ = view.rowcol(view.sel()[0].b)
-    except IndexError:
-        cursor_line = 0
-
-    return head_line, cursor_line

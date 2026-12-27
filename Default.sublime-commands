@@ -41,10 +41,6 @@
         "command": "gs_quick_stage"
     },
     {
-        "caption": "git: edit and stage diff",
-        "command": "gs_stage_diff"
-    },
-    {
         "caption": "git: quick commit",
         "command": "gs_quick_commit"
     },
@@ -397,10 +393,6 @@
         "command": "gs_restart_merge_for_file"
     },
     {
-        "caption": "git: generate changelog",
-        "command": "gs_generate_change_log"
-    },
-    {
         "caption": "GitSavvy: enable logging",
         "command": "gs_start_logging"
     },
@@ -471,89 +463,6 @@
     {
         "caption": "git: cherry-pick --skip",
         "command": "gs_cherry_pick_skip"
-    },
-    {
-        "caption": "git: bisect start",
-        "command": "gs_bisect_start"
-    },
-    {
-        "caption": "git: bisect good",
-        "command": "gs_bisect_good"
-    },
-    {
-        "caption": "git: bisect bad",
-        "command": "gs_bisect_bad"
-    },
-    {
-        "caption": "git: bisect ... skip",
-        "command": "gs_bisect_skip"
-    },
-    {
-        "caption": "git: bisect stop",
-        "command": "gs_bisect_reset",
-        "args": {
-            "commit": "HEAD"
-        }
-    },
-    {
-        "caption": "flow: init",
-        "command": "gs_git_flow_init"
-    },
-    {
-        "caption": "flow: feature start",
-        "command": "gs_git_flow_feature_start"
-    },
-    {
-        "caption": "flow: feature finish",
-        "command": "gs_git_flow_feature_finish"
-    },
-    {
-        "caption": "flow: release start",
-        "command": "gs_git_flow_release_start"
-    },
-    {
-        "caption": "flow: release finish",
-        "command": "gs_git_flow_release_finish"
-    },
-    {
-        "caption": "flow: hotfix start",
-        "command": "gs_git_flow_hotfix_start"
-    },
-    {
-        "caption": "flow: hotfix finish",
-        "command": "gs_git_flow_hotfix_finish"
-    },
-    {
-        "caption": "flow: support start",
-        "command": "gs_git_flow_support_start"
-    },
-    {
-        "caption": "flow: feature publish",
-        "command": "gs_git_flow_feature_publish"
-    },
-    {
-        "caption": "flow: feature pull",
-        "command": "gs_git_flow_feature_pull"
-    },
-    {
-        "caption": "flow: feature track",
-        "command": "gs_git_flow_feature_track"
-    },
-    {
-        "caption": "flow: release publish",
-        "command": "gs_git_flow_release_publish"
-    },
-    {
-        "caption": "flow: release pull",
-        "command": "gs_git_flow_release_pull"
-    },
-    {
-        "caption": "flow: release track",
-        "command": "gs_git_flow_release_track"
-    },
-    {
-        "caption": "flow: hotfix publish",
-        "command": "gs_git_flow_hotfix_publish"
     },
     {
         "caption": "git: stash save",

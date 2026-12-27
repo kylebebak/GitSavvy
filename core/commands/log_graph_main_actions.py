@@ -21,7 +21,6 @@ from .log_graph_helper import (
     describe_graph_line,
     describe_head,
     format_revision_list,
-    headline_cursorline,
 )
 
 
@@ -128,16 +127,6 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 ),
             ]
 
-        if not self.in_bisect():
-            target_commit = display_name(infos[0])
-            base_commits = [display_name(info) for info in infos[1:]]
-            actions += [
-                (
-                    f"Bisect (bad: {target_commit}, good: {format_revision_list(base_commits)})",
-                    partial(self.start_bisecting, bad=target_commit, good=base_commits),
-                )
-            ]
-
         pickable = list(reversed([info["commit"] for info in infos if "HEAD" not in info]))
         if pickable:
             actions += [(f"Cherry-pick {format_revision_list(pickable)}", partial(self.cherry_pick, *pickable))]
@@ -175,7 +164,6 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         on_checked_out_branch = "HEAD" in info and info["HEAD"] in info.get("local_branches", [])
         head_is_on_a_branch = head_info and head_info["HEAD"] != head_info["commit"]
         cursor_is_not_on_head = head_info and head_info["commit"] != info["commit"]
-        in_bisect = self.in_bisect()
 
         def get_list(info: LineInfo, key: ListItems) -> list[str]:
             return info.get(key, [])
@@ -186,15 +174,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
         )
 
         actions: list[tuple[str, Callable[[], None]]] = []
-        if in_bisect:
-            actions += [
-                ("Good", partial(self.bisect_step, "good")),
-                ("Bad", partial(self.bisect_step, "bad")),
-                ("Skip", partial(self.bisect_step, "skip")),
-                ("Stop", partial(self.bisect_step, "stop")),
-                SEPARATOR,
-            ]
-        elif on_checked_out_branch:
+        if on_checked_out_branch:
             current_branch = info["HEAD"]
             b = branches[current_branch]
             if b.upstream:
@@ -208,12 +188,11 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 SEPARATOR,
             ]
 
-        if not in_bisect:
-            actions += [
-                (f"Checkout '{branch_name}'", partial(self.checkout, branch_name))
-                for branch_name in info.get("local_branches", [])
-                if info.get("HEAD") != branch_name
-            ]
+        actions += [
+            (f"Checkout '{branch_name}'", partial(self.checkout, branch_name))
+            for branch_name in info.get("local_branches", [])
+            if info.get("HEAD") != branch_name
+        ]
 
         if "HEAD" not in info or info["HEAD"] != commit_hash:
             actions += [
@@ -224,35 +203,34 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             (f"Checkout '{good_commit_name}' in a new worktreee", partial(self.create_worktree, commit_hash)),
         ]
 
-        if not in_bisect:
-            for branch_name in info.get("local_branches", []):
-                if branch_name == info.get("HEAD"):
-                    continue
+        for branch_name in info.get("local_branches", []):
+            if branch_name == info.get("HEAD"):
+                continue
 
-                b = branches[branch_name]
-                if b.upstream and b.upstream.status != "gone":
-                    if "behind" in b.upstream.status and "ahead" not in b.upstream.status:
-                        actions += [
-                            (
-                                f"Fast-forward '{branch_name}' to '{b.upstream.canonical_name}'",
-                                partial(self.move_branch, branch_name, b.upstream.canonical_name),
-                            ),
-                        ]
-                    else:
-                        actions += [
-                            (
-                                f"Update '{branch_name}' from '{b.upstream.canonical_name}'",
-                                partial(self.update_from_tracking, b.upstream.remote, b.upstream.branch, b.name),
-                            ),
-                        ]
-
+            b = branches[branch_name]
+            if b.upstream and b.upstream.status != "gone":
+                if "behind" in b.upstream.status and "ahead" not in b.upstream.status:
                     actions += [
-                        (f"Push '{branch_name}' to '{b.upstream.canonical_name}'", partial(self.push, branch_name)),
+                        (
+                            f"Fast-forward '{branch_name}' to '{b.upstream.canonical_name}'",
+                            partial(self.move_branch, branch_name, b.upstream.canonical_name),
+                        ),
                     ]
                 else:
                     actions += [
-                        (f"Push '{branch_name}'", partial(self.push, branch_name)),
+                        (
+                            f"Update '{branch_name}' from '{b.upstream.canonical_name}'",
+                            partial(self.update_from_tracking, b.upstream.remote, b.upstream.branch, b.name),
+                        ),
                     ]
+
+                actions += [
+                    (f"Push '{branch_name}' to '{b.upstream.canonical_name}'", partial(self.push, branch_name)),
+                ]
+            else:
+                actions += [
+                    (f"Push '{branch_name}'", partial(self.push, branch_name)),
+                ]
 
         if file_path:
             actions += [
@@ -261,10 +239,9 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 ("Checkout file at commit", partial(self.checkout_file_at_commit, commit_hash, file_path)),
             ]
 
-        if not in_bisect:
-            actions += [
-                (f"Create branch at '{good_commit_name}'", partial(self.create_branch, commit_hash)),
-            ]
+        actions += [
+            (f"Create branch at '{good_commit_name}'", partial(self.create_branch, commit_hash)),
+        ]
 
         actions += [(f"Create tag at '{commit_hash}'", partial(self.create_tag, commit_hash))]
 
@@ -272,100 +249,58 @@ class gs_log_graph_action(WindowCommand, GitCommand):
             (f"Delete tag '{tag_name}'", partial(self.delete_tag, tag_name)) for tag_name in info.get("tags", [])
         ]
 
-        if not in_bisect:
-            if head_info and head_is_on_a_branch and cursor_is_not_on_head:
-                good_move_target = next(
-                    chain(get_lists_from_info("local_branches"), get_lists_from_info("branches")), good_commit_name
-                )
-                actions += [
-                    (
-                        "Move '{}' to '{}'".format(head_info["HEAD"], good_move_target),
-                        partial(self.checkout_b, head_info["HEAD"], good_commit_name),
-                    ),
-                ]
-
-            if not head_info or cursor_is_not_on_head:
-                good_head_name = "'{}'".format(head_info["HEAD"]) if head_is_on_a_branch else "HEAD"
-                good_reset_target = next(
-                    chain(
-                        get_lists_from_info("local_branches"),
-                        get_lists_from_info("branches"),
-                    ),
-                    good_commit_name,
-                )
-                actions += [
-                    (f"Reset {good_head_name} to '{good_reset_target}'", partial(self.reset_to, good_reset_target))
-                ]
-
-            if head_info and not head_is_on_a_branch and cursor_is_not_on_head:
-                good_move_target = next(
-                    (
-                        f"'{name}'"
-                        for name in chain(
-                            get_lists_from_head("local_branches"),
-                            get_lists_from_head("branches"),
-                            get_lists_from_head("tags"),
-                        )
-                    ),
-                    "HEAD",
-                )
-                actions += [
-                    (f"Move '{branch_name}' to {good_move_target}", partial(self.checkout_b, branch_name))
-                    for branch_name in info.get("local_branches", [])
-                ]
-
+        if head_info and head_is_on_a_branch and cursor_is_not_on_head:
+            good_move_target = next(
+                chain(get_lists_from_info("local_branches"), get_lists_from_info("branches")), good_commit_name
+            )
             actions += [
-                (f"Delete branch '{branch_name}'", partial(self.delete_branch, branch_name))
+                (
+                    "Move '{}' to '{}'".format(head_info["HEAD"], good_move_target),
+                    partial(self.checkout_b, head_info["HEAD"], good_commit_name),
+                ),
+            ]
+
+        if not head_info or cursor_is_not_on_head:
+            good_head_name = "'{}'".format(head_info["HEAD"]) if head_is_on_a_branch else "HEAD"
+            good_reset_target = next(
+                chain(
+                    get_lists_from_info("local_branches"),
+                    get_lists_from_info("branches"),
+                ),
+                good_commit_name,
+            )
+            actions += [(f"Reset {good_head_name} to '{good_reset_target}'", partial(self.reset_to, good_reset_target))]
+
+        if head_info and not head_is_on_a_branch and cursor_is_not_on_head:
+            good_move_target = next(
+                (
+                    f"'{name}'"
+                    for name in chain(
+                        get_lists_from_head("local_branches"),
+                        get_lists_from_head("branches"),
+                        get_lists_from_head("tags"),
+                    )
+                ),
+                "HEAD",
+            )
+            actions += [
+                (f"Move '{branch_name}' to {good_move_target}", partial(self.checkout_b, branch_name))
                 for branch_name in info.get("local_branches", [])
             ]
 
-            if "HEAD" not in info:
-                actions += [
-                    ("Cherry-pick commit", partial(self.cherry_pick, commit_hash)),
-                ]
+        actions += [
+            (f"Delete branch '{branch_name}'", partial(self.delete_branch, branch_name))
+            for branch_name in info.get("local_branches", [])
+        ]
 
+        if "HEAD" not in info:
             actions += [
-                ("Revert commit", partial(self.revert_commit, commit_hash)),
+                ("Cherry-pick commit", partial(self.cherry_pick, commit_hash)),
             ]
 
-            if cursor_is_not_on_head:
-                good_head_name_for_bisect = next(
-                    (
-                        f"{name}"
-                        for name in chain(
-                            get_lists_from_head("tags"),
-                            get_lists_from_head("local_branches"),
-                            get_lists_from_head("branches"),
-                        )
-                    ),
-                    "HEAD",
-                )
-                good_other_name_for_bisect = next(
-                    (
-                        f"{name}"
-                        for name in chain(
-                            get_lists_from_info("tags"),
-                            get_lists_from_info("local_branches"),
-                            get_lists_from_info("branches"),
-                        )
-                    ),
-                    good_commit_name,
-                )
-                head_line, cursor_line = headline_cursorline(view)
-                if cursor_line > head_line:
-                    actions += [
-                        (
-                            f"Start bisecting (good: {good_other_name_for_bisect}, bad: {good_head_name_for_bisect})",
-                            partial(self.start_bisecting, good=[commit_hash], bad="HEAD"),
-                        ),
-                    ]
-                elif cursor_line < head_line:
-                    actions += [
-                        (
-                            f"Start bisecting (good: {good_head_name_for_bisect}, bad: {good_other_name_for_bisect})",
-                            partial(self.start_bisecting, bad=commit_hash, good=["HEAD"]),
-                        ),
-                    ]
+        actions += [
+            ("Revert commit", partial(self.revert_commit, commit_hash)),
+        ]
 
         if not head_info or cursor_is_not_on_head:
             good_head_name = "'{}'".format(head_info["HEAD"]) if head_is_on_a_branch else "HEAD"
@@ -419,29 +354,7 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 ),
             ]
 
-        if in_bisect:
-            if "HEAD" not in info:
-                actions += [
-                    SEPARATOR,
-                    (f"Mark {good_commit_name} as good", partial(self.bisect_step, "good", commit_hash)),
-                    (f"Mark {good_commit_name} as bad", partial(self.bisect_step, "bad", commit_hash)),
-                    (f"Mark {good_commit_name} as to skip", partial(self.bisect_step, "skip", commit_hash)),
-                ]
-
         return actions
-
-    def start_bisecting(self, bad: str, good: list[str]) -> None:
-        self.window.run_command("gs_bisect_start", {"bad": bad, "good": good})
-
-    def bisect_step(self, action: str, commit_hash: str | None = None) -> None:
-        if action == "good":
-            self.window.run_command("gs_bisect_good", {"commit": commit_hash})
-        elif action == "bad":
-            self.window.run_command("gs_bisect_bad", {"commit": commit_hash})
-        elif action == "skip":
-            self.window.run_command("gs_bisect_skip", {"commit": commit_hash})
-        elif action == "stop":
-            self.window.run_command("gs_bisect_reset", {"commit": "HEAD"})
 
     def pull(self) -> None:
         self.window.run_command("gs_pull")
