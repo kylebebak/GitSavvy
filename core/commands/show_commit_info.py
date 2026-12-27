@@ -153,7 +153,7 @@ class gs_show_commit_info_maximize_panel(TextCommand):
         window.run_command("gs_show_commit", {"commit_hash": commit_hash})
 
         av = window.active_view()
-        if av and av.settings().get("show_commit_view"):
+        if av and av.settings().get("git_savvy.show_commit_view"):
             av.sel().clear()
             av.sel().add_all(frozen_sel)
             scroll_to_pt(av, cursor, offset)
