@@ -1,6 +1,7 @@
 from unittesting import DeferrableTestCase
 
 import GitSavvy.core.commands.diff as module
+from GitSavvy.core.commands.intra_line_colorizer import group_non_context_lines, intra_line_diff_for_chunk
 from GitSavvy.core.fns import accumulate, unzip
 from GitSavvy.core.parse_diff import HunkHeader
 from GitSavvy.tests.parameterized import parameterized as p
@@ -280,6 +281,26 @@ class TestDiffPatchGeneration(DeferrableTestCase):
         diff = module.SplittedDiff.from_string(header + hunk_header + content)
         actual = module.compute_patch_for_sel(diff, {all_line_starts[i] for i in selected}, reverse)
         self.assertEqual(header + patch if patch else "", actual)
+
+
+class TestIntraLineDiffForCombinedDiffs(DeferrableTestCase):
+    def test_interleaved_modifications(self):
+        diff = module.SplittedDiff.from_string("""\
+@@@ -1,2 -1,2 +1,2 @@@
+- line x0
+ -line y0
+++line z0
+- line x1
+ -line y1
+++line z1
+""")
+        chunks = group_non_context_lines(diff.hunks[0])
+        self.assertEqual(
+            [[line.content.strip() for line in chunk] for chunk in chunks],
+            [["line x0", "line z0"], ["line x1", "line z1"], ["line y0", "line z0"], ["line y1", "line z1"]],
+        )
+        for chunk in chunks:
+            intra_line_diff_for_chunk(chunk)
 
 
 class HunkHeaderNumberExtraction(DeferrableTestCase):

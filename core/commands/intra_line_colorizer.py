@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import difflib
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from functools import lru_cache, partial
 from itertools import groupby, zip_longest
 
@@ -123,19 +123,33 @@ def group_non_context_lines(hunk: Hunk) -> list[Chunk]:
         return chunks
 
     # For combined diffs, go over all chunks again, now column by column,
-    # first removing "local" context lines. After that filter out empty
-    # chunks.
-    return list(
-        filter_(  # <== remove now empty chunks
-            [
-                line
-                for line in chunk
-                if line.mode[n] != " "  # <== remove context lines
-            ]
-            for n in range(mode_len)
-            for chunk in chunks
+    # first removing "local" context lines.
+    return [
+        modification
+        for n in range(mode_len)
+        for chunk in chunks
+        for modification in split_modifications(
+            line
+            for line in chunk
+            if line.mode[n] != " "  # <== remove context lines
         )
-    )
+    ]
+
+
+def split_modifications(lines: Iterable[HunkLine]) -> Iterator[Chunk]:
+    """Split before each "-" line following a "+" line.
+
+    Combined diffs show removed lines right above the lines replacing them, so
+    without context lines in between we may get e.g. "-+-+".
+    """
+    chunk: Chunk = []
+    for line in lines:
+        if chunk and chunk[-1].is_to_line() and line.is_from_line():
+            yield chunk
+            chunk = []
+        chunk.append(line)
+    if chunk:
+        yield chunk
 
 
 def is_modification_group(lines: Chunk) -> bool:
