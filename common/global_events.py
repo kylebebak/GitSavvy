@@ -94,13 +94,7 @@ PROJECT_MSG = """
 class KeyboardSettingsListener(EventListener):
     def on_post_window_command(self, window, command, args):
         if command == "edit_settings":
-            base = args.get("base_file", "")
-            if base.endswith("sublime-keymap") and "/GitSavvy/Default" in base:
-                w = sublime.active_window()
-                w.focus_group(0)
-                w.run_command("open_file", {"file": "${packages}/GitSavvy/Default.sublime-keymap"})
-                w.focus_group(1)
-            elif args.get("user_file", "").endswith(".sublime-project"):
+            if args.get("user_file", "").endswith(".sublime-project"):
                 w = sublime.active_window()
                 view = w.active_view()
                 data = window.project_data()

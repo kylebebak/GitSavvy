@@ -30,7 +30,8 @@
                                 "caption": "Key Bindings Reference",
                                 "command": "gs_edit_settings",
                                 "args": {
-                                    "base_file": "${packages}/GitSavvy/Default (${platform}).sublime-keymap"
+                                    "base_file": "${packages}/GitSavvy/Default.sublime-keymap",
+                                    "user_file": "${packages}/User/Default (${platform}).sublime-keymap"
                                 }
                             }
                         ]
