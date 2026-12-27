@@ -80,6 +80,11 @@ class TestDiffRecountingLinesFunctions(DeferrableTestCase):
             ("addition", f2, [383, 384, 385]),
             ("deletion", f3, [383, 384, 384]),
             ("asym modification", f4, [383, 384, 384, 384, 385]),
+            (
+                "no newline marker",
+                "@@ -1,1 +1,2 @@\n-a\n\\ No newline at end of file\n+a\n+b\n",
+                [1, 1, 1, 2],
+            ),
         ]
     )
     def test_recount_for_jump_to_file(self, _, PATCH, EXPECTED):

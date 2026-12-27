@@ -1588,7 +1588,7 @@ def recount_lines_for_jump_to_file(hunk: Hunk) -> Iterator[HunkLineWithB]:
     b_start = hunk.header().to_line_start()
     for line in hunk.content().lines():
         yield HunkLineWithB(line, b_start)
-        if not line.is_from_line():
+        if line.is_context() or line.is_to_line():
             b_start += 1
 
 
