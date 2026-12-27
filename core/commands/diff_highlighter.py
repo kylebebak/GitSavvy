@@ -1,21 +1,21 @@
 """
 Color the code in a diff like in a normal file, on a green or red background.
 
-A diff mixes two versions of many files, so its own syntax can't do that.  For
-each hunk we put the old and the new version of the code into a hidden view
-that has the syntax of the file, and copy the colors from there.
+A diff mixes two versions of many files, so its own syntax can't do that.  We
+put the old and the new version of each file into hidden views that have the
+syntax of the file, and copy the colors from there.
 
-The part on screen is done immediately, the rest in the background.  Until then
-the colors of the diff syntax show.
+The part on screen is done immediately, the rest in the background.  Until then,
+and if we can't load a file, the colors of the diff syntax show.
 """
 
 from __future__ import annotations
 
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Iterator, Mapping, Sequence
-from itertools import accumulate, count, groupby
-from typing import Literal, NamedTuple
+from collections.abc import Iterable, Iterator, Sequence
+from itertools import batched, count, groupby
+from typing import Literal
 
 import sublime
 
@@ -33,12 +33,17 @@ from ..diff_colors import (
     subtract_regions,
     text_color_getter,
 )
-from ..parse_diff import Hunk, HunkLine, SplittedDiff
+from ..fns import unique
+from ..parse_diff import FileHeader, Hunk, HunkLine, SplittedDiff
 from ..runtime import AWAIT_UI_THREAD, AWAIT_WORKER, ENSURE_UI_THREAD, HopperR, cooperative_thread_hopper
 from ..settings import GitSavvySettings
+from ..types import LineNo
 from ..utils import eat_but_log_errors
 from ..view import replace_view_content
+from .diff_files import DiffFile, FileLoader, Source, WholeFiles
 from .intra_line_colorizer import (
+    ADDED_CHAR_SCOPE,
+    REMOVED_CHAR_SCOPE,
     Chunk,
     compute_chunk_region,
     compute_intra_line_diffs,
@@ -49,14 +54,15 @@ from .intra_line_colorizer import (
 )
 
 type LineType = Literal["added", "removed", "context"]
-type WholeFiles = Mapping[str, tuple[str, str]]
-"""The old and new content by file name"""
 
 BLOCK_SIZE = 200  # [lines]
 MIN_VIEWPORT = 5000  # [chars] Hidden panels don't have a viewport yet
 MAX_LINE_LENGTH = 5000  # [chars] E.g. minified files
 DRAW_INTERVAL = 50  # [ms]
+FILES_PER_LOAD = 20
 REGION_KEYS = "git_savvy.diff_syntax_regions"
+
+PLAIN_CHAR_SCOPES = {"added": ADDED_CHAR_SCOPE, "removed": REMOVED_CHAR_SCOPE}
 
 run_ids = count()
 latest_run: dict[sublime.ViewId, int] = {}
@@ -64,19 +70,23 @@ latest_run: dict[sublime.ViewId, int] = {}
 
 @eat_but_log_errors()
 def highlight_diff(
-    view: sublime.View, diff_text: str | None = None, offset: int = 0, whole_files: WholeFiles | None = None
+    view: sublime.View,
+    diff_text: str | None = None,
+    offset: int = 0,
+    whole_files: WholeFiles | None = None,
+    blocking: bool = True,
 ) -> None:
-    """Highlight the diff in `view`.
+    """Highlight the diff in `view`.  Loads the files from git if `whole_files` is not given.
 
-    With `whole_files` the colors are always correct.  Without, a hunk that
-    starts e.g. within a docstring gets colored as if it were code.
+    By default we block until the part on screen is highlighted, so it doesn't
+    flicker.  That's for most diffs less than 100ms.
     """
     diff = SplittedDiff.from_view(view) if diff_text is None else SplittedDiff.from_string(diff_text, offset)
-    _highlight_diff(view, diff, whole_files or {})
+    _highlight_diff(view, diff, whole_files, blocking)
 
 
 @cooperative_thread_hopper
-def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFiles) -> HopperR:
+def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFiles | None, blocking: bool) -> HopperR:
     view_has_changed = view_has_changed_factory(view)
     yield ENSURE_UI_THREAD
     if view_has_changed():
@@ -95,27 +105,54 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
         return
 
     window = view.window() or sublime.active_window()
-    panel_name = f"git-savvy-diff-syntax-{run_id}"
-    panel = window.create_output_panel(panel_name, unlisted=True)
+    # Separate ones, as we switch between the versions within each hunk
+    panel_names = {side: f"git-savvy-diff-syntax-{run_id}-{side}" for side in ("old", "new")}
+    panels = {side: window.create_output_panel(name, unlisted=True) for side, name in panel_names.items()}
     try:
-        painter = Painter(view, panel)
+        painter = Painter(view, panels["old"], panels["new"])
+        loader = FileLoader(view, whole_files)
         visible = view.visible_region()
         viewport = sublime.Region(visible.a, max(visible.b, visible.a + MIN_VIEWPORT))
-        pending: list[tuple[CodeHunk, sublime.Region]] = []
+        visible_hunks: list[CodeHunk] = []
+        others: defaultdict[FileHeader | None, list[Hunk]] = defaultdict(list)
+        files: dict[FileHeader | None, DiffFile] = {}
         for hunk in diff.hunks:
-            if viewport.intersects(hunk.region()):
-                code = CodeHunk(diff, hunk, whole_files)
-                for block in code.blocks():
-                    if viewport.intersects(block):
-                        painter.paint(code, block)
-                    else:
-                        pending.append((code, block))
+            header = diff.head_for_pt(hunk.a)
+            if blocking and viewport.intersects(hunk.region()):
+                file = files.setdefault(header, DiffFile(header))
+                visible_hunks.append(CodeHunk(file, hunk))
+            else:
+                others[header].append(hunk)
+
+        load_files(loader, visible_hunks)
+        pending: list[tuple[CodeHunk, sublime.Region]] = []
+        for code in visible_hunks:
+            for block in code.blocks():
+                if viewport.intersects(block):
+                    painter.paint(code, block)
+                else:
+                    pending.append((code, block))
         painter.draw()
 
         timer = yield AWAIT_WORKER
-        others = [hunk for hunk in diff.hunks if not viewport.intersects(hunk.region())]
-        others.sort(key=lambda hunk: max(hunk.a - viewport.b, viewport.a - hunk.b))
-        for code, block in _iter_blocks(diff, pending, others, whole_files):
+
+        def distance(hunks: list[Hunk]) -> int:
+            return min(max(hunk.a - viewport.b, viewport.a - hunk.b) for hunk in hunks)
+
+        def remaining_blocks() -> Iterator[tuple[CodeHunk, sublime.Region]]:
+            yield from pending
+            by_distance = sorted(others.items(), key=lambda item: distance(item[1]))
+            for batch in batched(by_distance, FILES_PER_LOAD):
+                code_hunks = []
+                for header, hunks in batch:
+                    file = files.get(header) or DiffFile(header)
+                    code_hunks += [CodeHunk(file, hunk) for hunk in hunks]
+                load_files(loader, code_hunks)
+                for code in code_hunks:
+                    for block in code.blocks():
+                        yield code, block
+
+        for code, block in remaining_blocks():
             if is_outdated():
                 return
             painter.paint(code, block)
@@ -130,19 +167,10 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
         if not is_outdated():
             painter.draw()
     finally:
-        window.destroy_output_panel(panel_name)
+        for name in panel_names.values():
+            window.destroy_output_panel(name)
         if latest_run.get(view.id()) == run_id:
             del latest_run[view.id()]
-
-
-def _iter_blocks(
-    diff: SplittedDiff, pending: list[tuple[CodeHunk, sublime.Region]], hunks: list[Hunk], whole_files: WholeFiles
-) -> Iterator[tuple[CodeHunk, sublime.Region]]:
-    yield from pending
-    for hunk in hunks:
-        code = CodeHunk(diff, hunk, whole_files)
-        for block in code.blocks():
-            yield code, block
 
 
 def erase_regions(view: sublime.View) -> None:
@@ -158,29 +186,63 @@ def line_type(line: HunkLine) -> LineType:
     return "removed" if line.is_from_line() else "added" if line.is_to_line() else "context"
 
 
-class Source(NamedTuple):
-    """The code of one side of a hunk, and where its lines start, by their position in the diff."""
-
-    text: str
-    starts: dict[sublime.Point, sublime.Point]
+def load_files(loader: FileLoader, hunks: Iterable[CodeHunk]) -> None:
+    hunks = list(hunks)
+    loader.load(unique(code.file for code in hunks if not code.starts_at_top))
+    for code in hunks:
+        code.find_sources()
 
 
 class CodeHunk:
-    def __init__(self, diff: SplittedDiff, hunk: Hunk, whole_files: WholeFiles) -> None:
-        # Without a header we still can show what was added and removed
-        header = diff.head_for_pt(hunk.a)
-        name = header.filename() if header else None
-        self.syntax = util.file.get_syntax_for_file(name) if name else util.file.PLAIN_TEXT
+    def __init__(self, file: DiffFile, hunk: Hunk) -> None:
+        self.file = file
         self.lines = [line for line in hunk.content().lines() if not line.is_no_newline_marker()]
         self.chunks: list[Chunk] = list(filter(is_modification_group, group_non_context_lines(hunk)))
         self.changed_chars: dict[sublime.Point, list[sublime.Region]] = defaultdict(list)
         self.is_new = True
 
-        whole_file = whole_files.get(name) if name else None
-        old, new = whole_file or (None, None)
         metadata = hunk.header().safely_parse_metadata()
-        self.old = make_source([x for x in self.lines if line_type(x) != "added"], old, metadata[0][0])
-        self.new = make_source([x for x in self.lines if line_type(x) != "removed"], new, metadata[-1][0])
+        self.first_line_old, self.first_line_new = metadata[0][0], metadata[-1][0]
+        self.is_combined = len(metadata) > 2
+        # Nothing above it, so the code in the hunk suffices.  E.g. new and deleted files.
+        self.starts_at_top = all(start <= 1 for start, _ in metadata)
+        self.can_highlight = False
+        self.sources: dict[LineType, Source] = {}
+        self.starts: dict[sublime.Point, sublime.Point] = {}
+        """Where the lines start in their source, by their position in the diff"""
+
+    def find_sources(self) -> None:
+        if self.file.syntax == util.file.PLAIN_TEXT:
+            self.can_highlight = True
+            return
+
+        old_lines = [line for line in self.lines if line_type(line) != "added"]
+        new_lines = [line for line in self.lines if line_type(line) != "removed"]
+        if self.starts_at_top:
+            old, new = (Source("".join(line.content for line in lines)) for lines in (old_lines, new_lines))
+            self.first_line_old = self.first_line_new = 1
+        else:
+            old, new = self.file.old, self.file.new
+
+        ok = self.add_source(new, new_lines, self.first_line_new, ("added", "context"))
+        if self.is_combined:
+            # These have multiple old versions, just leave the removed lines without syntax colors
+            self.can_highlight = ok
+        else:
+            self.can_highlight = self.add_source(old, old_lines, self.first_line_old, ("removed",)) and ok
+
+    def add_source(
+        self, source: Source | None, lines: list[HunkLine], first_line: LineNo, types: tuple[LineType, ...]
+    ) -> bool:
+        lines_ = [(n, line) for n, line in enumerate(lines, first_line) if line_type(line) in types]
+        if not lines_:
+            return True
+        # E.g. the file on disk has changed since
+        if not source or not all(source.matches(line, n) for n, line in lines_):
+            return False
+        self.starts.update((line.a, source.starts[n - 1]) for n, line in lines_)
+        self.sources.update(dict.fromkeys(types, source))
+        return True
 
     def blocks(self) -> Iterator[sublime.Region]:
         for i in range(0, len(self.lines), BLOCK_SIZE):
@@ -191,22 +253,11 @@ class CodeHunk:
         return [line for line in self.lines if block.a <= line.a < block.b]
 
 
-def make_source(lines: list[HunkLine], whole_file: str | None, first_line: int) -> Source:
-    if whole_file is None:
-        text = "".join(line.content for line in lines)
-        starts = accumulate((len(line.content) for line in lines), initial=0)
-    else:
-        text = whole_file
-        all_starts = list(accumulate((len(line) + 1 for line in text.split("\n")), initial=0))
-        starts = all_starts[max(0, first_line - 1) :]
-    return Source(text, {line.a: start for line, start in zip(lines, starts)})
-
-
 class Painter:
-    def __init__(self, view: sublime.View, panel: sublime.View) -> None:
+    def __init__(self, view: sublime.View, old_panel: sublime.View, new_panel: sublime.View) -> None:
         self.view = view
-        self.panel = panel
-        self.panel_source: Source | None = None
+        self.panels: dict[LineType, sublime.View] = {"removed": old_panel, "added": new_panel, "context": new_panel}
+        self.panel_sources: dict[sublime.View, Source] = {}
 
         style = view.style()
         self.text_color = style["foreground"][:7]
@@ -233,10 +284,11 @@ class Painter:
         self.layers: tuple[defaultdict[ColorPair, list[sublime.Region]], ...] = tuple(
             defaultdict(list) for _ in range(3)
         )
+        self.plain_chars: dict[LineType, list[sublime.Region]] = {"added": [], "removed": []}
 
     def paint(self, code: CodeHunk, block: sublime.Region) -> None:
         lines_layer, chars_layer, _ = self.layers
-        if code.is_new:
+        if code.is_new and code.can_highlight:
             code.is_new = False
             # Not per block, as adjacent regions have a visible seam
             for type_, group in groupby(code.lines, key=line_type):
@@ -248,16 +300,17 @@ class Painter:
         while code.chunks and compute_chunk_region(code.chunks[0]).a < block.b:
             chunk = code.chunks.pop(0)
             for type_, regions in zip(("removed", "added"), intra_line_diff_for_chunk(chunk)):
+                if not code.can_highlight:
+                    self.plain_chars[type_].extend(regions)
+                    continue
                 chars_layer[self.text_color, self.char_backgrounds[type_]].extend(regions)
                 assign_to_lines(code.changed_chars, chunk, regions)
 
-        lines = code.lines_in(block)
-        for source, types in ((code.old, ("removed",)), (code.new, ("added", "context"))):
-            for line in lines:
-                if (type_ := line_type(line)) in types:
-                    self.paint_line(line, type_, source, code)
+        if code.can_highlight:
+            for line in code.lines_in(block):
+                self.paint_line(line, line_type(line), code)
 
-    def paint_line(self, line: HunkLine, type_: LineType, source: Source, code: CodeHunk) -> None:
+    def paint_line(self, line: HunkLine, type_: LineType, code: CodeHunk) -> None:
         tokens_layer = self.layers[2]
         line_background = self.line_backgrounds[type_]
         content_start = line.a + line.mode_len
@@ -265,12 +318,14 @@ class Painter:
             marker = sublime.Region(line.a, content_start)
             tokens_layer[self.marker_colors[type_], line_background].append(marker)
 
-        start = source.starts.get(line.a)
+        source = code.sources.get(type_)
+        start = code.starts.get(line.a)
         content = line.content.rstrip()
-        if start is None or not content or len(content) > MAX_LINE_LENGTH or code.syntax == util.file.PLAIN_TEXT:
+        if source is None or start is None or not content or len(content) > MAX_LINE_LENGTH:
             return
 
-        self.fill_panel(source, code.syntax)
+        panel = self.panels[type_]
+        self.fill_panel(panel, source, code.file.syntax)
         delta = content_start - start
         content_region = sublime.Region(content_start, content_start + len(content))
         chars = code.changed_chars.get(line.a, [])
@@ -279,32 +334,34 @@ class Painter:
             parts.append((self.char_backgrounds[type_], [r.intersection(content_region) for r in chars]))
         for background, regions in parts:
             shifted = [sublime.Region(r.a - delta, r.b - delta) for r in regions if not r.empty()]
-            for color, tokens in group_by_text_color(self.panel, shifted, self.color_of).items():
+            for color, tokens in group_by_text_color(panel, shifted, self.color_of).items():
                 if color != self.text_color:
                     tokens_layer[color, background].extend(
                         sublime.Region(token.a + delta, token.b + delta) for token in tokens
                     )
 
-    def fill_panel(self, source: Source, syntax: str) -> None:
-        if self.panel_source is source:
+    def fill_panel(self, panel: sublime.View, source: Source, syntax: str) -> None:
+        if self.panel_sources.get(panel) is source:
             return
-        if self.panel.settings().get("syntax") != syntax:
-            self.panel.assign_syntax(syntax)
-        replace_view_content(self.panel, source.text)
-        self.panel_source = source
+        if panel.settings().get("syntax") != syntax:
+            panel.assign_syntax(syntax)
+        replace_view_content(panel, source.text)
+        self.panel_sources[panel] = source
 
     def draw(self) -> None:
-        to_draw = [(pair, regions) for layer in self.layers for pair, regions in layer.items() if regions]
+        pairs = {pair for layer in self.layers for pair, regions in layer.items() if regions}
+        to_draw = [(scope_for(pair), regions) for layer in self.layers for pair, regions in layer.items() if regions]
+        to_draw += [(PLAIN_CHAR_SCOPES[type_], regions) for type_, regions in self.plain_chars.items() if regions]
         if not to_draw:
             return
 
-        ensure_rules(self.view, {pair for pair, _ in to_draw})
+        ensure_rules(self.view, pairs)
         keys: list[str] = self.view.settings().get(REGION_KEYS, [])
-        for pair, regions in to_draw:
+        for scope, regions in to_draw:
             key = f"git-savvy-diff-syntax-{len(keys)}"
             keys.append(key)
             flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
-            self.view.add_regions(key, regions, scope=scope_for(pair), flags=flags)
+            self.view.add_regions(key, regions, scope=scope, flags=flags)
         self.view.settings().set(REGION_KEYS, keys)
         self.start_batch()
 

@@ -15,6 +15,8 @@ from ..text_helper import Region
 from ..utils import line_indentation
 
 Chunk = list[HunkLine]
+ADDED_CHAR_SCOPE = "diff.inserted.char.git-savvy.diff"
+REMOVED_CHAR_SCOPE = "diff.deleted.char.git-savvy.diff"
 
 
 def view_has_changed_factory(view: sublime.View) -> Callable[[], bool]:
@@ -86,13 +88,13 @@ def _draw_intra_diff_regions(view, added_regions, removed_regions):
     view.add_regions(
         "git-savvy-added-bold",
         added_regions,
-        scope="diff.inserted.char.git-savvy.diff",
+        scope=ADDED_CHAR_SCOPE,
         flags=sublime.RegionFlags.NO_UNDO,
     )
     view.add_regions(
         "git-savvy-removed-bold",
         removed_regions,
-        scope="diff.deleted.char.git-savvy.diff",
+        scope=REMOVED_CHAR_SCOPE,
         flags=sublime.RegionFlags.NO_UNDO,
     )
 

@@ -1,4 +1,6 @@
+import os
 import re
+import subprocess
 
 import sublime
 from unittesting import DeferrableTestCase
@@ -7,6 +9,7 @@ from GitSavvy.core.commands import diff_highlighter
 from GitSavvy.core.commands.diff_highlighter import REGION_KEYS, highlight_diff
 from GitSavvy.core.settings import GitSavvySettings
 from GitSavvy.core.view import replace_view_content
+from GitSavvy.tests.test_git.common import GitRepoTestCase
 
 HEADER = "diff --git a/{0} b/{0}\n--- a/{0}\n+++ b/{0}\n"
 DIFF = (
@@ -21,17 +24,7 @@ DIFF = (
 )
 
 
-class TestDiffHighlighter(DeferrableTestCase):
-    def setUp(self):
-        sublime.run_command("new_window")
-        self.window = sublime.active_window()
-        self.addCleanup(self.window.run_command, "close_window")
-        self.view = self.window.new_file()
-        self.view.set_scratch(True)
-        self.view.assign_syntax("Packages/GitSavvy/syntax/diff.sublime-syntax")
-        self.addCleanup(self.view.close)
-        yield 100
-
+class HighlighterMixin:
     def highlight(self, text, **kwargs):
         replace_view_content(self.view, text)
         highlight_diff(self.view, **kwargs)
@@ -69,6 +62,18 @@ class TestDiffHighlighter(DeferrableTestCase):
             add_regions(key, regions, scope=scope, **kwargs)
 
         self.view.add_regions = recorder
+
+
+class TestDiffHighlighter(HighlighterMixin, DeferrableTestCase):
+    def setUp(self):
+        sublime.run_command("new_window")
+        self.window = sublime.active_window()
+        self.addCleanup(self.window.run_command, "close_window")
+        self.view = self.window.new_file()
+        self.view.set_scratch(True)
+        self.view.assign_syntax("Packages/GitSavvy/syntax/diff.sublime-syntax")
+        self.addCleanup(self.view.close)
+        yield 100
 
     def test_colors_code_like_the_file(self):
         self.record_pairs()
@@ -141,6 +146,83 @@ class TestDiffHighlighter(DeferrableTestCase):
         yield from self.highlight(DIFF)
         self.assertTrue(self.view.settings().get(REGION_KEYS))
         self.assertFalse(self.view.get_regions("git-savvy-added-bold"))
+
+
+DOCSTRING = """\
+def parse(line):
+    '''
+    Split a line.
+
+    Import this
+    or call load for the whole thing.
+    '''
+    if not line:
+        return None
+    return line
+"""
+
+
+class TestLoadsFiles(HighlighterMixin, GitRepoTestCase):
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self._temp_dir, text=True)
+
+    def write(self, content):
+        with open(os.path.join(self._temp_dir, "a.py"), "w", newline="\n") as f:
+            f.write(content)
+
+    def setUp(self):
+        self.view = self.window.new_file()
+        self.view.set_scratch(True)
+        self.view.settings().set("git_savvy.repo_path", self._temp_dir)
+        self.view.assign_syntax("Packages/GitSavvy/syntax/diff.sublime-syntax")
+        self.addCleanup(self.view.close)
+        self.write(DOCSTRING)
+        self.git("add", ".")
+        self.git("commit", "--allow-empty", "-m", "Commit")
+        self.write(DOCSTRING.replace("call", "import"))
+        self.record_pairs()
+
+    def assert_correct(self):
+        docstring = self.color_of("source.python comment.block.documentation.python")
+        self.assertEqual(self.drawn("Import this")[0], docstring)
+        self.assertEqual(self.drawn("or call")[0], docstring)
+        self.assertEqual(self.drawn("or import")[0], docstring)
+        self.assertEqual(self.drawn("return")[0], self.color_of("source.python keyword.control.flow.return"))
+
+    def test_unstaged(self):
+        yield from self.highlight(self.git("diff"))
+        self.assert_correct()
+
+    def test_non_blocking(self):
+        yield from self.highlight(self.git("diff"), blocking=False)
+        self.assert_correct()
+
+    def test_not_a_repository(self):
+        self.view.settings().set("git_savvy.repo_path", "/does/not/exist")
+        yield from self.highlight(self.git("diff"))
+        self.assertEqual(self.pairs, {})
+
+    def test_staged(self):
+        self.git("add", ".")
+        self.write("something else")
+        yield from self.highlight(self.git("diff", "--cached"))
+        self.assert_correct()
+
+    def test_reversed(self):
+        yield from self.highlight(self.git("diff", "-R"))
+        self.assert_correct()
+
+    def test_not_on_screen(self):
+        yield from self.highlight("commit abc\n" + "    message\n" * 2000 + self.git("diff"))
+        self.assert_correct()
+
+    def test_keeps_diff_colors_if_file_does_not_match(self):
+        text = self.git("diff")
+        self.write("something else\n" * 20)
+        yield from self.highlight(text)
+        self.assertEqual(self.pairs, {})
+        # But still marks the changed characters
+        self.assertEqual(len(self.view.settings().get(REGION_KEYS)), 2)
 
 
 def diff_highlighter_scope(scope):

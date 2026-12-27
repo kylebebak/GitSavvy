@@ -97,7 +97,8 @@ class SplittedDiff(NamedTuple):
 
 
 HEADER_TO_FILE_RE = re.compile(r"\+\+\+ b/(.+?)\t?$")
-HEADER_FILE_RES = (re.compile(r"^\+\+\+ b/(.+?)\t?$", re.M), re.compile(r"^--- a/(.+?)\t?$", re.M))
+# The prefixes are swapped for `git diff -R`, and others with `diff.mnemonicPrefix`
+HEADER_FILE_RES = (re.compile(r"^\+\+\+ [abciow]/(.+?)\t?$", re.M), re.compile(r"^--- [abciow]/(.+?)\t?$", re.M))
 
 
 class CommitHeader(TextRange):

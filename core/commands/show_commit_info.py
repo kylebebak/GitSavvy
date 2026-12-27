@@ -103,7 +103,8 @@ def _draw(window: sublime.Window, view: sublime.View, text: str, commit: str, fr
     with restore_viewport_position(view, commit):
         replace_view_content(view, text)
 
-    diff_highlighter.highlight_diff(view)
+    # Don't slow down moving through a list of commits
+    diff_highlighter.highlight_diff(view, blocking=False)
 
     # In case we reuse a hidden panel, show the panel *after* updating
     # the content to reduce visual flicker.  This is only ever useful

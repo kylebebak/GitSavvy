@@ -194,6 +194,7 @@ class gs_show_file_diff(WindowCommand, GitCommand):
         view = self.window.create_output_panel("show_file_diff")
         view.set_syntax_file("Packages/GitSavvy/syntax/diff.sublime-syntax")
         view.set_read_only(True)
+        view.settings().set("git_savvy.repo_path", self.repo_path)
         replace_view_content(view, text)
         self.window.run_command("show_panel", {"panel": "output.show_file_diff"})
         diff_highlighter.highlight_diff(view)
