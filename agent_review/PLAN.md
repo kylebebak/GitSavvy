@@ -168,6 +168,5 @@ One commit each, with its tests and a short README entry when the user can see t
 ## Not now
 
 - Cards in the normal diff view. The comments view draws cards on diff text, so this would be a small addition later.
-- Syntax highlighting in the diff and comments views.
 - A Claude Code hook that announces new comments.
 - Syncing comments with GitHub.
