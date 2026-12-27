@@ -1,7 +1,6 @@
 import sublime
 
 from GitSavvy.core.base_commands import GsWindowCommand
-from GitSavvy.core.runtime import run_on_new_thread
 
 from ...common import util
 from ..ui_mixins.input_panel import show_single_line_input_panel
@@ -20,17 +19,9 @@ class gs_remote_add(GsWindowCommand):
     Add remotes
     """
 
-    def run(self, url=None, set_as_push_default=False, ignore_tags=False, follow_their_head=True):
-        self.follow_their_head = follow_their_head
-        self.ignore_tags = ignore_tags
-        self.set_as_push_default = set_as_push_default
-        if url:
-            self.on_enter_remote(url)
-        else:
-            clip_content = sublime.get_clipboard(256).strip()
-            show_single_line_input_panel(
-                "Remote URL", init.parse_url_from_clipboard(clip_content), self.on_enter_remote
-            )
+    def run(self):
+        clip_content = sublime.get_clipboard(256).strip()
+        show_single_line_input_panel("Remote URL", init.parse_url_from_clipboard(clip_content), self.on_enter_remote)
 
     def on_enter_remote(self, input_url):
         self.url = input_url
@@ -40,17 +31,6 @@ class gs_remote_add(GsWindowCommand):
 
     def on_enter_name(self, remote_name):
         self.git("remote", "add", remote_name, self.url)
-        if self.ignore_tags:
-            self.git("config", f"remote.{remote_name}.push", "+refs/heads/*:refs/heads/*")
-            self.git("config", f"remote.{remote_name}.tagOpt", "--no-tags")
-        if not self.follow_their_head:
-            self.git("config", f"remote.{remote_name}.followRemoteHEAD", "never")
-            if default_branch := self.guess_default_branch(remote_name):
-                self.git("config", "--add", f"remote.{remote_name}.fetch", f"^refs/heads/{default_branch}")
-        if self.set_as_push_default:
-            run_on_new_thread(self.git, "config", "--local", "gitsavvy.pushdefault", remote_name)
-            self.update_store({"last_remote_used_for_push": remote_name})
-
         if self.savvy_settings.get("fetch_new_remotes", True) or sublime.ok_cancel_dialog(
             "Your remote was added successfully.  Would you like to fetch from this remote?"
         ):

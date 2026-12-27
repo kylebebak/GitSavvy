@@ -26,9 +26,6 @@ class GithubRemotesMixin(base):
             for line in self.git("config", "--get-regex", r"^gitsavvy\..*", throw_on_error=False).splitlines()
         )
 
-    def get_integrated_branch_name(self) -> str | None:
-        return self.read_gitsavvy_config().get("ghbranch")
-
     def get_integrated_remote_name(
         self,
         remotes: dict[name, url],

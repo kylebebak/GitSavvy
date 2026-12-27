@@ -1,13 +1,12 @@
 """
-A simple HTTP interface for making GET, PUT and POST requests.
+A simple HTTP interface for making requests.
 """
 
 import http.client
 import json
 from base64 import b64encode
 from collections import namedtuple
-from functools import partial
-from urllib.parse import quote, urlencode, urlparse  # NOQA
+from urllib.parse import urlparse
 
 from GitSavvy.common.util.debug import dprint
 from GitSavvy.core.utils import measure_runtime
@@ -84,12 +83,3 @@ def request_url(verb, url, payload=None, headers=None, auth=None):
         headers=headers,
         auth=([parsed.username, parsed.password] if parsed.username and parsed.password else None),
     )
-
-
-get = partial(request, "GET")
-post = partial(request, "POST")
-put = partial(request, "PUT")
-
-get_url = partial(request_url, "GET")
-post_url = partial(request_url, "POST")
-put_url = partial(request_url, "PUT")

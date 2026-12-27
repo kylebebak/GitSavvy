@@ -135,33 +135,8 @@
         "command": "gs_github_open_repo"
     },
     {
-        "caption": "github: review pull request (show: all)",
-        "command": "gs_github_pull_request"
-    },
-    {
-        "caption": "github: review pull request (show: mine)",
-        "command": "gs_github_pull_request",
-        "args": { "query": "involves:@me" }
-    },
-    {
         "caption": "github: set remote for integration",
         "command": "gs_github_configure_remote"
-    },
-    {
-        "caption": "github: add fork as remote",
-        "command": "gs_github_add_fork_as_remote"
-    },
-    {
-        "caption": "github: create repo",
-        "command": "gs_github_create_repo"
-    },
-    {
-        "caption": "github: create fork",
-        "command": "gs_github_create_fork"
-    },
-    {
-        "caption": "github: create pull request",
-        "command": "gs_github_create_pull_request"
     },
     {
         "caption": "git: remote add",

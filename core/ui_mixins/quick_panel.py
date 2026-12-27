@@ -515,12 +515,6 @@ class PaginatedPanel:
         self.value = value
         self.on_done(value)
 
-    def is_empty(self):
-        return self._is_empty
-
-    def is_done(self):
-        return self._is_done
-
 
 def show_log_panel(entries, on_done, **kwargs):
     """

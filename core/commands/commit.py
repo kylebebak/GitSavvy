@@ -35,7 +35,6 @@ from ..git_mixins.history import LogEntry
 
 COMMIT_HELP_TEXT_EXTRA = """##
 ## "<tab>"       at the very first char to see the recent log
-## "#<tab>"      to reference a GitHub issue (or: "owner/repo#<tab>")
 """
 
 HELP_WHEN_PATCH_IS_VISIBLE = """\

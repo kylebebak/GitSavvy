@@ -792,40 +792,6 @@
 
     {
         "keys": ["tab"],
-        "command": "gs_github_show_issues",
-        "context": [
-            { "key": "setting.command_mode", "operator": "equal", "operand": false },
-            { "key": "setting.git_savvy.commit_view", "operator": "equal", "operand": true },
-            { "key": "preceding_text", "operator": "regex_match", "operand": "(|.* )#$" },
-            { "key": "selection_empty" },
-            { "key": "num_selections", "operator": "equal", "operand": 1 }
-        ]
-    },
-    {
-        "keys": ["tab"],
-        "command": "gs_github_show_issues",
-        "args": { "default_repo": false },
-        "context": [
-            { "key": "setting.command_mode", "operator": "equal", "operand": false },
-            { "key": "setting.git_savvy.commit_view", "operator": "equal", "operand": true },
-            { "key": "preceding_text", "operator": "regex_match", "operand": "(|.* )[a-zA-Z\\-_0-9\\.]+/[a-zA-Z\\-_0-9\\.]+#$" },
-            { "key": "selection_empty" },
-            { "key": "num_selections", "operator": "equal", "operand": 1 }
-        ]
-    },
-    {
-        "keys": ["tab"],
-        "command": "gs_github_show_contributors",
-        "context": [
-            { "key": "setting.command_mode", "operator": "equal", "operand": false },
-            { "key": "setting.git_savvy.commit_view", "operator": "equal", "operand": true },
-            { "key": "preceding_text", "operator": "regex_match", "operand": "(|.* )@$" },
-            { "key": "selection_empty" },
-            { "key": "num_selections", "operator": "equal", "operand": 1 }
-        ]
-    },
-    {
-        "keys": ["tab"],
         "command": "gs_commit_log_helper",
         "context": [
             { "key": "setting.command_mode", "operator": "equal", "operand": false },

@@ -127,4 +127,4 @@ GitSavvy offers a "blame" view that shows hunk metadata and allows users to view
 
 ## GitHub Integration
 
-GitSavvy provides GitHub integration that allows users to reference issues/collaborators when committing, open the current file or a commit on GitHub at the selected line, and create a new pull request from the current branch.
+Open the current file on GitHub at the selected line, copy its URL, or open a commit, tag, issue or the repo.

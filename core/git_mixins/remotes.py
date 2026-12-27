@@ -115,31 +115,3 @@ class RemotesMixin(mixin_base):
         return list(
             set([branch.split("/")[0] for branch in self.branches_containing_commit(commit_hash, remote_only=True)])
         )
-
-    def guess_default_branch(self, remote_name) -> str | None:
-        if contents := self._read_git_file("refs", "remotes", remote_name, "HEAD"):
-            # ref: refs/remotes/origin/master
-            for line in contents.splitlines():
-                line = line.strip()
-                if line.startswith("ref: refs/remotes/"):
-                    return line[18:]
-
-        try:
-            output = self.git(
-                "ls-remote",
-                "--symref",
-                remote_name,
-                "HEAD",
-                timeout=2.0,
-                throw_on_error=False,
-                show_panel_on_error=False,
-            )
-        except Exception:
-            return None
-        else:
-            for line in output.splitlines():
-                # ref: refs/heads/master  HEAD
-                line = line.strip()
-                if line.startswith("ref: refs/heads/"):
-                    return line[16:].split()[0]
-        return None
