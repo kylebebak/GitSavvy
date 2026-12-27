@@ -19,13 +19,13 @@ class TestUntrackedFile(GitRepoTestCase):
         with open(self.file_path, "w", newline="\n") as f:
             f.write(CONTENT)
 
-    def open(self, cached=False):
+    def open(self, cached=False, syntax="Packages/Text/Plain text.tmLanguage"):
         self.window.run_command(
             "gs_inline_diff_open",
             {
                 "repo_path": self._temp_dir,
                 "file_path": self.file_path,
-                "syntax": "Packages/Text/Plain text.tmLanguage",
+                "syntax": syntax,
                 "cached": cached,
             },
         )
@@ -58,6 +58,31 @@ class TestUntrackedFile(GitRepoTestCase):
             f.write("\ta\n")
         self.open()
         self.assertEqual(self.lines("added"), ["\ta\n"])
+
+    def test_draws_lines_before_touching_syntax_regions(self):
+        # Sublime stacks regions in the order it first sees their keys.  After a restart, the
+        # setting still has the keys of the syntax regions, but the view has no regions.
+        self.file_path = os.path.join(self._temp_dir, "new.py")
+        with open(self.file_path, "w", newline="\n") as f:
+            f.write("import os\n")
+        self.open(syntax="Packages/Python/Python.sublime-syntax")
+        syntax_keys = self.view.settings().get("git_savvy.inline_diff_view.syntax_regions")
+        self.assertTrue(syntax_keys)
+
+        calls = []
+        for name in ("add_regions", "erase_regions"):
+            method = getattr(sublime.View, name)
+            self.addCleanup(setattr, sublime.View, name, method)
+
+            def recorder(view, key, *args, method=method, **kwargs):
+                calls.append(key)
+                return method(view, key, *args, **kwargs)
+
+            setattr(sublime.View, name, recorder)
+
+        self.view.run_command("gs_inline_diff_refresh", {"sync": True})
+        self.assertLess(calls.index("git-savvy-added-lines"), min(calls.index(key) for key in syntax_keys))
+        self.assertLess(calls.index("git-savvy-removed-lines"), min(calls.index(key) for key in syntax_keys))
 
     def test_stage_line_and_undo(self):
         self.open()

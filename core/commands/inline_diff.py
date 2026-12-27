@@ -787,15 +787,18 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
             for color, tokens in group_by_text_color(view, regions_, text_color_getter(view)).items():
                 if color != text_color:
                     syntax_regions.append((f"{key}-{color}", tokens, (color, background)))
-        to_draw += syntax_regions
 
-        ensure_rules(view, [pair for _, regions_, pair in to_draw if regions_])
+        ensure_rules(view, [pair for _, regions_, pair in to_draw + syntax_regions if regions_])
+        flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
+        for key, regions_, pair in to_draw:
+            view.add_regions(key, regions_, scope=scope_for(pair), flags=flags)
+
+        # Sublime stacks regions in the order it first sees their keys, and erasing counts.  In a
+        # view restored after a restart only the setting is left, so don't erase before drawing the lines.
         for key in settings.get("git_savvy.inline_diff_view.syntax_regions", []):
             view.erase_regions(key)
         settings.set("git_savvy.inline_diff_view.syntax_regions", [key for key, _, _ in syntax_regions])
-
-        flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
-        for key, regions_, pair in to_draw:
+        for key, regions_, pair in syntax_regions:
             view.add_regions(key, regions_, scope=scope_for(pair), flags=flags)
 
         for type_, scope in (("added", "region.greenish"), ("removed", "region.redish")):
