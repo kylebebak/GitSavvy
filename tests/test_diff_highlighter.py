@@ -212,6 +212,17 @@ class TestLoadsFiles(HighlighterMixin, GitRepoTestCase):
         yield from self.highlight(self.git("diff", "-R"))
         self.assert_correct()
 
+    def test_tabs(self):
+        self.write(DOCSTRING.replace("    ", "\t"))
+        self.git("commit", "-am", "Use tabs")
+        self.write(DOCSTRING.replace("    ", "\t").replace("call", "import"))
+        settings = sublime.load_settings("Preferences.sublime-settings")
+        before = settings.get("translate_tabs_to_spaces")
+        settings.set("translate_tabs_to_spaces", True)
+        self.addCleanup(settings.set, "translate_tabs_to_spaces", before)
+        yield from self.highlight(self.git("diff"))
+        self.assert_correct()
+
     def test_not_on_screen(self):
         yield from self.highlight("commit abc\n" + "    message\n" * 2000 + self.git("diff"))
         self.assert_correct()

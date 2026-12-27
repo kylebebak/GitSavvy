@@ -108,6 +108,9 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
     # Separate ones, as we switch between the versions within each hunk
     panel_names = {side: f"git-savvy-diff-syntax-{run_id}-{side}" for side in ("old", "new")}
     panels = {side: window.create_output_panel(name, unlisted=True) for side, name in panel_names.items()}
+    for panel in panels.values():
+        # Otherwise Sublime changes the text we put in, and all colors shift
+        panel.settings().set("translate_tabs_to_spaces", False)
     try:
         painter = Painter(view, panels["old"], panels["new"])
         loader = FileLoader(view, whole_files)
