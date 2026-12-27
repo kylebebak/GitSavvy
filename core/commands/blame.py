@@ -167,9 +167,6 @@ class gs_blame_current_file(LogMixin, BlameMixin):
 
 
 class gs_blame_refresh(BlameMixin):
-    _highlighted_count = 0  # to be implemented
-    _original_color_scheme = None  # to be implemented
-    _theme = None  # to be implemented
     _detect_move_or_copy_dict = {"file": "-M", "commit": "-C", "all_commits": "-CCC"}
 
     def run(self, edit):

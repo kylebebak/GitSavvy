@@ -240,19 +240,6 @@
         "command": "gs_restore_assumed_unchanged"
     },
     {
-        "caption": "git: init",
-        "command": "gs_init"
-    },
-    {
-        "caption": "git: clone",
-        "command": "gs_clone"
-    },
-    {
-        "caption": "git: clone recursively",
-        "command": "gs_clone",
-        "args": { "recursive": true }
-    },
-    {
         "caption": "GitSavvy: Agent Review",
         "command": "gs_comments_view"
     },

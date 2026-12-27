@@ -3,7 +3,6 @@ from datetime import datetime
 TEN_MINS = 600
 ONE_HOUR = 3600
 TWO_HOURS = 7200
-ONE_DAY = 86400
 
 
 def fuzzy(event, base=None, date_format=None):

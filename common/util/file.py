@@ -37,31 +37,6 @@ def get_file_extension(filename: str) -> str:
     return os.path.splitext(filename)[1][1:]
 
 
-def get_file_contents_binary(repo_path, file_path):
-    """
-    Given an absolute file path, return the binary contents of that file
-    as a string.
-    """
-    file_path = os.path.join(repo_path, file_path)
-    with safe_open(file_path, "rb") as f:
-        binary = f.read()
-        binary = binary.replace(b"\r\n", b"\n")
-        binary = binary.replace(b"\r", b"")
-        return binary
-
-
-def get_file_contents(repo_path, file_path):
-    """
-    Given an absolute file path, return the text contents of that file
-    as a string.
-    """
-    binary = get_file_contents_binary(repo_path, file_path)
-    try:
-        return binary.decode("utf-8")
-    except UnicodeDecodeError:
-        return binary.decode("latin-1")
-
-
 @contextmanager
 def safe_open(filename, mode, *args, **kwargs):
     try:

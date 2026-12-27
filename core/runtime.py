@@ -147,10 +147,6 @@ def run_on_new_thread[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwa
     threading.Thread(target=_set_timout(fn), args=args, kwargs=kwargs).start()
 
 
-def run_new_daemon_thread[**P, T](fn: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> None:
-    threading.Thread(target=_set_timout(fn), args=args, kwargs=kwargs, daemon=True).start()
-
-
 def _set_timout(fn):
     def wrapped(*args, **kwargs):
         auto_timeout.value = None

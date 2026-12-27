@@ -36,7 +36,7 @@
     "dev_mode": false,
 
     /*
-        A default user folder where we can create ad hoc worktrees or clones.
+        A default user folder where we can create ad hoc worktrees.
         On Windows, setting "~" actually uses "~\Desktop"
     */
     "users_home": "~",
@@ -305,16 +305,6 @@
     "fallback_encoding": "windows-1252",
 
     /*
-        This setting should only be set to true in the following conditions:
-
-          - you have installed the "Codecs33" package from Package Control
-          - you are running Linux or OS X
-          - you would like to use non-supported codecs like "gbk" for the
-            `fallback_encoding` value
-     */
-    "load_additional_codecs": false,
-
-    /*
         GitSavvy allows you to press `Tab` to cycle from one dashboard interface
         to the next.  This setting defines the order of that cycle.  The following
         are valid entries, and can be included in your preferred order:
@@ -360,12 +350,6 @@
         You can still toggle the help menu by pressing `?`.
      */
     "hide_help_menu": false,
-
-    /*
-        When set to `true`, no views will receive the prompt asking to initialize
-        Git in the current view's directory when not found.
-     */
-    "disable_git_init_prompt": false,
 
     /*
         Disable adding any entries to the context menu available when right-clicking

@@ -77,7 +77,6 @@ class TagsViewState(TypedDict, total=False):
 NO_LOCAL_TAGS_MESSAGE = "    Your repository has no tags."
 NO_REMOTE_TAGS_MESSAGE = "    The remote has no tags."
 NO_MORE_TAGS_MESSAGE = "    No further tags on the remote."
-REMOTE_ERRED = "    Unable to retrieve tags for this remote."
 LOADING_TAGS_MESSAGE = "    Loading tags from remote..."
 
 START_PUSH_MESSAGE = "Pushing tag..."

@@ -92,6 +92,3 @@ class Region(sublime.Region):
 
     def transpose(self, n: int) -> Region:
         return Region(self.a + n, self.b + n)
-
-    def as_slice(self) -> slice:
-        return slice(self.a, self.b)

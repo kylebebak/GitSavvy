@@ -409,16 +409,6 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 class BranchInterfaceCommand(ui.InterfaceCommand):
     interface: BranchInterface
 
-    def get_selected_branch(self) -> Branch | None:
-        """
-        Get a single selected branch. If more then one branch are selected, return (None, None).
-        """
-        selected_branches = self.get_selected_branches()
-        if len(selected_branches) == 1:
-            return selected_branches[0]
-        else:
-            return None
-
     def get_selected_branches(self, ignore_current_branch: bool = False) -> list[Branch]:
         def select_branch(remote_name: str, branch_name: str) -> Branch:
             canonical_name = "/".join(filter_((remote_name, branch_name)))
@@ -534,10 +524,6 @@ class LineInfo(NamedTuple):
     @property
     def is_remote(self) -> bool:
         return bool(self.remote)
-
-    @property
-    def is_worktree(self) -> bool:
-        return bool(self.worktree)
 
 
 class CommandForSingleBranch(BranchInterfaceCommand):

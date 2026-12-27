@@ -15,7 +15,6 @@ from .fetch import *
 from .gutter import *
 from .help_panel import *
 from .ignore import *
-from .init import *
 from .inline_diff import *
 from .line_blame import *
 from .line_history import *
@@ -39,6 +38,7 @@ from .reflog import *
 from .remote import *
 from .reset import *
 from .revert import *
+from .setup_user import *
 from .show_commit import *
 from .show_commit_info import *
 from .show_file_at_commit import *

@@ -26,7 +26,7 @@ import sublime
 
 from GitSavvy.core import store
 from GitSavvy.core.fns import consume, filter_, pairwise
-from GitSavvy.core.runtime import auto_timeout, enqueue_on_worker, run_as_future
+from GitSavvy.core.runtime import auto_timeout, run_as_future
 
 from ..common import util
 from .settings import SettingsMixin
@@ -638,8 +638,7 @@ class _GitCommand(SettingsMixin):
         if not window:
             raise DetachedView("View already closed.")
 
-        if window.folders():
-            enqueue_on_worker(window.run_command, "gs_offer_init")
+        window.status_message("Not a git repository.")
         raise ValueError("Not a git repository.")
 
     @property

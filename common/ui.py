@@ -28,7 +28,6 @@ from .theme_generator import ThemeGenerator
 
 __all__ = (
     "gs_new_content_and_regions",
-    "gs_update_region",
     "gs_interface_close",
     "gs_interface_refresh",
     "gs_interface_toggle_help",
@@ -262,9 +261,6 @@ class Interface(metaclass=_PrepareInterface):
                 render_fns += partials
             yield fn.key, result
 
-    def update_view_section(self, key, content):
-        self.view.run_command("gs_update_region", {"key": "git_savvy_interface." + key, "content": content})
-
 
 def augment_color_scheme(view: sublime.View) -> None:
     settings = GitSavvySettings()
@@ -468,12 +464,6 @@ class gs_new_content_and_regions(TextCommand):
         if self.view.settings().get("git_savvy.interface"):
             self.view.run_command("gs_handle_vintageous")
             self.view.run_command("gs_handle_arrow_keys")
-
-
-class gs_update_region(TextCommand):
-    def run(self, edit, key, content):
-        for region in self.view.get_regions(key):
-            replace_view_content(self.view, content, region)
 
 
 class collect_pre_run_handlers(type):

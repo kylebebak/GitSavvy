@@ -23,21 +23,6 @@ class ActiveBranchMixin(mixin_base):
         """
         return self.git("rev-parse", "HEAD").strip()
 
-    def get_latest_commit_msg_for_head(self) -> str:
-        """
-        Get last commit msg for the commit at HEAD.
-        """
-        stdout = self.git("log", "-n 1", "--pretty=format:%h %s", "--abbrev-commit", throw_on_error=False).strip()
-        if stdout:
-            try:
-                short_hash = stdout.split(maxsplit=1)[0]
-            except IndexError:
-                pass
-            else:
-                self.update_store({"short_hash_length": len(short_hash)})
-
-        return stdout or "No commits yet."
-
     @cache_in_store_as("recent_commits")
     def get_latest_commits(self) -> list[Commit]:
         commits = [

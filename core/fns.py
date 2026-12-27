@@ -77,10 +77,6 @@ def last[T](iterable: Iterable[T], default: T | None = NOT_SET) -> T | None:
         return default
 
 
-def unzip[T, U](zipped: Iterable[tuple[T, U]]) -> tuple[tuple[T, ...], tuple[U, ...]]:
-    return tuple(zip(*zipped))  # ty: ignore[invalid-explicit-return]
-
-
 # Below functions taken from https://github.com/erikrose/more-itertools
 # Copyright (c) 2012 Erik Rose
 
