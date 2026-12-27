@@ -41,3 +41,22 @@ For small diffs, about half of the wait for the on-screen part is starting git. 
 The remaining 0.4 s or so is our own Python code around these steps. While this ran, the UI was never blocked for more than about 10 ms after the first draw.
 
 The time grows with the number of lines in the diff and the size of the changed files. If it gets too slow, set `diff_syntax_highlighting_max_lines`. Diffs with more lines than that get only the plain diff colors, and `0` turns syntax highlighting off.
+
+## Scrolling
+
+Scrolling in a highlighted diff costs more than in a normal tab, also after everything is drawn. Sublime draws the text of each colored region again, on every frame. This is the CPU time Sublime used per scroll step, on the same machine, in a small window with 25 lines on screen:
+
+| Regions in the view | `59a59a22`, 1,145 lines | `98d17d9b`, 3,821 lines |
+| --- | --- | --- |
+| All | 14.5 ms | 9.7 ms |
+| All, but hidden on the minimap | 12.5 ms | 7.9 ms |
+| Only the red and green lines | 2.8 ms | 3.2 ms |
+| None | 2.3 ms | 2.2 ms |
+
+A normal Python tab with the text of `98d17d9b` took 2.3 ms. For smooth scrolling, a step must take less than 16.7 ms on a 60 Hz display, and less than 8.3 ms at 120 Hz.
+
+- **The syntax colors on screen are what costs time.** The red and green backgrounds are almost free, and so are regions that aren't on screen. So the size of the diff matters little: the smaller diff above is slower, as its code has more colors per line.
+- **Jumping to the top or bottom** costs about the same as a scroll step, 12 to 16 ms instead of 3 to 4 ms. The regions on the minimap are up to a third of that.
+- **Merging regions doesn't help.** We add a new set of regions each time we draw, 224 of them for `98d17d9b`. With one set per color, 35, scrolling took as long.
+
+We leave it like this for now. If it ever gets too slow, there are two options. Hiding the syntax colors on the minimap (`HIDE_ON_MINIMAP`) saves about 2 ms per step. Coloring fewer tokens saves more, but then the code has fewer colors. `diff_syntax_highlighting_max_lines` also makes scrolling fast again, but only for the diffs over the limit.
