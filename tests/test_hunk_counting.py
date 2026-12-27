@@ -44,6 +44,9 @@ class TestDiffRecountingLinesFunctions(DeferrableTestCase):
             ("addition", f2, [383, 383, 384], [383, 384, 385]),
             ("deletion", f3, [383, 384, 385], [383, 383, 384]),
             ("asym modification", f4, [383, 384, 385, 385, 386], [383, 383, 383, 384, 385]),
+            ("deletion first", "@@ -1,2 +1,1 @@\n-a\n b\n", [1, 2], [0, 1]),
+            ("addition first", "@@ -1,1 +1,2 @@\n+a\n b\n", [0, 1], [1, 2]),
+            ("new file", "@@ -0,0 +1,2 @@\n+a\n+b\n", [0, 0], [1, 2]),
             (
                 "x",
                 """\
@@ -245,6 +248,38 @@ class TestDiffPatchGeneration(DeferrableTestCase):
                 return  # Ok, expected failure
 
         self.assertEqual(expected, actual)
+
+    @p.expand(
+        [
+            ("first line removed, stage", "-a\n b\n", [0], False, "@@ -1,1 +0,0 @@\n-a\n"),
+            ("first line removed, discard", "-a\n b\n", [0], True, "@@ -1,1 +0,0 @@\n-a\n"),
+            ("first line added", "+a\n b\n", [0], False, "@@ -0,0 +1,1 @@\n+a\n"),
+            (
+                "keep marker with its line",
+                " a\n-b\n\\ No newline at end of file\n+c\n",
+                [1],
+                False,
+                "@@ -2,1 +1,0 @@\n-b\n\\ No newline at end of file\n",
+            ),
+            (
+                "discard line above an added one",
+                " a\n-b\n\\ No newline at end of file\n+c\n",
+                [1],
+                True,
+                "@@ -2,1 +1,0 @@\n-b\n",
+            ),
+            ("only the marker", " a\n-b\n\\ No newline at end of file\n+c\n", [2], False, None),
+        ]
+    )
+    def test_patch_generation_at_file_boundaries(self, _, content, selected, reverse, patch):
+        lines = content.splitlines(keepends=True)
+        a_length = sum(line[0] in " -" for line in lines)
+        b_length = sum(line[0] in " +" for line in lines)
+        hunk_header = f"@@ -1,{a_length} +1,{b_length} @@\n"
+        all_line_starts = list(accumulate(map(len, lines), initial=len(header) + len(hunk_header)))
+        diff = module.SplittedDiff.from_string(header + hunk_header + content)
+        actual = module.compute_patch_for_sel(diff, {all_line_starts[i] for i in selected}, reverse)
+        self.assertEqual(header + patch if patch else "", actual)
 
 
 class HunkHeaderNumberExtraction(DeferrableTestCase):

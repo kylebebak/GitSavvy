@@ -1082,9 +1082,9 @@ def compute_line_ids_for_hunk(hunk: Hunk) -> Iterator[HunkLineWithLineId]:
     # In that case, the computed line numbers can only be used as identifiers,
     # really counting lines from a combined diff is not implemented here!
     metadata = hunk.header().safely_parse_metadata()
-    (a_start, _), (b_start, _) = metadata[0], metadata[-1]
+    (a_start, a_length), (b_start, b_length) = metadata[0], metadata[-1]
     yield hunk.header(), LineId(a_start - 1, b_start - 1)
-    yield from __recount_lines(hunk.content().lines(), a_start, b_start)
+    yield from __recount_lines(hunk.content().lines(), a_start - (a_length > 0), b_start - (b_length > 0))
 
 
 def find_line_in_diff(diff: SplittedDiff, head_line: str, wanted_line_id: LineId) -> sublime.Region | None:
@@ -1335,15 +1335,26 @@ def compute_patch_for_sel(diff: SplittedDiff, line_starts: set[int], reverse: bo
         line, _ = line_ab
         return not line.is_context()
 
-    def selected(line_ab):
-        line, _ = line_ab
-        return line.a in line_starts
+    def filter_selected(chunk):
+        additions_remain = any(line.is_to_line() and line.a not in line_starts for line, _ in chunk)
+        keep_marker = False
+        for line, ab in chunk:
+            # A "\ No newline at end of file" belongs to the line above it.  Omit it for a
+            # removed line we put back above added lines, as it's not the last line then.
+            if line.text.startswith("\\"):
+                if keep_marker:
+                    yield line, ab
+                continue
+            selected = line.a in line_starts
+            keep_marker = selected and not (reverse and line.is_from_line() and additions_remain)
+            if selected:
+                yield line, ab
 
     patches: dict[FileHeader, list[stage_hunk.Hunk]] = defaultdict(list)
     for hunk in hunks:
         header = diff.head_for_hunk(hunk)
         for chunk in chunkby(recount_lines(hunk), not_context):
-            selected_lines = list(filter(selected, chunk))
+            selected_lines = list(filter_selected(chunk))
             if selected_lines:
                 patches[header].append(form_patch(selected_lines))
 
@@ -1354,12 +1365,11 @@ def compute_patch_for_sel(diff: SplittedDiff, line_starts: set[int], reverse: bo
 
 
 def form_patch(lines: list[HunkLineWithLineNumbers]) -> stage_hunk.Hunk:
-    first_line, (a_start, b_start) = lines[0]
-    last_line, _ = lines[-1]
-    if first_line.is_from_line() and last_line.is_to_line():
+    _, (a_start, b_start) = lines[0]
+    alen = sum(1 for line, _ in lines if line.is_from_line())
+    blen = sum(1 for line, _ in lines if line.is_to_line())
+    if alen and blen:
         b_start = next(b for line, (a, b) in lines if line.is_to_line())
-    alen = sum(1 for line, _ in lines if not line.is_to_line())
-    blen = sum(1 for line, _ in lines if not line.is_from_line())
     content = "".join(line.text for line, _ in lines)
     return stage_hunk.Hunk(a_start, alen, b_start, blen, content)
 
@@ -1583,20 +1593,14 @@ def recount_lines_for_jump_to_file(hunk: Hunk) -> Iterator[HunkLineWithB]:
 
 
 def recount_lines(hunk: Hunk) -> Iterator[HunkLineWithLineNumbers]:
-    a_start, _, b_start, _ = hunk.header().parse()
-    yield from __recount_lines(hunk.content().lines(), a_start, b_start)
+    a_start, a_length, b_start, b_length = hunk.header().parse()
+    # Start with the line numbers *before* the hunk.  For zero lengths git already
+    # reports these.
+    yield from __recount_lines(hunk.content().lines(), a_start - (a_length > 0), b_start - (b_length > 0))
 
 
 def __recount_lines(hunk_lines: Iterable[HunkLine], a_start: int, b_start: int) -> Iterator[HunkLineWithLineNumbers]:
-    it = iter(hunk_lines)
-    try:
-        line = next(it)
-    except StopIteration:
-        return
-    else:
-        yield line, LineId(a_start, b_start)
-
-    for line in it:
+    for line in hunk_lines:
         if line.is_context():
             a_start += 1
             b_start += 1

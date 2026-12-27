@@ -129,3 +129,38 @@ class TestUnusualLineSeparators(GitRepoTestCase):
         view.run_command("gs_inline_diff_stage_or_reset_line")
         yield lambda: git("diff", "--cached")
         self.assertEqual(git("show", ":f.txt"), head + "y\n")
+
+
+class TestDiscard(GitRepoTestCase):
+    def test_discard_line_which_exists_twice(self):
+        path = os.path.join(self._temp_dir, "f.txt")
+
+        def write(content):
+            with open(path, "w", newline="\n") as f:
+                f.write(content)
+
+        def read():
+            with open(path) as f:
+                return f.read()
+
+        write("a\nb\n")
+        subprocess.check_output(["git", "add", "."], cwd=self._temp_dir)
+        subprocess.check_output(["git", "commit", "-m", "Add f.txt"], cwd=self._temp_dir)
+        changed = "}\nx\na\n}\ny\nb\n"
+        write(changed)
+        self.window.run_command(
+            "gs_inline_diff_open",
+            {"repo_path": self._temp_dir, "file_path": path, "syntax": "Packages/Text/Plain text.tmLanguage"},
+        )
+        view = self.window.active_view()
+        self.addCleanup(view.close)
+        yield lambda: view.size()
+
+        view.sel().clear()
+        view.sel().add(view.text_point(3, 0))
+        view.run_command("gs_inline_diff_stage_or_reset_line", {"reset": True})
+        yield lambda: read() != changed
+        self.assertEqual(read(), "}\nx\na\ny\nb\n")
+
+        view.run_command("gs_inline_diff_undo")
+        yield lambda: read() == changed

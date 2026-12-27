@@ -162,20 +162,22 @@ def group_consecutive_rows(rows: Iterable[Row]) -> list[tuple[Row, Row]]:
     return blocks
 
 
-def make_unstage_patch(hunk: InlineDiff_Hunk, line_index: int | None = None) -> str:
+def make_reverse_patch(hunk: InlineDiff_Hunk, line_index: int | None = None) -> str:
     """
-    Return a patch to unstage `hunk`, or only one line of it, using `--reverse`.
+    Return a patch to unstage or discard `hunk`, or only one line of it, using `--reverse`.
 
     Without context lines, git relies on the line numbers.  The patch is applied
-    to the index, so both sides must use the line numbers of the index.
+    to the "saved" side of the hunk, so both sides must use its line numbers.
     """
     start = real_saved_start(hunk)
     lines = hunk.raw_lines[1:]
     if line_index is not None:
         start += sum(line[0] == "+" for line in lines[:line_index])
-        # Keep a following "\ No newline at end of file"
-        end = line_index + (2 if lines[line_index + 1 : line_index + 2] and lines[line_index + 1][0] == "\\" else 1)
-        lines = lines[line_index:end]
+        next_line = "".join(lines[line_index + 1 : line_index + 2])
+        # Keep a following "\ No newline at end of file", except for a removed line
+        # we put back above the added lines, as it's not the last line then.
+        keep_marker = next_line.startswith("\\") and not (lines[line_index][0] == "-" and hunk.saved_length)
+        lines = lines[line_index : line_index + (2 if keep_marker else 1)]
     removed = sum(line[0] == "-" for line in lines)
     added = sum(line[0] == "+" for line in lines)
     return f"@@ -{start},{removed} +{start},{added} @@\n" + "".join(lines)
@@ -977,7 +979,7 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
             return
 
         unstage = in_cached_mode or on_staged_line
-        diff_lines = self.get_unstage_diff(row) if unstage else self.get_diff_from_line(row, reset)
+        diff_lines = self.get_reverse_diff(row) if reset or unstage else self.get_diff_from_line(row)
         if not diff_lines:
             flash(self.view, "Not on a hunk.")
             return
@@ -1036,22 +1038,28 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
         history.append((args, full_diff, encoding))
         self.view.settings().set("git_savvy.inline_diff.history", history)
 
-    def get_unstage_diff(self, row: Row) -> str | None:
+    def get_reverse_diff(self, row: Row) -> str | None:
         only_line = self.name() == "gs_inline_diff_stage_or_reset_line"
         if staged_line := diff_view_staged_lines.get(self.view.id(), {}).get(row):
             hunk, nth_added_line = staged_line
             added_lines = [i for i, line in enumerate(hunk.raw_lines[1:]) if line[0] == "+"]
-            return make_unstage_patch(hunk, added_lines[nth_added_line] if only_line else None)
+            return make_reverse_patch(hunk, added_lines[nth_added_line] if only_line else None)
 
+        hunk_ref = self.find_hunk(row)
+        if not hunk_ref:
+            return None
+        line_index = row - hunk_ref.section_start
+        if only_line and hunk_ref.line_types[line_index] == "\\":
+            return None
+        return make_reverse_patch(hunk_ref.hunk, line_index if only_line else None)
+
+    def find_hunk(self, row: Row) -> HunkReference | None:
         for hunk_ref in diff_view_hunks[self.view.id()]:
             if hunk_ref.section_start <= row < hunk_ref.section_end:
-                line_index = row - hunk_ref.section_start
-                if only_line and hunk_ref.line_types[line_index] == "\\":
-                    return None
-                return make_unstage_patch(hunk_ref.hunk, line_index if only_line else None)
+                return hunk_ref
         return None
 
-    def get_diff_from_line(self, row: Row, reset: bool) -> str | None:
+    def get_diff_from_line(self, row: Row) -> str | None:
         raise NotImplementedError
 
 
@@ -1063,76 +1071,26 @@ class gs_inline_diff_stage_or_reset_line(gs_inline_diff_stage_or_reset_base):
     in HEAD).
     """
 
-    def get_diff_from_line(self, row: Row, reset: bool) -> str | None:
-        hunks = diff_view_hunks[self.view.id()]
-        add_length_earlier_in_diff = 0
-        cur_hunk_begin_on_minus = 0
-        cur_hunk_begin_on_plus = 0
-
-        # Find the correct hunk.
-        for hunk_ref in hunks:
-            if hunk_ref.section_start <= row < hunk_ref.section_end:
-                break
-            else:
-                # we loop through all hooks before selected hunk.
-                # used create a correct diff when stage, unstage
-                # need to make undo work properly.
-                for type in hunk_ref.line_types:
-                    if type == "+":
-                        add_length_earlier_in_diff += 1
-                    elif type == "-":
-                        add_length_earlier_in_diff -= 1
-        else:
+    def get_diff_from_line(self, row: Row) -> str | None:
+        hunk_ref = self.find_hunk(row)
+        if not hunk_ref:
             return None
 
-        # Determine head/staged starting line.
         index_in_hunk = row - hunk_ref.section_start
-        assert index_in_hunk >= 0
         line = hunk_ref.lines[index_in_hunk]
         line_type = hunk_ref.line_types[index_in_hunk]
+        head_start = hunk_ref.hunk.head_start
 
-        # need to make undo work properly when undoing
-        # a specific line.
-        for type in hunk_ref.line_types[:index_in_hunk]:
-            if type == "-":
-                cur_hunk_begin_on_minus += 1
-            elif type == "+":
-                cur_hunk_begin_on_plus += 1
+        if line_type == "+":
+            # If head_length is zero, diff will report original start position
+            # as one less than where the content is inserted, for example:
+            #   @@ -75,0 +76,3 @@
+            return f"@@ -{head_start + 1},0 +{head_start + 1},1 @@\n+{line}"
 
         # Removed lines are always first with `git diff -U0 ...`. Therefore, the
         # line to remove will be the Nth line, where N is the line index in the hunk.
-        head_start = hunk_ref.hunk.head_start if line_type == "+" else hunk_ref.hunk.head_start + index_in_hunk
-
-        if reset:
-            xhead_start = head_start - index_in_hunk
-            if line_type != "+":
-                xhead_start += add_length_earlier_in_diff
-
-            return "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n{line_type}{line}".format(
-                head_start=(xhead_start if xhead_start >= 0 else cur_hunk_begin_on_plus),
-                head_length="0" if line_type == "+" else "1",
-                # If head_length is zero, diff will report original start position
-                # as one less than where the content is inserted, for example:
-                #   @@ -75,0 +76,3 @@
-                new_start=xhead_start + (1 if line_type == "+" else 0),
-                new_length="1" if line_type == "+" else "0",
-                line_type=line_type,
-                line=line,
-            )
-
-        else:
-            head_start += 1
-            return "@@ -{head_start},{head_length} +{new_start},{new_length} @@\n{line_type}{line}".format(
-                head_start=head_start + (-1 if line_type == "-" else 0),
-                head_length="0" if line_type == "+" else "1",
-                # If head_length is zero, diff will report original start position
-                # as one less than where the content is inserted, for example:
-                #   @@ -75,0 +76,3 @@
-                new_start=head_start + (-1 if line_type == "-" else 0),
-                new_length="1" if line_type == "+" else "0",
-                line_type=line_type,
-                line=line,
-            )
+        start = head_start + index_in_hunk
+        return f"@@ -{start},1 +{start},0 @@\n{line_type}{line}"
 
 
 class gs_inline_diff_stage_or_reset_hunk(gs_inline_diff_stage_or_reset_base):
@@ -1142,36 +1100,19 @@ class gs_inline_diff_stage_or_reset_hunk(gs_inline_diff_stage_or_reset_base):
     apply the patch in reverse (reverting that hunk to the version in HEAD).
     """
 
-    def get_diff_from_line(self, row: Row, reset: bool) -> str | None:
-        hunks = diff_view_hunks[self.view.id()]
-        add_length_earlier_in_diff = 0
-
-        # Find the correct hunk.
-        for hunk_ref in hunks:
-            if hunk_ref.section_start <= row < hunk_ref.section_end:
-                break
-            else:
-                # we loop through all hooks before selected hunk.
-                # used create a correct diff when stage, unstage
-                # need to make undo work properly.
-                for type in hunk_ref.line_types:
-                    if type == "+":
-                        add_length_earlier_in_diff += 1
-                    elif type == "-":
-                        add_length_earlier_in_diff -= 1
-        else:
+    def get_diff_from_line(self, row: Row) -> str | None:
+        hunk_ref = self.find_hunk(row)
+        if not hunk_ref:
             return None
 
-        head_start = hunk_ref.hunk.head_start + (add_length_earlier_in_diff if reset else 0)
-        head_length = hunk_ref.hunk.head_length
+        hunk = hunk_ref.hunk
         # If head_length is zero, diff will report original start position
         # as one less than where the content is inserted, for example:
         #   @@ -75,0 +76,3 @@
-        new_start = hunk_ref.hunk.head_start + (0 if head_length else 1)
-        new_length = hunk_ref.hunk.saved_length
-        stand_alone_header = f"@@ -{head_start},{head_length} +{new_start},{new_length} @@\n"
+        start = hunk.head_start + (0 if hunk.head_length else 1)
+        stand_alone_header = f"@@ -{start},{hunk.head_length} +{start},{hunk.saved_length} @@\n"
 
-        return "".join([stand_alone_header] + hunk_ref.hunk.raw_lines[1:])
+        return "".join([stand_alone_header] + hunk.raw_lines[1:])
 
 
 class gs_inline_diff_previous_commit(TextCommand, GitCommand):

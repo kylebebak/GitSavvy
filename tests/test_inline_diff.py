@@ -2,7 +2,7 @@ import sublime
 from unittesting import DeferrableTestCase
 
 from GitSavvy.common.util.parse_diff import Hunk
-from GitSavvy.core.commands.inline_diff import find_staged_lines, make_unstage_patch
+from GitSavvy.core.commands.inline_diff import find_staged_lines, make_reverse_patch
 from GitSavvy.core.diff_colors import subtract_regions
 from GitSavvy.tests.parameterized import parameterized as p
 
@@ -26,10 +26,11 @@ class TestFindStagedLines(DeferrableTestCase):
         self.assertEqual(list(find_staged_lines(staged, unstaged)), expected)
 
 
-class TestMakeUnstagePatch(DeferrableTestCase):
+class TestMakeReversePatch(DeferrableTestCase):
     CHANGE = ["@@ -2,2 +5,2 @@\n", "-a\n", "-b\n", "+c\n", "+d\n"]
     REMOVAL = ["@@ -8 +6,0 @@\n", "-a\n"]
     NO_EOL = ["@@ -3,0 +4 @@\n", "+a\n", "\\ No newline at end of file\n"]
+    ADDED_EOL = ["@@ -3 +3,2 @@\n", "-a\n", "\\ No newline at end of file\n", "+a\n", "+b\n"]
 
     @p.expand(
         [
@@ -38,10 +39,11 @@ class TestMakeUnstagePatch(DeferrableTestCase):
             ("added line", CHANGE, (2, 2, 5, 2), 3, "@@ -6,0 +6,1 @@\n+d\n"),
             ("removal only", REMOVAL, (8, 1, 6, 0), None, "@@ -7,1 +7,0 @@\n-a\n"),
             ("no newline", NO_EOL, (3, 0, 4, 1), 0, "@@ -4,0 +4,1 @@\n+a\n\\ No newline at end of file\n"),
+            ("not the last line anymore", ADDED_EOL, (3, 1, 3, 2), 0, "@@ -3,1 +3,0 @@\n-a\n"),
         ]
     )
     def test_patch(self, _, raw_lines, positions, line_index, expected):
-        self.assertEqual(make_unstage_patch(Hunk(raw_lines, [], *positions), line_index), expected)
+        self.assertEqual(make_reverse_patch(Hunk(raw_lines, [], *positions), line_index), expected)
 
 
 class TestSubtractRegions(DeferrableTestCase):

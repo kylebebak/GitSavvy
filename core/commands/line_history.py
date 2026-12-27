@@ -171,6 +171,9 @@ class gs_line_history(TextCommand, GitCommand):
             end_line = hunk_with_linenos[rel_end]
             ranges = [(hunk_with_linenos[rel_begin][1].b, (end_line[1].b + (1 if end_line[0].is_from_line() else 0)))]
 
+        # Added lines at the top of a file have a line number of 0 on the "a" side
+        ranges = [(max(1, begin), max(1, end)) for begin, end in ranges]
+
         window.run_command(
             "gs_open_line_history",
             {
