@@ -8,7 +8,6 @@ way as in the diff view.
 from __future__ import annotations
 
 import os
-import re
 
 import sublime
 from sublime_plugin import WindowCommand
@@ -30,6 +29,7 @@ from typing import NamedTuple
 
 from ..types import Row
 from .comments_placement import DiffLines, ShownThread, place_thread
+from .diff_highlighter import highlight_diff
 
 type TypedLine = tuple[str, str]  # The type is one of " ", "+" or "-"
 
@@ -74,9 +74,12 @@ def is_comments_view(view: sublime.View) -> bool:
 
 class CommentsDocumentMixin(GitCommand):
     def draw_comments_document(self, view: sublime.View, repo: Repo, threads: list[Thread]) -> list[ShownThread]:
-        document = make_document(repo, threads, self.read_files(repo, sorted({t["path"] for t in threads})))
+        files = self.read_files(repo, sorted({t["path"] for t in threads}))
+        document = make_document(repo, threads, files)
         if view.substr(sublime.Region(0, view.size())) != document.text:
             replace_view_content(view, document.text)
+            whole_files = {path: (join_lines(lines, " -"), join_lines(lines, " +")) for path, lines in files.items()}
+            highlight_diff(view, whole_files=whole_files)
         return document.shown
 
     def read_files(self, repo: Repo, paths: list[str]) -> dict[str, list[TypedLine]]:
@@ -112,13 +115,14 @@ def parse_whole_files(diff_text: str) -> dict[str, list[TypedLine]]:
     diff = SplittedDiff.from_string(diff_text)
     files = {}
     for hunk in diff.hunks:
-        header = diff.head_for_hunk(hunk).text
-        # Deleted files only have the old name
-        name = re.search(r"^\+\+\+ b/(.+?)\t?$", header, re.M) or re.search(r"^--- a/(.+?)\t?$", header, re.M)
-        if name:
+        if name := diff.head_for_hunk(hunk).filename():
             lines = store.split_lines(hunk.content().text)
-            files[name[1]] = [(line[:1] or " ", line[1:]) for line in lines if line[:1] != "\\"]
+            files[name] = [(line[:1] or " ", line[1:]) for line in lines if line[:1] != "\\"]
     return files
+
+
+def join_lines(typed_lines: list[TypedLine], types: str) -> str:
+    return "\n".join(line for type_, line in typed_lines if type_ in types)
 
 
 def make_document(repo: Repo, threads: list[Thread], files: dict[str, list[TypedLine]]) -> CommentsDocument:

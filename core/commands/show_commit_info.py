@@ -10,7 +10,7 @@ from ...common.util.debug import dprint
 from ..git_command import GitCommand
 from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..view import replace_view_content, scroll_to_pt, y_offset
-from . import diff, intra_line_colorizer
+from . import diff, diff_highlighter
 
 __all__ = (
     "gs_show_commit_info",
@@ -103,7 +103,7 @@ def _draw(window: sublime.Window, view: sublime.View, text: str, commit: str, fr
     with restore_viewport_position(view, commit):
         replace_view_content(view, text)
 
-    intra_line_colorizer.annotate_intra_line_differences(view)
+    diff_highlighter.highlight_diff(view)
 
     # In case we reuse a hidden panel, show the panel *after* updating
     # the content to reduce visual flicker.  This is only ever useful

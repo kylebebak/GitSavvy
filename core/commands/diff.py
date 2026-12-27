@@ -17,11 +17,11 @@ import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
 from ...common import util
-from ...common.theme_generator import ThemeGenerator
+from ..diff_colors import add_rules
 from ..fns import filter_, flatten, head, pairwise, unique
 from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff
-from ..runtime import enqueue_on_worker, ensure_on_ui, run_on_new_thread, throttled
+from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..settings import GitSavvySettings
 from ..ui__quick_panel import show_quick_panel
 from ..ui_mixins.quick_panel import LogHelperMixin
@@ -37,7 +37,7 @@ from ..view import (
     visible_views,
     y_offset,
 )
-from . import inline_diff, intra_line_colorizer, multi_selector, stage_hunk
+from . import diff_highlighter, inline_diff, multi_selector, stage_hunk
 from .navigate import GsNavigate
 
 __all__ = (
@@ -269,7 +269,7 @@ class gs_diff(WindowCommand, GitCommand):
                     "result_base_dir": repo_path,
                 },
             )
-            run_on_new_thread(augment_color_scheme, diff_view)
+            augment_color_scheme(diff_view)
             diff_view.run_command("gs_handle_vintageous")
 
         # Assume diffing a single file is very fast and do it
@@ -283,14 +283,8 @@ def augment_color_scheme(view: sublime.View) -> None:
     if not colors:
         return
 
-    themeGenerator = ThemeGenerator.for_view(view)
-    themeGenerator.add_scoped_style(
-        "GitSavvy Multiselect Marker",
-        multi_selector.MULTISELECT_SCOPE,
-        background=colors["multiselect_foreground"],
-        foreground=colors["multiselect_background"],
-    )
-    themeGenerator.apply_new_theme("diff_view", view)
+    style = {"background": colors["multiselect_foreground"], "foreground": colors["multiselect_background"]}
+    add_rules(view, {multi_selector.MULTISELECT_SCOPE: style})
 
 
 class gs_diff_refresh(TextCommand, GitCommand):
@@ -472,7 +466,7 @@ def _draw(
     if was_empty and not navigated:
         view.run_command("gs_diff_navigate")
 
-    intra_line_colorizer.annotate_intra_line_differences(view, diff_text, len(prelude))
+    diff_highlighter.highlight_diff(view, diff_text, len(prelude))
 
 
 def apply_file_position(

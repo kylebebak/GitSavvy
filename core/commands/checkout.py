@@ -13,7 +13,7 @@ from ..ui__quick_panel import noop, show_actions_panel
 from ..ui_mixins.quick_panel import show_branch_panel
 from ..utils import uprint
 from ..view import replace_view_content
-from . import intra_line_colorizer
+from . import diff_highlighter
 from .branch import ask_for_name
 from .log import LogMixin
 
@@ -196,4 +196,4 @@ class gs_show_file_diff(WindowCommand, GitCommand):
         view.set_read_only(True)
         replace_view_content(view, text)
         self.window.run_command("show_panel", {"panel": "output.show_file_diff"})
-        intra_line_colorizer.annotate_intra_line_differences(view)
+        diff_highlighter.highlight_diff(view)

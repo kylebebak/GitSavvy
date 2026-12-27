@@ -12,6 +12,7 @@ from ..ui_mixins.input_panel import show_single_line_input_panel
 from ..ui_mixins.quick_panel import PanelCommandMixin, show_stash_panel
 from ..utils import flash, hprint, uprint
 from ..view import replace_view_content
+from . import diff_highlighter
 
 StashId = int | str
 
@@ -165,6 +166,7 @@ class GsStashShowCommand(WindowCommand, GitCommand):
         stash_view = self.create_stash_view(stash_id)
         content = self.show_stash(stash_id)
         replace_view_content(stash_view, content)
+        diff_highlighter.highlight_diff(stash_view)
 
     def create_stash_view(self, stash_id):
         title = f"stash@{{{stash_id}}}"

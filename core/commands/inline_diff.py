@@ -8,10 +8,21 @@ import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
 from ...common import util
+from ..diff_colors import (
+    CHAR_OPACITY,
+    DEFAULT_COLORS,
+    LINE_OPACITY,
+    ColorPair,
+    blend,
+    ensure_rules,
+    group_by_text_color,
+    scope_for,
+    subtract_regions,
+    text_color_getter,
+)
 from ..exceptions import GitSavvyError
 from ..git_command import GitCommand
 from ..git_mixins.history import EMPTY_TREE
-from ..inline_diff_colors import ColorPair, blend, ensure_rules, group_by_text_color, scope_for
 from ..parse_diff import SplittedDiff, UnsupportedCombinedDiff
 from ..runtime import enqueue_on_ui, enqueue_on_worker
 from ..utils import flash, focus_view
@@ -74,10 +85,6 @@ DECODE_ERROR_MESSAGE = (
     "in the former you may want to edit the `.gitattributes` file.  "
     "Note, however, that diffs with *mixed* encodings are not supported."
 )
-
-DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46", "staged": "#3c8cf0"}
-LINE_OPACITY = 0.22
-CHAR_OPACITY = 0.42
 
 EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
@@ -777,7 +784,7 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         for key, regions_, (_, background) in to_draw:
             if key.endswith("-lines"):
                 regions_ = subtract_regions(regions_, regions_by_type[key.split("-")[2]][1])
-            for color, tokens in group_by_text_color(view, regions_).items():
+            for color, tokens in group_by_text_color(view, regions_, text_color_getter(view)).items():
                 if color != text_color:
                     syntax_regions.append((f"{key}-{color}", tokens, (color, background)))
         to_draw += syntax_regions
@@ -803,22 +810,6 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
                 icon=f"Packages/GitSavvy/icons/gutter_{type_}.png",
                 flags=sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.HIDDEN,
             )
-
-
-def subtract_regions(regions: Iterable[sublime.Region], holes: list[sublime.Region]) -> list[sublime.Region]:
-    """Return `regions` without the parts covered by `holes`, both sorted."""
-    rv = []
-    for region in regions:
-        start = region.a
-        for hole in holes:
-            if hole.b <= start or hole.a >= region.b:
-                continue
-            if hole.a > start:
-                rv.append(sublime.Region(start, hole.a))
-            start = hole.b
-        if start < region.b:
-            rv.append(sublime.Region(start, region.b))
-    return rv
 
 
 @contextmanager

@@ -114,6 +114,8 @@ The last commit that touched the current line is shown next to it and in the sta
 
 GitSavvy provides a `git diff` view that allows users to stage, unstage, and reset (discard) files, hunks, or individual lines.
 
+All diffs, e.g. of commits and stashes, show code in its syntax colors on a green or red background. Large diffs start with what's on screen, the rest follows in the background. To limit the size, set `diff_syntax_highlighting_max_lines`.
+
 ## Fixup/Squash Helpers
 
 GitSavvy offers fixup/squash helpers that can be accessed from various views, including the "Line History" view.

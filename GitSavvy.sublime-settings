@@ -128,13 +128,19 @@
             "multiselect_background": "#0af1"
         },
         // Must be of the form "#rrggbb".  These get mixed into the background
-        // of your color scheme.
+        // of your color scheme.  Also used for "added" and "removed" in all other diffs.
         "inline_diff": {
             "added": "#2ec85a",
             "removed": "#f03c46",
             "staged": "#3c8cf0"
         }
     },
+
+    /*
+        Diffs with more lines than this don't get syntax colors, only red and
+        green.  `null` means no limit, `0` turns syntax colors off.
+     */
+    "diff_syntax_highlighting_max_lines": null,
 
     /*
         Change this to `true` when you would like inline diff to

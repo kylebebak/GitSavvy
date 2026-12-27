@@ -14,21 +14,33 @@ the view.
 from __future__ import annotations
 
 import os
-import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from functools import lru_cache
 
 import sublime
 
 from GitSavvy.common import util
 
 ColorPair = tuple[str, str]
+Style = dict[str, str]
+DEFAULT_COLORS = {"added": "#2ec85a", "removed": "#f03c46", "staged": "#3c8cf0"}
+LINE_OPACITY = 0.22
+CHAR_OPACITY = 0.42
 RULES_FOLDER = os.path.join("User", "GitSavvy")
 SCOPE_TEMPLATE = "git-savvy.colors.fg-{}.bg-{}"
-SCOPE_RE = re.compile(r"fg-([0-9a-f]{6})\.bg-([0-9a-f]{6})$")
 
 
 def blend(background: str, color: str, opacity: float) -> str:
     return "#" + "".join(f"{round(b * (1 - opacity) + c * opacity):02x}" for b, c in zip(_rgb(background), _rgb(color)))
+
+
+def almost(color: str) -> str:
+    """Return a color that looks the same.
+
+    Sublime inverts the text if a region has exactly the background of the view.
+    """
+    red = _rgb(color)[0]
+    return f"#{red - 1 if red == 255 else red + 1:02x}{color[3:]}"
 
 
 def _rgb(color: str) -> list[int]:
@@ -40,17 +52,20 @@ def scope_for(pair: ColorPair) -> str:
     return SCOPE_TEMPLATE.format(foreground[1:].lower(), background[1:].lower())
 
 
-def group_by_text_color(view: sublime.View, regions: Iterable[sublime.Region]) -> dict[str, list[sublime.Region]]:
+def text_color_getter(view: sublime.View) -> Callable[[str], str]:
+    return lru_cache(maxsize=None)(lambda scope: view.style_for_scope(scope)["foreground"][:7])
+
+
+def group_by_text_color(
+    view: sublime.View, regions: Iterable[sublime.Region], color_of: Callable[[str], str]
+) -> dict[str, list[sublime.Region]]:
     groups: dict[str, list[sublime.Region]] = {}
-    colors: dict[str, str] = {}
     for region in regions:
         for token, scope in view.extract_tokens_with_scopes(region):
             token = token.intersection(region)
             if token.empty():
                 continue
-            if scope not in colors:
-                colors[scope] = view.style_for_scope(scope)["foreground"][:7]
-            group = groups.setdefault(colors[scope], [])
+            group = groups.setdefault(color_of(scope), [])
             if group and group[-1].b == token.a:
                 group[-1] = sublime.Region(group[-1].a, token.b)
             else:
@@ -58,24 +73,41 @@ def group_by_text_color(view: sublime.View, regions: Iterable[sublime.Region]) -
     return groups
 
 
+def subtract_regions(regions: Iterable[sublime.Region], holes: list[sublime.Region]) -> list[sublime.Region]:
+    """Return `regions` without the parts covered by `holes`, both sorted."""
+    rv = []
+    for region in regions:
+        start = region.a
+        for hole in holes:
+            if hole.b <= start or hole.a >= region.b:
+                continue
+            if hole.a > start:
+                rv.append(sublime.Region(start, hole.a))
+            start = hole.b
+        if start < region.b:
+            rv.append(sublime.Region(start, region.b))
+    return rv
+
+
 def ensure_rules(view: sublime.View, pairs: Iterable[ColorPair]) -> None:
     """Add rules for `pairs` to the color scheme of the view, if missing."""
     missing = {pair for pair in pairs if view.style_for_scope(scope_for(pair)).get("background") != pair[1]}
-    if not missing:
-        return
+    if missing:
+        add_rules(view, {scope_for(pair): {"foreground": pair[0], "background": pair[1]} for pair in missing})
 
+
+def add_rules(view: sublime.View, rules: dict[str, Style]) -> None:
+    """Add rules, by scope, to the color scheme of the view."""
     for name in _color_scheme_names(view):
         path = os.path.join(sublime.packages_path(), RULES_FOLDER, name)
-        pairs_on_disk = _read_pairs(path)
-        if missing <= pairs_on_disk:
+        rules_on_disk = _read_rules(path)
+        merged = {**rules_on_disk, **rules}
+        if merged == rules_on_disk:
             continue
-        rules = [
-            {"scope": scope_for(pair), "foreground": pair[0], "background": pair[1]}
-            for pair in sorted(missing | pairs_on_disk)
-        ]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with util.file.safe_open(path, "w", encoding="utf-8") as f:
-            f.write(sublime.encode_value({"rules": rules}, pretty=True))
+            content = {"rules": [{"scope": scope, **style} for scope, style in sorted(merged.items())]}
+            f.write(sublime.encode_value(content, pretty=True))
 
 
 def _color_scheme_names(view: sublime.View) -> set[str]:
@@ -89,14 +121,10 @@ def _color_scheme_names(view: sublime.View) -> set[str]:
     return {os.path.splitext(os.path.basename(name))[0] + ".sublime-color-scheme" for name in color_schemes if name}
 
 
-def _read_pairs(path: str) -> set[ColorPair]:
+def _read_rules(path: str) -> dict[str, Style]:
     try:
         with open(path, encoding="utf-8") as f:
             rules = sublime.decode_value(f.read())["rules"]
+            return {rule.pop("scope"): rule for rule in rules}
     except OSError, ValueError, KeyError, TypeError:
-        return set()
-    return {
-        ("#" + match.group(1), "#" + match.group(2))
-        for rule in rules
-        if (match := SCOPE_RE.search(rule.get("scope", "")))
-    }
+        return {}

@@ -8,15 +8,15 @@ import sublime
 from sublime_plugin import EventListener, TextCommand, ViewEventListener, WindowCommand
 
 from ...common import util
-from ...common.theme_generator import ThemeGenerator
+from ..diff_colors import add_rules
 from ..fns import flatten, head
 from ..git_command import GitCommand, GitSavvyError
-from ..runtime import enqueue_on_worker, run_on_new_thread, text_command
+from ..runtime import enqueue_on_worker, text_command
 from ..settings import GitSavvySettings, SettingsMixin
 from ..ui_mixins.quick_panel import LogHelperMixin
 from ..utils import focus_view
 from ..view import replace_view_content
-from . import intra_line_colorizer, multi_selector
+from . import diff_highlighter, multi_selector
 from .diff import DECODE_ERROR_MESSAGE, compute_reference_document
 
 __all__ = (
@@ -134,7 +134,7 @@ class gs_commit(WindowCommand, GitCommand):
             util.view.mark_as_lintable(view)
 
             view.set_syntax_file("Packages/GitSavvy/syntax/make_commit.sublime-syntax")
-            run_on_new_thread(augment_color_scheme, view)
+            augment_color_scheme(view)
             view.run_command("gs_handle_vintageous")
 
             title = COMMIT_TITLE.format(os.path.basename(repo_path))
@@ -183,14 +183,8 @@ def augment_color_scheme(view: sublime.View) -> None:
     if not colors:
         return
 
-    themeGenerator = ThemeGenerator.for_view(view)
-    themeGenerator.add_scoped_style(
-        "GitSavvy Multiselect Marker",
-        multi_selector.MULTISELECT_SCOPE,
-        background=colors["multiselect_foreground"],
-        foreground=colors["multiselect_background"],
-    )
-    themeGenerator.apply_new_theme("commit_view", view)
+    style = {"background": colors["multiselect_foreground"], "foreground": colors["multiselect_background"]}
+    add_rules(view, {multi_selector.MULTISELECT_SCOPE: style})
 
 
 def generate_help_text(view: sublime.View, with_patch_commands: bool = False) -> str:
@@ -280,7 +274,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
         if view.substr(region) != final_text:
             replace_view_content(view, final_text, region)
             if show_patch:
-                intra_line_colorizer.annotate_intra_line_differences(view, final_text, region.begin())
+                diff_highlighter.highlight_diff(view, final_text, region.begin())
 
         enqueue_on_worker(
             self.update_reference_document_for_amend,

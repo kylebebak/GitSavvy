@@ -104,7 +104,7 @@ class AbstractThemeGenerator:
             paths = [
                 path
                 for path in sublime.find_resources(original_color_scheme)
-                # These only hold additional rules.  See `inline_diff_colors.py`.
+                # These only hold additional rules.  See `diff_colors.py`.
                 if not path.startswith("Packages/User/GitSavvy/")
             ]
             if not paths:

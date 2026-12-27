@@ -20,7 +20,7 @@ from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
 from ..utils import Cache, flash, flash_regions, focus_view
 from ..view import Position, replace_view_content
-from . import diff, intra_line_colorizer, log_graph_rebase_actions, show_commit_info, show_file_at_commit
+from . import diff, diff_highlighter, log_graph_rebase_actions, show_commit_info, show_file_at_commit
 
 __all__ = (
     "gs_show_commit",
@@ -107,7 +107,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         commit_details = self.commit_subject_and_date_from_patch(content)
         self.update_title(commit_details)
         show_commit_info.restore_view_state(view, commit_hash)
-        intra_line_colorizer.annotate_intra_line_differences(view)
+        diff_highlighter.highlight_diff(view)
         url = url_cache.get(commit_hash)
         self.update_annotation_link(url)
         enqueue_on_worker(self.annotate_with_github_link, commit_hash)

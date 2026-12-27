@@ -12,20 +12,9 @@ from ..fns import accumulate, filter_, flatten
 from ..parse_diff import Hunk, HunkLine, SplittedDiff
 from ..runtime import AWAIT_WORKER, HopperR, cooperative_thread_hopper
 from ..text_helper import Region
-from ..utils import eat_but_log_errors, line_indentation
+from ..utils import line_indentation
 
 Chunk = list[HunkLine]
-
-
-@eat_but_log_errors()
-def annotate_intra_line_differences(view: sublime.View, diff_text: str | None = None, offset: int = 0) -> None:
-    # import profile
-    # profile.runctx('compute_intra_line_diffs(view)', globals(), locals(), sort='cumtime')
-    if diff_text is None:
-        diff = SplittedDiff.from_view(view)
-    else:
-        diff = SplittedDiff.from_string(diff_text, offset)
-    compute_intra_line_diffs(view, diff)
 
 
 def view_has_changed_factory(view: sublime.View) -> Callable[[], bool]:

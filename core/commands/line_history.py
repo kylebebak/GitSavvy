@@ -16,7 +16,7 @@ from ..runtime import run_on_new_thread
 from ..ui__busy_spinner import busy_indicator
 from ..utils import flash
 from ..view import clamp, replace_view_content
-from . import diff, inline_diff
+from . import diff, diff_highlighter, inline_diff
 from .navigate import GsNavigate
 
 __all__ = (
@@ -248,6 +248,8 @@ class gs_open_line_history(WindowCommand, GitCommand):
                         if view.size() > 500_000:
                             replace_view_content(view, "\n...\n", sublime.Region(view.size()))
                             break
+            if view.is_valid():
+                diff_highlighter.highlight_diff(view)
 
         run_on_new_thread(render)
 

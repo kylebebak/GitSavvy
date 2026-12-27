@@ -7,6 +7,7 @@ import sublime
 
 from GitSavvy.core.fns import maybe
 
+PLAIN_TEXT = "Packages/Text/Plain text.tmLanguage"
 syntax_file_map: dict[str, str] = {}
 
 
@@ -23,7 +24,7 @@ def remember_syntax_choice(filename: str, syntax: str) -> None:
     syntax_file_map[get_file_extension(filename) or filename] = syntax
 
 
-def get_syntax_for_file(filename: str, default: str = "Packages/Text/Plain text.tmLanguage") -> str:
+def get_syntax_for_file(filename: str, default: str = PLAIN_TEXT) -> str:
     return (
         syntax_file_map.get(filename)
         or syntax_file_map.get(get_file_extension(filename))

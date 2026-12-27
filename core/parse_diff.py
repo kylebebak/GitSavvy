@@ -97,6 +97,7 @@ class SplittedDiff(NamedTuple):
 
 
 HEADER_TO_FILE_RE = re.compile(r"\+\+\+ b/(.+?)\t?$")
+HEADER_FILE_RES = (re.compile(r"^\+\+\+ b/(.+?)\t?$", re.M), re.compile(r"^--- a/(.+?)\t?$", re.M))
 
 
 class CommitHeader(TextRange):
@@ -114,6 +115,13 @@ class FileHeader(TextRange):
             return None
 
         return match.group(1)
+
+    def filename(self) -> str | None:
+        """Return the new name of the file, or the old one if it got deleted."""
+        for regex in HEADER_FILE_RES:
+            if match := regex.search(self.text):
+                return match.group(1)
+        return None
 
     def first_line(self) -> str:
         return self.text[: self.text.index("\n")]
