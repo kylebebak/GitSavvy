@@ -31,6 +31,25 @@ class TestDiffViewOfFiles(GitRepoTestCase):
         self.addCleanup(diff_view.close)
         yield lambda: diff_view.find("^\\+a$", 0)
 
+    def test_does_not_reuse_the_working_dir_diff_for_an_old_version(self):
+        commit = self.git("log", "--format=%h", "--diff-filter=A", "--", "f.txt").strip()
+        self.window.run_command("gs_diff", {"repo_path": self._temp_dir, "file_path": self.file_path})
+        working_dir_diff = self.window.active_view()
+        self.addCleanup(working_dir_diff.close)
+
+        diff_views = []
+        for _ in range(2):
+            self.window.run_command("gs_show_file_at_commit", {"commit_hash": commit, "filepath": self.file_path})
+            self.addCleanup(self.window.active_view().close)
+            self.window.run_command("gs_diff", {"current_file": True})
+            diff_views.append(self.window.active_view())
+            self.addCleanup(diff_views[-1].close)
+
+        self.assertNotEqual(diff_views[0], working_dir_diff)
+        self.assertEqual(diff_views[0].settings().get("git_savvy.diff_view.target_commit"), commit)
+        # But do reuse the diff of the same commit
+        self.assertEqual(diff_views[0], diff_views[1])
+
     def test_refresh_diff_next_to_reloaded_file(self):
         self.window.set_layout({"cols": [0.0, 0.5, 1.0], "rows": [0.0, 1.0], "cells": [[0, 0, 1, 1], [1, 0, 2, 1]]})
         self.window.focus_group(0)

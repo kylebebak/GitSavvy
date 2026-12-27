@@ -241,6 +241,8 @@ class gs_diff(WindowCommand, GitCommand):
                 else:
                     cur_pos = ("from_file", _cur_pos, rel_file_path)
 
+        # We may have taken the commits from the active view
+        this_id = (repo_path, file_path, base_commit, target_commit)
         for view in self.window.views():
             if compute_identifier_for_view(view) == this_id:
                 diff_view = view
