@@ -72,13 +72,6 @@ class TagsMixin(mixin_base):
             if "--no-tags" in match.group("options")
         }
 
-    def get_last_local_semver_tag(self) -> str | None:
-        """
-        Return the last tag of the current branch. get_tags() fails to return an ordered list.
-        """
-        _, tags = self.get_local_tags()
-        return tags[0].tag if tags else None
-
     def handle_semver_tags(self, entries: Iterable[TagDetails]) -> TagList:
         """
         Split list into semantic versions and "other" tags.

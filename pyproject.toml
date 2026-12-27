@@ -44,7 +44,6 @@ extra-paths = [".."]
 exclude = ["tests/"]
 
 [tool.ty.analysis]
-allowed-unresolved-imports = ["package_control.**"]
 # `settings.get()` returns a union of all JSON types there, which would need a cast at every call
 replace-imports-with-any = ["sublime_types"]
 

@@ -4,28 +4,14 @@ Sublime commands related to development and debugging.
 
 from sublime_plugin import WindowCommand
 
-from ...core.settings import GitSavvySettings
 from ...core.view import replace_view_content
-from ..util import debug, reload
+from ..util import debug
 
 __all__ = (
-    "gs_reload_modules_debug",
     "gs_start_logging",
     "gs_stop_logging",
     "gs_view_git_log",
 )
-
-
-class gs_reload_modules_debug(WindowCommand):
-    """
-    When triggered, reload all GitSavvy submodules.
-    """
-
-    def run(self):
-        reload.reload_plugin()
-
-    def is_visible(self):
-        return GitSavvySettings().get("dev_mode")
 
 
 class gs_start_logging(WindowCommand):

@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import re
 
-from sublime_plugin import TextCommand
-
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.utils import uprint, yes_no_switch
 
@@ -11,20 +9,10 @@ from ...common import util
 from ..git_command import GitSavvyError
 from ..ui__quick_panel import noop, show_actions_panel
 from ..ui_mixins.input_panel import show_single_line_input_panel
-from ..ui_mixins.quick_panel import PanelActionMixin
 
-__all__ = (
-    "gs_tag_create",
-    "gs_smart_tag",
-)
+__all__ = ("gs_tag_create",)
 
 
-from typing import Literal
-
-ReleaseTypes = Literal["patch", "minor", "major", "prerelease", "prepatch", "preminor", "premajor"]
-
-
-RELEASE_REGEXP = re.compile(r"^([0-9A-Za-z-]*[A-Za-z-])?([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9A-Za-z-\.]*?)?([0-9]+))?$")
 MAYBE_SEMVER = re.compile(r"\d+\.\d+(\.\d+)?")
 
 TAG_CREATE_PROMPT = "Enter tag:"
@@ -35,51 +23,6 @@ RECREATE_TAG_UNDO_MESSAGE = """\
 GitSavvy: Re-created tag '{0}', in case you want to undo, run:
   $ git tag --force {0} {1}
 """
-VERSION_ZERO = "v0.0.0"
-
-
-def smart_incremented_tag(tag: str, release_type: ReleaseTypes) -> str | None:
-    """
-    Automatic increment of a given tag depending on the type of release.
-    """
-
-    m = RELEASE_REGEXP.match(tag)
-    if m:
-        prefix, major, minor, patch, prefix2, prerelease = m.groups()
-        prefix = "" if not prefix else prefix
-        prefix2 = "" if not prefix2 else prefix2
-
-        if (
-            release_type == "premajor"
-            or (not prerelease and release_type == "major")
-            or (prerelease and release_type == "major" and (minor != "0" or patch != "0"))
-        ):
-            major = str(int(major) + 1)
-            minor = patch = "0"
-            prerelease = None
-        elif (
-            release_type == "preminor"
-            or (not prerelease and release_type == "minor")
-            or (prerelease and release_type == "minor" and patch != "0")
-        ):
-            minor = str(int(minor) + 1)
-            patch = "0"
-            prerelease = None
-        elif (
-            release_type == "prepatch"
-            or (not prerelease and release_type == "prerelease")
-            or (not prerelease and release_type == "patch")
-        ):
-            patch = str(int(patch) + 1)
-            prerelease = None
-
-        if "pre" in release_type[0:3]:
-            prerelease = str(int(prerelease) + 1) if prerelease else "0"
-            return prefix + major + "." + minor + "." + patch + "-" + prefix2 + prerelease
-        else:
-            return prefix + major + "." + minor + "." + patch
-
-    return None
 
 
 class gs_tag_create(GsTextCommand):
@@ -154,26 +97,3 @@ class gs_tag_create(GsTextCommand):
 
         self.window.status_message(TAG_CREATE_MESSAGE.format(self.tag_name))
         util.view.refresh_gitsavvy_interfaces(self.window)
-
-
-class gs_smart_tag(PanelActionMixin, TextCommand):
-    """
-    Displays a panel of possible smart tag options, based on the choice,
-    tag the current commit with the corresponding tagname.
-    """
-
-    async_action = True
-    default_actions = [
-        ["smart_tag", "patch", ("patch",)],
-        ["smart_tag", "minor", ("minor",)],
-        ["smart_tag", "major", ("major",)],
-        ["smart_tag", "prerelease", ("prerelease",)],
-        ["smart_tag", "prepatch", ("prepatch",)],
-        ["smart_tag", "preminor", ("preminor",)],
-        ["smart_tag", "premajor", ("premajor",)],
-    ]
-
-    def smart_tag(self, release_type: ReleaseTypes) -> None:
-        last_tag_name = self.get_last_local_semver_tag() or VERSION_ZERO
-        tag_name = smart_incremented_tag(last_tag_name, release_type) or last_tag_name
-        self.view.run_command("gs_tag_create", {"tag_name": tag_name})

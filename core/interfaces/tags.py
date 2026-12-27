@@ -119,9 +119,9 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
       #############                   ###########
 
       [c] create                      [r]         refresh dashboard
-      [s] create smart tag            [?]         toggle this help menu
-      [d] delete                      [e]         toggle display of remote branches
-      [p] push to remote              [tab]       transition to next dashboard
+      [d] delete                      [?]         toggle this help menu
+      [p] push to remote              [e]         toggle display of remote branches
+                                      [tab]       transition to next dashboard
                                       [shift-tab] transition to previous dashboard
       [h] open tag on GitHub (if configured)
       [o] show commit

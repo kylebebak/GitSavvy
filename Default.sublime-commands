@@ -277,10 +277,6 @@
         "command": "gs_blame"
     },
     {
-        "caption": "GitSavvy: reload modules (debug)",
-        "command": "gs_reload_modules_debug"
-    },
-    {
         "caption": "git: reflog",
         "command": "gs_ref_log"
     },
@@ -365,10 +361,6 @@
     {
         "caption": "git: quick tag",
         "command": "gs_tag_create"
-    },
-    {
-        "caption": "git: smart tag",
-        "command": "gs_smart_tag"
     },
     {
         "caption": "git: branch",

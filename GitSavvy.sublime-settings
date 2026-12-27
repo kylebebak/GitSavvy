@@ -31,11 +31,6 @@
     },
 
     /*
-        Change this to `true` when doing dev work on GitSavvy.
-     */
-    "dev_mode": false,
-
-    /*
         A default user folder where we can create ad hoc worktrees.
         On Windows, setting "~" actually uses "~\Desktop"
     */
