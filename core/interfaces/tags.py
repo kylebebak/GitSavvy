@@ -142,7 +142,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
     state: TagsViewState
 
     def initial_state(self):
-        return {"show_remotes": self.savvy_settings.get("show_remotes_in_branch_dashboard"), "remote_tags_info": {}}
+        return {"show_remotes": self.savvy_settings.get("show_remotes_in_tags_dashboard"), "remote_tags_info": {}}
 
     def title(self) -> str:
         return f"TAGS: {os.path.basename(self.repo_path)}"
