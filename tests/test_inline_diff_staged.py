@@ -74,6 +74,19 @@ class TestStagedHunksInUnstagedView(GitRepoTestCase):
         self.view.run_command("gs_inline_diff_stage_or_reset_line")
         yield lambda: self.index() == "new\na\nb\nC2\nd\ne\nf\ng\n"
 
+    def test_stage_line_while_refreshing(self):
+        self.write(WORKING_DIR + "x\ny\nz\n")
+        self.view.run_command("gs_inline_diff_refresh", {"sync": True})
+        self.view.sel().clear()
+        self.view.sel().add(self.view.find("^y$", 0).a)
+        # Somebody else, e.g. an agent, adds a line.  Never stage another line than the user saw.
+        self.write(WORKING_DIR + "new\nx\ny\nz\n")
+        self.view.run_command("gs_inline_diff_refresh", {"sync": False})
+        self.view.run_command("gs_inline_diff_stage_or_reset_line")
+        yield lambda: self.view.find("^new$", 5)
+        yield "AWAIT_WORKER"
+        self.assertIn(self.index(), (INDEX, INDEX + "y\n"))
+
     def test_does_not_discard_staged_lines(self):
         self.navigate(forward=False, include_staged=True)
         self.view.run_command("gs_inline_diff_stage_or_reset_hunk", {"reset": True})

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections import Counter
 from contextlib import contextmanager
 from itertools import groupby, takewhile
 
@@ -98,6 +99,8 @@ DIFF_HEADER = """diff --git a/{path} b/{path}
 """
 
 diff_view_hunks: dict[ViewId, list[HunkReference]] = {}
+background_changes: Counter[ViewId] = Counter()
+"""How often a refresh in the background changed the text of a view"""
 # The staged additions visible in a view showing the unstaged diff.
 diff_view_staged_lines: dict[ViewId, dict[Row, StagedLine]] = {}
 active_on_activated = True
@@ -589,7 +592,9 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         if runs_on_ui_thread:
             self.draw(self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
         else:
-            enqueue_on_ui(self.draw, self.view, title, match_position, inline_diff_contents, hunks, staged_lines)
+            enqueue_on_ui(
+                self.draw_from_background, self.view, title, match_position, inline_diff_contents, hunks, staged_lines
+            )
 
     def diff_untracked_file(self, file_path: str) -> bytes:
         return self.git(
@@ -626,7 +631,14 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         except UnicodeDecodeError, UnsupportedCombinedDiff:
             return [], "utf-8"
 
+    def draw_from_background(self, view, title, match_position, inline_diff_contents, hunks, staged_lines):
+        if view.substr(sublime.Region(0, view.size())) != inline_diff_contents:
+            background_changes[view.id()] += 1
+        self.draw(view, title, match_position, inline_diff_contents, hunks, staged_lines)
+
     def draw(self, view, title, match_position, inline_diff_contents, hunks, staged_lines):
+        # Together with the text, as staging in between would pick the wrong lines
+        diff_view_hunks[view.id()] = hunks
         diff_view_staged_lines[view.id()] = staged_lines
         navigate_to_first_hunk = (
             match_position is None
@@ -666,9 +678,7 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         diff highlighting.
 
         Remove any `-` or `+` characters at the beginning of each line, as
-        well as the header summary line.  Additionally, store relevant data
-        in `diff_view_hunks` to be used when the user takes an
-        action in the view.
+        well as the header summary line.
         """
         lines = split_lines(original_contents)
         hunks: list[HunkReference] = []
@@ -698,7 +708,6 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
             lines = lines[:section_start] + raw_lines + tail
             adjustment += len(diff_lines) - hunk.head_length
 
-        diff_view_hunks[self.view.id()] = hunks
         return "".join(lines), hunks
 
     def highlight_regions(self, replaced_lines: list[HunkReference], staged_rows: Iterable[Row]) -> None:
@@ -940,9 +949,9 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
         return is_interactive_diff(self.view)
 
     def run(self, edit, **kwargs):
-        enqueue_on_worker(self.run_async, **kwargs)
+        enqueue_on_worker(self.run_async, background_changes[self.view.id()], **kwargs)
 
-    def run_async(self, reset: bool = False) -> None:
+    def run_async(self, changes_seen: int, reset: bool = False) -> None:
         in_cached_mode = self.view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
         if in_cached_mode and reset:
             flash(self.view, "Can't discard staged changes.  Unstage first.")
@@ -971,6 +980,11 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
         diff_lines = self.get_unstage_diff(row) if unstage else self.get_diff_from_line(row, reset)
         if not diff_lines:
             flash(self.view, "Not on a hunk.")
+            return
+
+        # E.g. an agent edited the file, and the cursor may be on another line now
+        if background_changes[self.view.id()] != changes_seen:
+            flash(self.view, "Nothing done, the file has just changed.  Try again.")
             return
 
         header = DIFF_HEADER.format(path=self.get_rel_path())
