@@ -1,6 +1,8 @@
 import os
 import subprocess
 
+import sublime
+
 from GitSavvy.core.commands.inline_diff import diff_view_hunks
 from GitSavvy.tests.test_git.common import GitRepoTestCase
 
@@ -46,6 +48,16 @@ class TestUntrackedFile(GitRepoTestCase):
             self.assertEqual(self.lines("added"), [CONTENT])
             self.assertFalse(self.view.settings().get("git_savvy.inline_diff_view.in_cached_mode"))
             self.assertEqual(self.status(), "?? new.txt")
+
+    def test_does_not_convert_tabs(self):
+        settings = sublime.load_settings("Preferences.sublime-settings")
+        before = settings.get("translate_tabs_to_spaces")
+        settings.set("translate_tabs_to_spaces", True)
+        self.addCleanup(settings.set, "translate_tabs_to_spaces", before)
+        with open(self.file_path, "w", newline="\n") as f:
+            f.write("\ta\n")
+        self.open()
+        self.assertEqual(self.lines("added"), ["\ta\n"])
 
     def test_stage_line_and_undo(self):
         self.open()

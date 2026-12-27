@@ -59,7 +59,13 @@ def create_scratch_view(window: sublime.Window, typ: str, options: Mapping[str, 
     if type_str in options:
         raise TypeError(f"Do not declare '{type_str}' which is already given by the second argument")
 
-    defaults = {type_str: True, "scratch": True, "read_only": True}
+    defaults = {
+        type_str: True,
+        "scratch": True,
+        "read_only": True,
+        # Show the code as is.  Sublime would otherwise convert the text we put into the view.
+        "translate_tabs_to_spaces": False,
+    }
     update_view(view, ChainMap(options, defaults))  # ty: ignore[invalid-argument-type]
     # Call `focus_view` so that `result_file_regex` et.al. settings get applied.
     # This does *not* in turn sends `on_activated` as the view gets activated
