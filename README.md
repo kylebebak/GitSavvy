@@ -16,7 +16,14 @@ This is a permanent fork of [timbrel/GitSavvy](https://github.com/timbrel/GitSav
 
 The tradeoff is that upstream fixes don't arrive automatically. A fix that matters here gets ported or rewritten by hand.
 
-If you want the newest features, use [upstream](https://github.com/timbrel/GitSavvy). All credit for GitSavvy goes to its authors and contributors.
+### Philosophy
+
+LLMs write more of the code now, and they run Git well. That changes what a Git UI is for:
+
+- **Reading and judging changes** matters more than ever, so diffs, blame and history get most of the work here.
+- **Small, direct actions** stay, such as staging the hunk under the cursor. One key is faster than a sentence.
+- **Shared state beats automation.** [Review comments](#review-comments-for-coding-agents) are written in the editor, and the agent reads and answers them in place.
+- **Complex Git operations** are left to an LLM or the command line. This fork removed interactive rebase, fixups, bisect and git-flow.
 
 ## Development
 
