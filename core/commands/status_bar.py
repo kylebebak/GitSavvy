@@ -49,6 +49,7 @@ class gs_draw_status_bar(TextCommand, GitCommand):
         if not repo_path:
             repo_path = self.find_repo_path()
             if not repo_path:
+                view.erase_status(STATUSBAR_KEY)
                 return
         elif repo_path != self.find_repo_path():
             return

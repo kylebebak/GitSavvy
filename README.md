@@ -2,9 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-GitSavvy is a powerful and mature plugin for Sublime Text that brings most of Git's functionalities directly into the text editor.
-
-Some users stick to Sublime Text because of GitSavvy.
+GitSavvy is a powerful and mature plugin for Sublime Text that brings much of Git directly into the text editor.
 
 This is a permanent fork of [timbrel/GitSavvy](https://github.com/timbrel/GitSavvy). See [why it exists](#why-this-is-a-permanent-fork) and [what it changes in the inline diff view](#inline-diff-view).
 
@@ -18,11 +16,10 @@ The tradeoff is that upstream fixes don't arrive automatically. A fix that matte
 
 ### Philosophy
 
-LLMs write more of the code now, and they run Git well. That changes what a Git UI is for:
+LLMs write all of the code now, and they run Git well. That changes what a Git UI is for:
 
-- **Reading and judging changes** matters more than ever, so diffs, blame and history get most of the work here.
-- **Small, direct actions** stay, such as staging the hunk under the cursor. One key is faster than a sentence.
-- **Shared state beats automation.** [Review comments](#review-comments-for-coding-agents) are written in the editor, and the agent reads and answers them in place.
+- **Reading and judging changes** matters more than ever, so diffs, blame, history and [review comments](#review-comments-for-coding-agents) are the main focus of this plugin.
+- **Small, direct actions** stay, such as staging the hunk under the cursor. Pressing one key is still faster than prompting.
 - **Complex Git operations** are left to an LLM or the command line. This fork removed interactive rebase, fixups, bisect and git-flow.
 
 ## Development

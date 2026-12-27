@@ -15,6 +15,7 @@ from .fetch import *
 from .gutter import *
 from .help_panel import *
 from .ignore import *
+from .init import *
 from .inline_diff import *
 from .line_blame import *
 from .line_history import *

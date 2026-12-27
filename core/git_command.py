@@ -26,7 +26,7 @@ import sublime
 
 from GitSavvy.core import store
 from GitSavvy.core.fns import consume, filter_, pairwise
-from GitSavvy.core.runtime import auto_timeout, run_as_future
+from GitSavvy.core.runtime import auto_timeout, enqueue_on_worker, run_as_future
 
 from ..common import util
 from .settings import SettingsMixin
@@ -608,26 +608,28 @@ class _GitCommand(SettingsMixin):
         return next(filter_(map(self._find_git_toplevel, self._search_paths())), None)
 
     def _find_git_toplevel(self, folder: str) -> str | None:
-        try:
-            return repo_paths[folder]
-        except KeyError:
-            repo_path = search_for_git_toplevel(folder)
-            if repo_path:
-                util.debug.dprint("repo path:", os.path.join(repo_path, ".git"))
-                # Check if we followed links, as `paths_upwards` is only a string operation,
-                # then fill the cache upwards.
-                if folder.startswith(repo_path):
-                    for p in paths_upwards(folder):
-                        if p in repo_paths:
-                            break
-                        repo_paths[p] = repo_path
-                        if p == repo_path:
-                            break
-                else:
-                    repo_paths[folder] = repo_path
-            else:
-                util.debug.dprint(f"found no .git path for {folder}")
+        repo_path = repo_paths.get(folder)
+        # The repo may have been deleted since we've seen it
+        if repo_path and is_git_directory(os.path.join(repo_path, ".git")):
             return repo_path
+
+        repo_path = search_for_git_toplevel(folder)
+        if repo_path:
+            util.debug.dprint("repo path:", os.path.join(repo_path, ".git"))
+            # Check if we followed links, as `paths_upwards` is only a string operation,
+            # then fill the cache upwards.
+            if folder.startswith(repo_path):
+                for p in paths_upwards(folder):
+                    if repo_paths.get(p) == repo_path:
+                        break
+                    repo_paths[p] = repo_path
+                    if p == repo_path:
+                        break
+            else:
+                repo_paths[folder] = repo_path
+        else:
+            util.debug.dprint(f"found no .git path for {folder}")
+        return repo_path
 
     def get_repo_path(self) -> str:
         repo_path = self.find_repo_path()
@@ -639,6 +641,8 @@ class _GitCommand(SettingsMixin):
             raise DetachedView("View already closed.")
 
         window.status_message("Not a git repository.")
+        if folders := window.folders():
+            enqueue_on_worker(window.run_command, "gs_offer_init", {"folder": folders[0]})
         raise ValueError("Not a git repository.")
 
     @property
