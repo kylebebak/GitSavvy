@@ -124,21 +124,12 @@
     "show_panel_for": [],
 
     /*
-        https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project#Commit-Guidelines
-        Add a distinct style guide for the commit messages:
-
-        First line should be max 50 characters
-        Second line should be empty
-        Any subsequent lines should be max 80 characters
-
-        It will use 'invalid.deprecated.line-too-long.git-commit' scope by default.
-        The warning is will be outlined instead of fully marked
+        Show a ruler in the commit message view, at a length for the first line
+        and one for all other lines.
     */
-    "pedantic_commit": true,
-    "pedantic_commit_ruler": true,
-    "pedantic_commit_first_line_length": 50,
-    "pedantic_commit_message_line_length": 72,
-    "pedantic_commit_warning_length": 20,
+    "commit_ruler": true,
+    "commit_ruler_first_line_length": 50,
+    "commit_ruler_message_line_length": 72,
 
     /*
         Change this to `false` to suppress Git status in ST3 status bar.

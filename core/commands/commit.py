@@ -27,7 +27,7 @@ __all__ = (
     "gs_commit_view_close",
     "gs_commit_log_helper",
     "GsPrepareCommitFocusEventListener",
-    "GsPedanticEnforceEventListener",
+    "GsCommitRulerEventListener",
 )
 
 
@@ -424,41 +424,21 @@ def set_selection(view: sublime.View, regions: list[sublime.Region]) -> None:
     sel.add_all(regions)
 
 
-class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
+class GsCommitRulerEventListener(EventListener, SettingsMixin):
     """
-    Set regions to warn for pedantic commits
+    Show a ruler at the suggested length of the line under the cursor
     """
 
     def on_selection_modified(self, view: sublime.View):
         if "make_commit" not in view.settings().get("syntax", ""):
             return
 
-        if not self.savvy_settings.get("pedantic_commit"):
+        if not self.savvy_settings.get("commit_ruler"):
             return
 
-        subject_line_limit = self.savvy_settings.get("pedantic_commit_first_line_length")
-        body_line_limit = self.savvy_settings.get("pedantic_commit_message_line_length")
-        warning_length = self.savvy_settings.get("pedantic_commit_warning_length")
-
-        if self.savvy_settings.get("pedantic_commit_ruler"):
-            rulers = self.find_rulers(view, subject_line_limit, body_line_limit)
-            view.settings().set("rulers", rulers)
-
-        warning_lines, illegal_lines = self.find_too_long_lines(
-            view, subject_line_limit, body_line_limit, warning_length
-        )
-        view.add_regions(
-            "make_commit_warning",
-            warning_lines,
-            scope="invalid.deprecated.line-too-long.git-commit",
-            flags=sublime.RegionFlags.DRAW_NO_FILL | sublime.RegionFlags.NO_UNDO,
-        )
-        view.add_regions(
-            "make_commit_illegal",
-            illegal_lines,
-            scope="invalid.deprecated.line-too-long.git-commit",
-            flags=sublime.RegionFlags.NO_UNDO,
-        )
+        subject_line_limit = self.savvy_settings.get("commit_ruler_first_line_length")
+        body_line_limit = self.savvy_settings.get("commit_ruler_message_line_length")
+        view.settings().set("rulers", self.find_rulers(view, subject_line_limit, body_line_limit))
 
     def find_rulers(self, view: sublime.View, subject_line_limit: int, body_line_limit: int) -> list[int]:
         ruler_rules = (
@@ -472,27 +452,6 @@ class GsPedanticEnforceEventListener(EventListener, SettingsMixin):
             if view.match_selector(pt, selector)
             if (min_line_length == 0 or len((view.substr(view.line(pt))).rstrip()) >= min_line_length)
         ]
-
-    def find_too_long_lines(
-        self, view: sublime.View, subject_line_limit: int, body_line_limit: int, warning_length: int
-    ) -> tuple[list[sublime.Region], list[sublime.Region]]:
-        warning_lines = []
-        illegal_lines = []
-        row_rules = {
-            0: (subject_line_limit, subject_line_limit + warning_length),
-            1: (0, 0),
-            2: (body_line_limit, body_line_limit + warning_length),
-        }
-
-        for line in flatten(map(view.lines, view.find_by_selector("meta.commit.message"))):
-            row, _ = view.rowcol(line.a)
-            length = len(view.substr(line).rstrip())
-            warn_threshold, error_threshold = row_rules[min(row, 2)]
-            if length > warn_threshold:
-                warning_lines.append(sublime.Region(line.a + warn_threshold, min(line.a + error_threshold, line.b)))
-            if length > error_threshold:
-                illegal_lines.append(sublime.Region(line.a + error_threshold, line.b))
-        return warning_lines, illegal_lines
 
 
 def extract_commit_message(view: sublime.View) -> str:
