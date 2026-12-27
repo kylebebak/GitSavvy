@@ -163,8 +163,6 @@ def refresh_gitsavvy(
 def handle_closed_view(view: sublime.View) -> None:
     if view.settings().get("git_savvy.interface") is not None:
         view.run_command("gs_interface_close")
-    if view.settings().get("git_savvy.edit_view"):
-        view.run_command("gs_edit_view_close")
 
 
 ############################

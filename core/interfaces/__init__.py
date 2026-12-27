@@ -3,7 +3,6 @@ from sublime_plugin import TextCommand
 
 from ..git_command import GitCommand
 from .branch import *
-from .rebase import *
 from .status import *
 from .status_main_actions import *
 from .tags import *
@@ -13,7 +12,6 @@ class gs_tab_cycle(TextCommand, GitCommand):
     commands = {
         "status": "gs_show_status",
         "branch": "gs_show_branch",
-        "rebase": "gs_show_rebase",
         "tags": "gs_show_tags",
         "graph": "gs_log_graph_tab_in",
     }

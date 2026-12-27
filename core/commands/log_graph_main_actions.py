@@ -184,7 +184,6 @@ class gs_log_graph_action(WindowCommand, GitCommand):
                 ]
             actions += [
                 ("Push", partial(self.push, current_branch)),
-                ("Rebase on...", partial(self.rebase_on)),
                 SEPARATOR,
             ]
 
@@ -365,9 +364,6 @@ class gs_log_graph_action(WindowCommand, GitCommand):
     def fetch(self, current_branch):
         remote = self.get_remote_for_branch(current_branch)
         self.window.run_command("gs_fetch", {"remote": remote} if remote else None)
-
-    def rebase_on(self) -> None:
-        self.window.run_command("gs_rebase_on_branch")
 
     def update_from_tracking(self, remote: str, remote_name: str, local_name: str) -> None:
         self.window.run_command("gs_fetch", {"remote": remote, "refspec": f"{remote_name}:{local_name}"})

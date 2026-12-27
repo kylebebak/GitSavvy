@@ -76,13 +76,12 @@ __all__ = (
     "GsLogGraphCursorListener",
 )
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 
 DOT_SCOPE = "git_savvy.graph.dot"
 DOT_ABOVE_SCOPE = "git_savvy.graph.dot.above"
 PATH_SCOPE = "git_savvy.graph.path_char"
 PATH_ABOVE_SCOPE = "git_savvy.graph.path_char.above"
-MATCHING_COMMIT_SCOPE = "git_savvy.graph.matching_commit"
 NO_FILTERS: tuple[list[str], str, str] = ([], "", "")
 
 
@@ -272,12 +271,6 @@ def augment_color_scheme(view: sublime.View) -> None:
         PATH_ABOVE_SCOPE,
         background=colors["path_above_background"],
         foreground=colors["path_above_foreground"],
-    )
-    themeGenerator.add_scoped_style(
-        "GitSavvy Highlighted Matching Commit",
-        MATCHING_COMMIT_SCOPE,
-        background=colors["matching_commit_background"],
-        foreground=colors["matching_commit_foreground"],
     )
     themeGenerator.add_scoped_style(
         "GitSavvy Multiselect Marker",
@@ -490,26 +483,11 @@ class gs_log_graph_navigate_wide(TextCommand):
             view.run_command("gs_log_graph_navigate", {"forward": forward})
             return
 
-        # We actually want to intertwine edge commits and marked fixup commits
-        # but I think that is difficult to do elegantly.  So I do it manually.
-        marked_fixup_dots = [
-            colorizer.Char(view, r.a)
-            for r in view.get_regions("gs_log_graph_follow_fixups")
-            if (r.a > cur_dot.pt if forward else r.a < cur_dot.pt)
-        ]
-        if marked_fixup_dots:
-            next_fixup = marked_fixup_dots[0] if forward else marked_fixup_dots[-1]
-        else:
-            next_fixup = None
-
         next_dots = follow_first_parent(cur_dot, forward)
         try:
             next_dot = next(next_dots)
         except StopIteration:
-            if next_fixup:
-                next_dot = next_fixup
-            else:
-                return
+            return
 
         if line_distance(view, cur_dot.region(), next_dot.region()) < 2:
             # If the first next dot is not already a wide jump, t.i. the
@@ -529,9 +507,6 @@ class gs_log_graph_navigate_wide(TextCommand):
                     next_dot = next_next_dot
                 except UnboundLocalError:
                     pass
-
-        if next_fixup:
-            next_dot = (min if forward else max)(next_dot, next_fixup, key=lambda dot: dot.pt)
 
         line = line_from_pt(view, next_dot.region())
         r = extract_comit_hash_span(view, line)
@@ -912,7 +887,6 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
         # faster. But we still defer that task, so others can run code
         # that actually *needs* to be a sync side-effect to this event.
         enqueue_on_ui(colorize_dots, view)
-        enqueue_on_ui(colorize_fixups, view)
 
         enqueue_on_ui(set_symbol_to_follow, view)
 
@@ -1275,103 +1249,6 @@ def __paint(view: sublime.View, paths_down: list[list[colorizer.Char]], paths_up
     view.add_regions(
         "gs_log_graph.dot.above", list(map(to_region, dot_up)), scope=DOT_ABOVE_SCOPE, flags=sublime.RegionFlags.NO_UNDO
     )
-
-
-def colorize_fixups(view: sublime.View) -> None:
-    dots = tuple(find_dots(view))
-    _colorize_fixups(view.id(), dots)
-
-
-@lru_cache(maxsize=1)
-def _colorize_fixups(vid: ViewId, dots: tuple[colorizer.Char]) -> None:
-    view = sublime.View(vid)
-
-    matching_dots = flatten(__find_matching_dots(vid, dot) for dot in dots)
-    view.add_regions(
-        "gs_log_graph_follow_fixups",
-        [dot.region() for dot in matching_dots],
-        scope=MATCHING_COMMIT_SCOPE,
-        flags=sublime.RegionFlags.NO_UNDO,
-    )
-
-
-@lru_cache(maxsize=64)  # If we cache, we must return non-lazy `List`!
-def __find_matching_dots(vid: ViewId, dot: colorizer.Char) -> list[colorizer.Char]:
-    view = sublime.View(vid)
-    commit_message = commit_message_from_point(view, dot.pt)
-    if not commit_message:
-        return []
-
-    if is_fixup_or_squash_message(commit_message):
-        original_message = strip_fixup_or_squash_prefix(commit_message)
-        return take(1, find_matching_commit(dot, original_message))
-    else:
-        return list(dot for dot, _ in find_fixups_upwards(dot, commit_message))
-
-
-def extract_message_regions(view: sublime.View) -> list[sublime.Region]:
-    return find_by_selector(view, "meta.graph.message.git-savvy")
-
-
-def is_fixup_or_squash_message(commit_message: str) -> bool:
-    return commit_message.startswith("fixup! ") or commit_message.startswith("squash! ")
-
-
-def strip_fixup_or_squash_prefix(commit_message: str) -> str:
-    # As long as we process "visually", we must deal with
-    # truncated messages which end with one or multiple dots
-    # we have to strip.
-    if commit_message.startswith("fixup! "):
-        return commit_message[7:].rstrip(".").strip()
-    if commit_message.startswith("squash! "):
-        return commit_message[8:].rstrip(".").strip()
-    return commit_message
-
-
-def add_fixup_or_squash_prefixes(commit_message: str) -> list[str]:
-    return ["fixup! " + commit_message, "squash! " + commit_message]
-
-
-def commit_message_from_point(view: sublime.View, pt: int) -> str | None:
-    line_span = view.line(pt)
-    for r in extract_message_regions(view):
-        if line_span.a <= r.a <= line_span.b:  # optimized `line_span.contains(r)`
-            return view.substr(r)
-    else:
-        return None
-
-
-def find_matching_commit(dot: colorizer.Char, message: str, forward: bool = True) -> Iterator[colorizer.Char]:
-    dots = follow_dots(dot, forward=forward)
-    for dot, this_message in _with_message(take(100, dots)):
-        this_message = this_message.rstrip(".").strip()
-        shorter, longer = sorted((message, this_message), key=len)
-        if longer.startswith(shorter):
-            yield dot
-
-
-def find_fixups_upwards(dot: colorizer.Char, message: str) -> Iterator[tuple[colorizer.Char, str]]:
-    messages = add_fixup_or_squash_prefixes(message.rstrip(".").strip())
-
-    previous_dots = follow_dots(dot, forward=False)
-    for dot, this_message in _with_message(take(50, previous_dots)):
-        this_message = this_message.rstrip(".").strip()
-        if is_fixup_or_squash_message(this_message):
-            for message in messages:
-                shorter, longer = sorted((message, this_message), key=len)
-                if longer.startswith(shorter):
-                    yield dot, this_message
-
-
-def _with_message(dots: Iterable[colorizer.Char]) -> Iterator[tuple[colorizer.Char, str]]:
-    return filter_(map(with_message, dots))
-
-
-def with_message(dot: colorizer.Char) -> tuple[colorizer.Char, str] | None:
-    commit_message = commit_message_from_point(dot.view, dot.pt)
-    if commit_message:
-        return dot, commit_message
-    return None
 
 
 def draw_info_panel(view: sublime.View) -> None:

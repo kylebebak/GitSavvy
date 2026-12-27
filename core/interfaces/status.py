@@ -845,8 +845,6 @@ class gs_status_launch_merge_tool(StatusInterfaceCommand):
 
 
 class gs_status_use_commit_version(StatusInterfaceCommand):
-    # TODO: refactor this alongside interfaces.rebase.GsRebaseUseCommitVersionCommand
-
     def run(self, edit: sublime.Edit) -> None:
         conflicts = self.interface.state["status"].merge_conflicts
         file_paths = self.get_selected_subjects("merge-conflicts")

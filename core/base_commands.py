@@ -152,7 +152,7 @@ GsCommand = GsTextCommand | GsWindowCommand
 
 # COMMON INPUT HANDLERS
 
-KnownKeys = Literal["last_branch_used_to_pull_from", "last_branch_used_to_rebase_from"]
+KnownKeys = Literal["last_branch_used_to_pull_from"]
 
 
 def ask_for_branch(memorize_key: KnownKeys | None = None, **kw: Any) -> ArgProvider:

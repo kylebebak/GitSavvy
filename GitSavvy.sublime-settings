@@ -101,8 +101,6 @@
             "commit_dot_above_background": "#99991109",
             "path_above_foreground": "#19d",
             "path_above_background": "#99991109",
-            "matching_commit_foreground": "#1991",
-            "matching_commit_background": "#199",
             "multiselect_foreground": "#0aa",
             "multiselect_background": "#0aa1"
         },
@@ -300,16 +298,6 @@
     "prompt_on_abort_commit": true,
 
     /*
-        The default base for the rebase dashboard.
-    */
-    "rebase_default_base_ref": "",
-
-    /*
-        When set to `true`, rebase dashboard uses preserve-merges mode when opened.
-    */
-    "rebase_preserve_merges": false,
-
-    /*
         When set to `true`, GitSavvy will prompt for confirmation before actually
         performing a `git push --force` operation.
      */
@@ -354,7 +342,6 @@
 
             status
             branch
-            rebase
             tags
             graph
 

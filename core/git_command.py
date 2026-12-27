@@ -743,7 +743,6 @@ from .git_mixins.history import HistoryMixin
 from .git_mixins.ignore import IgnoreMixin
 from .git_mixins.merge import MergeMixin
 from .git_mixins.remotes import RemotesMixin
-from .git_mixins.rewrite import RewriteMixin
 from .git_mixins.stage_unstage import StageUnstageMixin
 from .git_mixins.stash import StashMixin
 from .git_mixins.status import StatusMixin
@@ -752,7 +751,6 @@ from .git_mixins.worktrees import WorktreesMixin
 
 
 class GitCommand(
-    RewriteMixin,
     ActiveBranchMixin,
     RemotesMixin,  # depends on BranchesMixin
     BranchesMixin,

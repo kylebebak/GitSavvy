@@ -114,10 +114,6 @@ GitSavvy provides a `git diff` view that allows users to stage, unstage, and res
 
 All diffs, e.g. of commits and stashes, show code in its syntax colors on a green or red background. Large diffs start with what's on screen, the rest follows in the background. Files over 1 MB, or that can't be loaded, keep the plain diff colors. To limit the size, set `diff_syntax_highlighting_max_lines`. See [how it works and what it costs](docs/diff_highlighting.md).
 
-## Fixup/Squash Helpers
-
-GitSavvy offers fixup/squash helpers that can be accessed from various views, including the "Line History" view.
-
 ## GitHub-Style Blame View
 
 GitSavvy offers a "blame" view that shows hunk metadata and allows users to view the commit that made the change, similar to GitHub's blame view.

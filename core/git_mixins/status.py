@@ -306,18 +306,6 @@ class StatusMixin(mixin_base):
     def rebase_branch_name(self):
         return self._read_rebase_file("head-name").replace("refs/heads/", "")
 
-    def rebase_orig_head(self) -> str:
-        return self._read_rebase_file("orig-head")
-
-    def rebase_conflict_at(self) -> str:
-        if self.in_rebase_merge():
-            return self._read_rebase_file("stopped-sha") or self._read_rebase_file("current-commit")
-        else:
-            return self._read_rebase_file("original-commit")
-
-    def rebase_onto_commit(self) -> str:
-        return self._read_rebase_file("onto")
-
     def rebase_stopped_at(self) -> str:
         commit_hash = self._read_git_file("REBASE_HEAD")
         if not commit_hash:

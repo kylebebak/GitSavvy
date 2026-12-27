@@ -89,7 +89,6 @@ class gs_status_action_menu(GsWindowCommand):
                     ]
                 actions += [
                     ("Push", partial(self.push, current_branch_name)),
-                    ("Rebase on...", self.rebase_on),
                 ]
 
         actions += [
@@ -142,9 +141,6 @@ class gs_status_action_menu(GsWindowCommand):
 
     def fetch(self, remote: str | None) -> None:
         self.window.run_command("gs_fetch", {"remote": remote} if remote else None)
-
-    def rebase_on(self) -> None:
-        self.window.run_command("gs_rebase_on_branch")
 
     def checkout_new_branch(self) -> None:
         self.window.run_command("gs_checkout_new_branch")

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import re
 from contextlib import contextmanager
 from webbrowser import open as open_in_browser
 
@@ -13,14 +12,14 @@ from GitSavvy.github import github
 from GitSavvy.github.git_mixins import GithubRemotesMixin
 
 from ...common import util
-from ..fns import filter_, flatten, unique
+from ..fns import filter_, unique
 from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff
 from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
 from ..utils import Cache, flash, flash_regions, focus_view
 from ..view import Position, replace_view_content
-from . import diff, diff_highlighter, log_graph_rebase_actions, show_commit_info, show_file_at_commit
+from . import diff, diff_highlighter, show_commit_info, show_file_at_commit
 
 __all__ = (
     "gs_show_commit",
@@ -32,17 +31,12 @@ __all__ = (
     "gs_show_commit_open_file_at_hunk",
     "gs_show_commit_show_hunk_on_working_dir",
     "gs_show_commit_open_graph_context",
-    "gs_show_commit_initiate_fixup_commit",
-    "gs_show_commit_reword_commit",
-    "gs_line_history_reword_commit",
-    "gs_show_commit_edit_commit",
     "GsShowCommitCopyCommitMessageHelper",
 )
 
 
 from collections.abc import Sequence
 
-from GitSavvy.core.base_commands import Args, GsCommand, Kont
 from GitSavvy.core.types import ColNo, LineNo
 
 SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
@@ -192,83 +186,6 @@ class gs_show_commit_open_on_github(TextCommand, GithubRemotesMixin, GitCommand)
         else:
             diff = SplittedDiff.from_view(view)
             yield from unique(filter_(diff.commit_hash_before_pt(s.begin()) for s in view.sel()))
-
-
-class gs_show_commit_initiate_fixup_commit(TextCommand):
-    def run(self, edit):
-        view = self.view
-        window = view.window()
-        assert window
-
-        commit_header = SplittedDiff.from_view(view).commit_before_pt(view.sel()[0].begin())
-        if not commit_header:
-            flash(view, "No commit header found around the cursor.")
-            return
-
-        for r in view.find_by_selector("meta.commit_message meta.subject.git.commit"):
-            if r.a > commit_header.a:
-                commit_message = view.substr(r).strip()
-                window.run_command(
-                    "gs_commit",
-                    {
-                        "initial_text": f"fixup! {commit_message}",
-                        "after_commit": f"close_view:{view.id()}",
-                    },
-                )
-                break
-        else:
-            flash(view, "Could not extract commit message subject")
-
-
-def extract_commit_hash(self: GsCommand, args: Args, done: Kont) -> None:
-    view = log_graph_rebase_actions.get_view_for_command(self)
-    if not view:
-        return
-
-    diff = SplittedDiff.from_view(view)
-    commit_hashes = set(filter_(diff.commit_hash_before_pt(pt) for pt in unique(flatten(view.sel()))))
-
-    if not commit_hashes:
-        flash(view, "No commit header found around the cursor.")
-        return
-    elif len(commit_hashes) > 1:
-        flash(view, "Multiple commits are selected.")
-        return
-
-    commit_hash = self.get_short_hash(commit_hashes.pop())
-    done(commit_hash)
-
-
-class gs_show_commit_reword_commit(log_graph_rebase_actions.gs_rebase_reword_commit):
-    defaults = {
-        "commit_hash": extract_commit_hash,
-    }
-
-    def rebase(self, *args, **kwargs):
-        rv = super().rebase(*args, **kwargs)
-        match = re.search(r"^\[detached HEAD (\w+)]", rv, re.M)
-        if match is not None:
-            view = self.view
-            settings = view.settings()
-            new_commit_hash = match.group(1)
-
-            settings.set("git_savvy.show_commit_view.commit", new_commit_hash)
-            view.run_command("gs_show_commit_refresh")
-            flash(view, f"Now on commit {new_commit_hash}")
-
-        return rv
-
-
-class gs_line_history_reword_commit(log_graph_rebase_actions.gs_rebase_reword_commit):
-    defaults = {
-        "commit_hash": extract_commit_hash,
-    }
-
-
-class gs_show_commit_edit_commit(log_graph_rebase_actions.gs_rebase_edit_commit):
-    defaults = {
-        "commit_hash": extract_commit_hash,
-    }
 
 
 class gs_show_commit_toggle_setting(TextCommand):

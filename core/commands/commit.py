@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import os
-import re
-from itertools import chain, takewhile
+from itertools import takewhile
 
 import sublime
 from sublime_plugin import EventListener, TextCommand, ViewEventListener, WindowCommand
 
 from ...common import util
 from ..diff_colors import add_rules
-from ..fns import flatten, head
+from ..fns import flatten
 from ..git_command import GitCommand, GitSavvyError
 from ..runtime import enqueue_on_worker, text_command
 from ..settings import GitSavvySettings, SettingsMixin
@@ -36,8 +35,6 @@ from ..git_mixins.history import LogEntry
 
 COMMIT_HELP_TEXT_EXTRA = """##
 ## "<tab>"       at the very first char to see the recent log
-## "fixup<tab>"  to create a fixup subject  (short: "fix<tab>")
-## "squash<tab>  to create a squash subject (short: "sq<tab>")
 ## "#<tab>"      to reference a GitHub issue (or: "owner/repo#<tab>")
 """
 
@@ -101,13 +98,7 @@ class gs_commit(WindowCommand, GitCommand):
     message area with the previous commit message.
     """
 
-    def run(self, repo_path=None, include_unstaged=False, amend=False, initial_text="", after_commit=None):
-        """
-        after_commit: string.  Action to perform after a successful commit.
-            Format "<action>:<payload>", implemented
-                close_view:<view_id>
-                apply_fixup:<base_commit>
-        """
+    def run(self, repo_path=None, include_unstaged=False, amend=False, initial_text=""):
         repo_path = repo_path or self.repo_path
 
         this_id = (repo_path,)
@@ -142,12 +133,8 @@ class gs_commit(WindowCommand, GitCommand):
             view.set_scratch(True)  # ignore dirty on actual commit
             self.initialize_view(view, amend)
 
-        if after_commit:
-            settings.set("git_savvy.commit_view.after_commit", after_commit)
-
         initial_text_ = initial_text.rstrip()
         if initial_text_:
-            settings.set("git_savvy.commit_view.initial_commit_message", initial_text_)
             if extract_commit_subject(view).strip():
                 initial_text_ += "\n\n"
             replace_view_content(view, initial_text_, sublime.Region(0))
@@ -526,13 +513,6 @@ def extract_first_region(view: sublime.View, selector: str) -> str:
     return view.substr(region)
 
 
-def extract_commit_hash_from_output(commit_output):
-    match = re.search(r"\[(?P<branch>.+?) (?P<hash>\S+)]", commit_output, re.M)
-    if match:
-        return match.group("hash")
-    return None
-
-
 class gs_commit_view_do_commit(TextCommand, GitCommand):
     """
     Take the text of the current view (minus the help message text) and
@@ -557,7 +537,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
         settings.set("git_savvy.commit_view.is_commiting", True)
         window.status_message("Committing...")
         try:
-            stdout = self.git(
+            self.git(
                 "commit",
                 "-a" if settings.get("git_savvy.commit_view.include_unstaged") else None,
                 "--amend" if settings.get("git_savvy.commit_view.amend") else None,
@@ -569,33 +549,6 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
             settings.set("git_savvy.commit_view.is_commiting", False)
 
         window.status_message("Committed successfully.")
-
-        after_commit = settings.get("git_savvy.commit_view.after_commit")
-        if after_commit:
-            initial_message = settings.get("git_savvy.commit_view.initial_commit_message", "")
-            original_message = cleanup_subject(initial_message)
-            commit_subject = extract_commit_subject(self.view).strip()
-            action, _, payload = after_commit.partition(":")
-            if original_message and original_message in commit_subject:
-                if action == "close_view":
-                    try:
-                        view_id = int(payload)
-                    except ValueError:
-                        print(f"fatal: for the action {after_commit} the provided view_id is not an int")
-                    else:
-                        sublime.View(view_id).close()
-
-                elif action == "apply_fixup":
-                    base_commit = payload
-                    new_commit_hash = extract_commit_hash_from_output(stdout)
-                    if base_commit and new_commit_hash:
-                        self.view.run_command(
-                            "gs_rebase_apply_fixup",
-                            {
-                                "base_commit": base_commit,
-                                "fixes": [[new_commit_hash, commit_subject]],
-                            },
-                        )
 
         # We want to refresh and maybe close open diff views.
         diff_views = mark_all_diff_views(window, self.repo_path)
@@ -690,40 +643,15 @@ class gs_commit_view_close(TextCommand, GitCommand):
 
 
 class gs_commit_log_helper(TextCommand, LogHelperMixin):
-    def run(self, edit, prefix="fixup! ", move_to_eol=True):
+    def run(self, edit):
         view = self.view
         subject = extract_commit_subject(view).strip()
-        clean_subject = cleanup_subject(subject)
         cursor = view.sel()[0].begin()
 
         def action(entry: LogEntry) -> None:
-            text = f"{prefix}{entry.summary}"
-            replace_view_content(view, text, region=view.line(cursor))
-            if move_to_eol:
-                view.sel().clear()
-                view.sel().add(len(text))
+            replace_view_content(view, entry.summary, region=view.line(cursor))
 
         def preselected_commit(items: list[LogEntry]) -> int:
-            return next(
-                chain(
-                    head(idx for idx, item in enumerate(items) if item.summary == clean_subject),
-                    head(
-                        idx
-                        for idx, item in enumerate(items)
-                        if (not item.summary.startswith("fixup! ") and not item.summary.startswith("squash! "))
-                    )
-                    if prefix
-                    else [],
-                    [-1],
-                )
-            )
+            return next((idx for idx, item in enumerate(items) if item.summary == subject), -1)
 
         self.show_log_panel(action, preselected_commit=preselected_commit)
-
-
-def cleanup_subject(subject: str) -> str:
-    if subject.startswith("fixup! "):
-        return subject[7:]
-    elif subject.startswith("squash! "):
-        return subject[8:]
-    return subject

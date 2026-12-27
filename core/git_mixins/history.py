@@ -150,35 +150,6 @@ class HistoryMixin(mixin_base):
                 )
             skip = skip + limit
 
-    def log1(self, commit_hash):
-        """
-        Return a single LogEntry of a commit.
-        """
-        return self.log(start_end=(f"{commit_hash}~1", commit_hash), limit=1)[0]
-
-    def log_merge(self, merge_hash):
-        """
-        Return all LogEntry of a merge.
-        """
-        ret = self.log(start_end=(f"{merge_hash}~1", merge_hash), topo_order=True, reverse=True)
-        return ret[0 : (len(ret) - 1)]
-
-    def commits_of_merge(self, merge_hash):
-        """
-        Return commits of a merge.
-        """
-        return self.git("rev-list", "--topo-order", f"{merge_hash}~1..{merge_hash}").strip().split("\n")[1:]
-
-    def commit_parents(self, commit_hash):
-        """
-        Return parents of a commit.
-        """
-        return self.git("rev-list", "-1", "--parents", commit_hash).strip().split(" ")[1:]
-
-    def commit_is_merge(self, commit_hash):
-        sha = self.git("rev-list", "--merges", "-1", f"{commit_hash}~1..{commit_hash}").strip()
-        return sha != ""
-
     def commit_is_ancestor_of_head(self, commit_hash: str) -> bool:
         try:
             self.git_throwing_silently(

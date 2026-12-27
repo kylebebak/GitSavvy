@@ -2,7 +2,7 @@
 ---
 # http://www.sublimetext.com/docs/3/syntax.html
 # This is a base syntax which is used in
-# `status`, `branch`, `rebase` and `tags`
+# `status`, `branch` and `tags`
 name: GitSavvy Dashboard
 hidden: true
 scope: git-savvy.dashboard

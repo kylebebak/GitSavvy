@@ -65,7 +65,7 @@ class GitCommandFromTerminal(EventListener, SettingsMixin):
 
             # Sublime has problems focusing the view for example if we
             # start a "rebase -i" session from within Sublime itself,
-            # e.g. using "Terminus" or GitSavvy.  So we try to force focus
+            # e.g. using "Terminus".  So we try to force focus
             # here.
             focus_view(view)
 

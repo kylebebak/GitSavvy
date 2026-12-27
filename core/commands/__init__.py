@@ -12,7 +12,6 @@ from .context_menu import *
 from .diff import *
 from .diff_highlighter import *
 from .fetch import *
-from .fixup import *
 from .gutter import *
 from .help_panel import *
 from .ignore import *
@@ -23,7 +22,7 @@ from .line_history import *
 from .log import *
 from .log_graph import *
 from .log_graph_main_actions import *
-from .log_graph_rebase_actions import *
+from .log_graph_previous_tip import *
 from .log_graph_renderer import *
 from .log_graph_smart_copy import *
 from .merge import *
@@ -35,6 +34,7 @@ from .pull import *
 from .push import *
 from .quick_commit import *
 from .quick_stage import *
+from .rebase import *
 from .reflog import *
 from .remote import *
 from .reset import *

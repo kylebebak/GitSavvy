@@ -153,7 +153,6 @@ class gs_inline_diff_help_panel(GsAbstractOpenHelpPanel):
 
     [c]/[C]        commit ([C] to include unstaged)
     [m]            amend previous commit
-    [f]            make fixup commit
 
     ### Navigation ####
     [o]            open file position in working dir
@@ -187,7 +186,6 @@ class gs_diff_help_panel(GsAbstractOpenHelpPanel):
 
     [c]/[C]        commit ([C] to include unstaged)
     [m]            amend previous commit
-    [f]            make fixup commit
     [a]            toggle all files / current file
 
     ### Navigation ###
@@ -210,9 +208,6 @@ class gs_show_commit_help_panel(GsAbstractOpenHelpPanel):
     [O]            open working dir file
     [n]/[p]        show next/previous commit
     [h]            open commit on GitHub (if available)
-    [f]            initiate fixup commit
-    [W]            reWord commit message
-    [E]            Edit commit
     [g]            show in graph
     [,]/[.]        go to next/previous hunk (also: [j]/[k] in vintageous mode)
 
@@ -245,7 +240,6 @@ class gs_log_graph_help_panel(GsAbstractOpenHelpPanel):
     key_bindings = dedent("""\
     [space]        select commit; [{cr}+space] to clear the selection
     [enter]        open main menu with additional commands
-    [r]            open rebase menu
     [s]            toggle to overview mode
     [a]            toggle --all / in overview mode: toggle tags
 
@@ -259,16 +253,11 @@ class gs_log_graph_help_panel(GsAbstractOpenHelpPanel):
     [P]/[N]        Show previous tips of the current branch
     [F]            toggle filters
 
-    ### Rebasing ###
-    [W]            reWord commit message
-    [E]            Edit commit
-    [R]            Rebase --interactive from here
-
     ### Navigation ###
     [{cr}-r]       Goto tags, branches...
     [h]            Goto HEAD commit
     [up]/[down]    go to previous/next commit (also: [,]/[.] or [j]/[k] in vintageous mode)
-    Use [alt+up]/[alt+down] for wider jumps, e.g. to jump between fixup commits
+    Use [alt+up]/[alt+down] for wider jumps
 
     ### Other ###
     [?]            show this help popup
@@ -284,9 +273,6 @@ class gs_line_history_help_panel(GsAbstractOpenHelpPanel):
     [o]            open commit; on `#issues`, open a browser
     [O]            open file revision at hunk
     [g]            show in graph
-    [f]            make fixup commit
-    [W]            reWord commit message
-    [E]            Edit commit
     [,]/[.]        go to next/previous hunk (also: [j]/[k] in vintageous mode)
 
     ### Other ###

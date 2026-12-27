@@ -18,13 +18,12 @@ from sublime_plugin import EventListener, TextCommand, WindowCommand
 
 from ...common import util
 from ..diff_colors import add_rules
-from ..fns import filter_, flatten, head, pairwise, unique
+from ..fns import filter_, flatten, pairwise, unique
 from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff
 from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..settings import GitSavvySettings
 from ..ui__quick_panel import show_quick_panel
-from ..ui_mixins.quick_panel import LogHelperMixin
 from ..utils import flash, focus_view, hprint, line_indentation
 from ..view import (
     Position,
@@ -50,7 +49,6 @@ __all__ = (
     "gs_diff_grab_quick_panel_view",
     "gs_diff_zoom",
     "gs_diff_stage_or_reset_hunk",
-    "gs_initiate_fixup_commit",
     "gs_diff_open_file_at_hunk",
     "gs_diff_navigate",
     "gs_diff_undo",
@@ -64,7 +62,7 @@ from typing import (
     NamedTuple,
 )
 
-from ..git_mixins.history import EMPTY_TREE, LogEntry
+from ..git_mixins.history import EMPTY_TREE
 from ..git_mixins.status import FileStatus
 from ..parse_diff import FileHeader, Hunk, HunkLine
 from ..text_helper import TextRange
@@ -1392,31 +1390,6 @@ def form_patch(lines: list[HunkLineWithLineNumbers]) -> stage_hunk.Hunk:
         b_start = next(b for line, (a, b) in lines if line.is_to_line())
     content = "".join(line.text for line, _ in lines)
     return stage_hunk.Hunk(a_start, alen, b_start, blen, content)
-
-
-class gs_initiate_fixup_commit(TextCommand, LogHelperMixin):
-    def run(self, edit):
-        view = self.view
-        window = view.window()
-        assert window
-
-        def action(entry: LogEntry) -> None:
-            commit_message = entry.summary
-            window.run_command("gs_commit", {"initial_text": f"fixup! {commit_message}"})
-
-        def preselected_commit(items: list[LogEntry]) -> int:
-            return next(
-                chain(
-                    head(
-                        idx
-                        for idx, item in enumerate(items)
-                        if (not item.summary.startswith("fixup! ") and not item.summary.startswith("squash! "))
-                    ),
-                    [-1],
-                )
-            )
-
-        self.show_log_panel(action, preselected_commit=preselected_commit)
 
 
 class JumpTo(NamedTuple):

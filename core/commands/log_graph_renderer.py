@@ -24,7 +24,6 @@ from GitSavvy.core.types import BufferId
 from .. import store, utils
 from ..base_commands import GsTextCommand
 from ..fns import filter_, pairwise, take
-from ..git_command import GitSavvyError
 from ..runtime import (
     enqueue_on_ui,
     enqueue_on_worker,
@@ -374,26 +373,6 @@ def on_status_update_(repo_path: str, repo_is_dirty: bool | None) -> None:
 store.subscribe("*", {"head"}, on_status_update)
 
 
-def resolve_commit_to_follow_after_rebase(self: GsTextCommand, commitish: str) -> None:
-    """Resolve a commit after a rebase changed its hash and set to `follow`"""
-    # Typically the "commitish" a rebase begins with refers a parent commit
-    # and its first child is the actual commit the user is interested in.
-    # A typical form is then `abcdef^` if it is not a branch name.
-    try:
-        to_follow = self.next_commit(commitish) or self.git("rev-parse", commitish).strip()
-    except GitSavvyError as err:
-        # Root commits don't have a parent and so the "^" suffix refers
-        # not a valid revision.  Assume "HEAD" is a good position.
-        if "fatal: bad revision " in err.stderr:
-            to_follow = "HEAD"
-        else:
-            raise
-
-    if to_follow:
-        settings = self.view.settings()
-        settings.set("git_savvy.log_graph_view.follow", self.get_short_hash(to_follow))
-
-
 class gs_log_graph_refresh(GsTextCommand):
     """
     Refresh the current graph view with the latest commits.
@@ -404,11 +383,6 @@ class gs_log_graph_refresh(GsTextCommand):
         # loading and hence not ready for refresh calls.
         if self.view.is_loading():
             return
-
-        parent_commitish = self.view.settings().get("git_savvy.resolve_after_rebase")
-        if parent_commitish and not self.in_rebase():
-            self.view.settings().erase("git_savvy.resolve_after_rebase")
-            resolve_commit_to_follow_after_rebase(self, parent_commitish)
 
         initial_draw = self.view.size() == 0
         prelude_text = prelude(self.view)

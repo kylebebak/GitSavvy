@@ -30,7 +30,6 @@ if TYPE_CHECKING:
         local_tags: TagList
         last_branches: deque[str | None]
         last_branch_used_to_pull_from: str | None
-        last_branch_used_to_rebase_from: str | None
         last_remote_used: str | None
         last_remote_used_for_push: str | None
         last_remote_used_with_option_all: str | None
