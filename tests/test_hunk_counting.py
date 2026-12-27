@@ -2,7 +2,7 @@ from unittesting import DeferrableTestCase
 
 import GitSavvy.core.commands.diff as module
 from GitSavvy.core.commands.intra_line_colorizer import group_non_context_lines, intra_line_diff_for_chunk
-from GitSavvy.core.fns import accumulate, unzip
+from GitSavvy.core.fns import accumulate
 from GitSavvy.core.parse_diff import HunkHeader
 from GitSavvy.tests.parameterized import parameterized as p
 
@@ -240,7 +240,7 @@ class TestDiffPatchGeneration(DeferrableTestCase):
         ]
     )
     def test_patch_generation(self, _, input, patch):
-        marker, content = unzip((line[0], line[1:] or "\n") for line in input.splitlines(keepends=True))
+        marker, content = zip(*((line[0], line[1:] or "\n") for line in input.splitlines(keepends=True)))
         all_line_starts = list(accumulate(map(len, content), initial=len(header)))
         line_starts = {all_line_starts[i] for i, m in enumerate(marker) if m.strip()}
         diff_text = header + "".join(content)
