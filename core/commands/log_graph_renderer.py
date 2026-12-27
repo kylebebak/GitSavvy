@@ -19,6 +19,8 @@ from typing import (
 
 import sublime
 
+from GitSavvy.core.types import BufferId
+
 from .. import store, utils
 from ..base_commands import GsTextCommand
 from ..fns import filter_, pairwise, take
@@ -187,7 +189,7 @@ def apply_diff(a: list[str], diff: Iterable[Ins | Del | Replace]) -> list[str]:
 
 
 ShouldAbort = Callable[[], bool]
-Runners = dict["sublime.BufferId", ShouldAbort]
+Runners = dict[BufferId, ShouldAbort]
 runners_lock = threading.Lock()
 REFRESH_RUNNERS: Runners = {}
 

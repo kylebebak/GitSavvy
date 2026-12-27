@@ -34,7 +34,7 @@ def show_quick_panel(
     on_cancel: Callable[[], None] = lambda: None,
     on_highlight: Callable[[int], None] = lambda _: None,
     selected_index: int = -1,
-    flags: int = sublime.MONOSPACE_FONT,
+    flags: sublime.QuickPanelFlags = sublime.MONOSPACE_FONT,
 ) -> None:
     def _on_done(idx: int) -> None:
         if idx == -1:
@@ -49,7 +49,11 @@ def show_quick_panel(
         on_highlight(idx)
 
     window.show_quick_panel(
-        list(items), _on_done, on_highlight=_on_highlight, selected_index=selected_index, flags=flags
+        list(items),  # ty: ignore[invalid-argument-type]
+        _on_done,
+        on_highlight=_on_highlight,
+        selected_index=selected_index,
+        flags=flags,
     )
 
 

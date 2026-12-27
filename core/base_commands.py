@@ -50,15 +50,15 @@ class WithInputHandlers(sublime_plugin.Command):
 
     def run_(self, edit_token, args):
         if not self.defaults:
-            return super().run_(edit_token, args)
+            return super().run_(edit_token, args)  # ty: ignore[missing-attribute]
 
-        args = self.filter_args(args)
+        args = self.filter_args(args)  # ty: ignore[missing-attribute]
         if args is None:
             args = {}
 
         present = args.keys()
-        args_with_defaults = {**default_args(self.run), **args}
-        for name in ordered_positional_args(self.run):
+        args_with_defaults = {**default_args(self.run), **args}  # ty: ignore[missing-attribute]
+        for name in ordered_positional_args(self.run):  # ty: ignore[missing-attribute]
             if name not in present and name in self.defaults:
                 sync_mode = Flag()
                 done = make_on_done_fn(
@@ -69,7 +69,7 @@ class WithInputHandlers(sublime_plugin.Command):
                 if not done.called:
                     break
         else:
-            return super().run_(edit_token, args_with_defaults)
+            return super().run_(edit_token, args_with_defaults)  # ty: ignore[missing-attribute]
 
 
 def ordered_positional_args(fn: Callable) -> list[str]:

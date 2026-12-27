@@ -8,7 +8,7 @@ from typing import NamedTuple
 import sublime
 
 from .runtime import text_command
-from .types import Col, Row
+from .types import Col, Row, ViewId
 
 WrapperFn = Callable[[sublime.View], AbstractContextManager[None]]
 
@@ -25,7 +25,7 @@ def find_by_selector(view: sublime.View, selector: str) -> list[sublime.Region]:
 
 
 @lru_cache(maxsize=16)
-def _find_by_selector(vid: sublime.ViewId, _cc: int, selector: str) -> list[sublime.Region]:
+def _find_by_selector(vid: ViewId, _cc: int, selector: str) -> list[sublime.Region]:
     view = sublime.View(vid)
     return view.find_by_selector(selector)
 

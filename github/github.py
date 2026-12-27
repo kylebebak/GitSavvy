@@ -20,10 +20,9 @@ GITHUB_PER_PAGE_MAX = 100
 GITHUB_ERROR_TEMPLATE = "Error {action} Github: {payload}"
 AUTH_ERROR_TEMPLATE = """Error {action} Github, access was denied!
 
-Please ensure you have created a Github API token and added it to
-your settings, as described in the documentation:
-
-https://github.com/timbrel/GitSavvy/blob/master/docs/github.md#setup
+Please ensure you have created a Github API token, and added it to
+`api_tokens` in the GitSavvy settings or set it as `GITHUB_TOKEN` in
+your environment.
 """
 
 

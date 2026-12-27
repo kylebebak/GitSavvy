@@ -296,12 +296,12 @@ def wants_edit_object(fn: Callable) -> bool:
 
 class gs_generic_text_cmd(sublime_plugin.TextCommand):
     def run_(self, edit_token, cmd_args):
-        cmd_args = self.filter_args(cmd_args)
-        token = cmd_args["token"]  # ty: ignore[not-subscriptable]
+        cmd_args = self.filter_args(cmd_args)  # ty: ignore[missing-attribute]
+        token = cmd_args["token"]
         with lock:
             # Any user can "redo" text commands, but we don't want that.
             try:
-                fn, args, kwargs = COMMANDS.pop(token)  # ty: ignore[invalid-argument-type]
+                fn, args, kwargs = COMMANDS.pop(token)
             except KeyError:
                 return
 

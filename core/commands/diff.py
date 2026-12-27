@@ -69,7 +69,7 @@ from ..git_mixins.history import LogEntry
 from ..git_mixins.status import FileStatus
 from ..parse_diff import FileHeader, Hunk, HunkLine
 from ..text_helper import TextRange
-from ..types import ColNo, LineNo
+from ..types import ColNo, LineNo, ViewId
 
 Point = int
 LineCol = tuple[LineNo, ColNo]
@@ -84,7 +84,7 @@ class HunkLineWithB(NamedTuple):
     b: LineNo
 
 
-DIFF_HISTORY: dict[sublime.ViewId, list[str]] = defaultdict(list)
+DIFF_HISTORY: dict[ViewId, list[str]] = defaultdict(list)
 DIFF_TITLE = "DIFF: {}"
 DIFF_CACHED_TITLE = "DIFF: {}, STAGE"
 DECODE_ERROR_MESSAGE = """

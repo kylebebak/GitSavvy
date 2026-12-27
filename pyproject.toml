@@ -9,6 +9,7 @@ dependencies = []
 [dependency-groups]
 dev = [
     "ruff==0.17.6",
+    "sublime-text-stubs==4213.1",
     "ty==1.0.0",
 ]
 
@@ -34,19 +35,22 @@ known-first-party = ["GitSavvy"]
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]
 "git_savvy.py" = ["F401"]
-"stubs/*" = ["E501"]
 
 [tool.ty.environment]
 # ".." is Sublime's `Packages` folder, for `from GitSavvy.core import ...`
-extra-paths = ["stubs", ".."]
+extra-paths = [".."]
 
 [tool.ty.src]
 exclude = ["tests/"]
 
 [tool.ty.analysis]
 allowed-unresolved-imports = ["package_control.**"]
+# `settings.get()` returns a union of all JSON types there, which would need a cast at every call
+replace-imports-with-any = ["sublime_types"]
 
 [tool.ty.rules]
+# E.g. `get_clipboard` and `view.symbols`. They still work, and the replacements behave differently.
+deprecated = "ignore"
 # Commands and mixins share method names such as `run` and `log` on purpose.
 incompatible-method-override = "ignore"
 incompatible-mutable-override = "ignore"

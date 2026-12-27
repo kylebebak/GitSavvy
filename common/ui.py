@@ -16,6 +16,7 @@ from GitSavvy.core import store
 from GitSavvy.core.base_commands import GsTextCommand
 from GitSavvy.core.fns import flatten
 from GitSavvy.core.git_command import GitCommand
+from GitSavvy.core.types import ViewId
 from GitSavvy.core.view import replace_view_content
 
 from ..core.commands import multi_selector
@@ -62,7 +63,7 @@ class SectionFn(RenderFn[T_R]):
     key: str = ""
 
 
-interfaces: dict[sublime.ViewId, Interface] = {}
+interfaces: dict[ViewId, Interface] = {}
 edit_views = {}
 known_interface_types: dict[str, type[Interface]] = {}
 

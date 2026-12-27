@@ -42,19 +42,15 @@
     "users_home": "~",
 
     /*
-        Enter your GitHub/GitLab API key(s) in the field below.
+        Enter your GitHub API key(s) in the field below.
         To interact with enterprise/self-hosted instances, add a field with
         the FQDN as the key and the API key as the value.
 
-        Alternatively, you can set environment variables as fallback:
-        - GITHUB_TOKEN (for GitHub)
-        - GITLAB_TOKEN (for GitLab)
-
-        Per-host keys in `api_tokens` take precedence over env vars.
+        Alternatively, you can set the environment variable GITHUB_TOKEN as
+        fallback.  Per-host keys in `api_tokens` take precedence.
      */
     "api_tokens": {
         // "github.com": "ADD YOUR GITHUB TOKEN HERE"
-        // "gitlab.com": "ADD YOUR GITLAB TOKEN HERE"
     },
 
     /*
@@ -77,11 +73,6 @@
     maximum number of items per page when requesting from github
     */
     "github_per_page_max" : 100,
-
-    /*
-    maximum number of items per page when requesting from gitlab
-    */
-    "gitlab_per_page_max" : 100,
 
     /*
         Change this to "full" to display a full diff for the current commit

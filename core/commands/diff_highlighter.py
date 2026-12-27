@@ -37,7 +37,7 @@ from ..fns import unique
 from ..parse_diff import FileHeader, Hunk, HunkLine, SplittedDiff
 from ..runtime import AWAIT_UI_THREAD, AWAIT_WORKER, ENSURE_UI_THREAD, HopperR, cooperative_thread_hopper
 from ..settings import GitSavvySettings
-from ..types import LineNo
+from ..types import LineNo, ViewId
 from ..utils import eat_but_log_errors
 from ..view import replace_view_content
 from .diff_files import DiffFile, FileLoader, Source, WholeFiles
@@ -65,7 +65,7 @@ REGION_KEYS = "git_savvy.diff_syntax_regions"
 PLAIN_CHAR_SCOPES = {"added": ADDED_CHAR_SCOPE, "removed": REMOVED_CHAR_SCOPE}
 
 run_ids = count()
-latest_run: dict[sublime.ViewId, int] = {}
+latest_run: dict[ViewId, int] = {}
 
 
 @eat_but_log_errors()

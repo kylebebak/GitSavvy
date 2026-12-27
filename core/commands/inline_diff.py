@@ -62,7 +62,7 @@ from typing import Literal, NamedTuple
 
 from GitSavvy.common.util.parse_diff import Hunk as InlineDiff_Hunk
 
-from ..types import ColNo, LineNo, Row
+from ..types import ColNo, LineNo, Row, ViewId
 
 
 class HunkReference(NamedTuple):
@@ -96,9 +96,9 @@ DIFF_HEADER = """diff --git a/{path} b/{path}
 +++ b/{path}
 """
 
-diff_view_hunks: dict[sublime.ViewId, list[HunkReference]] = {}
+diff_view_hunks: dict[ViewId, list[HunkReference]] = {}
 # The staged additions visible in a view showing the unstaged diff.
-diff_view_staged_lines: dict[sublime.ViewId, dict[Row, StagedLine]] = {}
+diff_view_staged_lines: dict[ViewId, dict[Row, StagedLine]] = {}
 active_on_activated = True
 
 

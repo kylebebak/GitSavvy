@@ -579,7 +579,7 @@ class gs_commit_view_do_commit(TextCommand, GitCommand):
             if original_message and original_message in commit_subject:
                 if action == "close_view":
                     try:
-                        view_id: sublime.ViewId = int(payload)  # ty: ignore[invalid-assignment]
+                        view_id = int(payload)
                     except ValueError:
                         print(f"fatal: for the action {after_commit} the provided view_id is not an int")
                     else:

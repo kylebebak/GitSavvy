@@ -7,6 +7,7 @@ import sublime
 import sublime_plugin
 
 from GitSavvy.core.fns import maybe
+from GitSavvy.core.types import WindowId
 
 __all__ = ("ProjectFileChanges",)
 
@@ -43,7 +44,7 @@ def get_project_settings(window: sublime.Window) -> dict:
 
 
 @lru_cache(maxsize=16)
-def _get_project_settings(wid: sublime.WindowId, _counter: int) -> dict:
+def _get_project_settings(wid: WindowId, _counter: int) -> dict:
     window = sublime.Window(wid)
     project_data = window.project_data()
     if not project_data:

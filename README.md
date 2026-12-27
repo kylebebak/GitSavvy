@@ -22,7 +22,7 @@ If you want the newest features, use [upstream](https://github.com/timbrel/GitSa
 
 A pre-push hook runs every check: ruff for linting and formatting, ty for types, and the tests. There is no CI.
 
-1. Install [ruff](https://docs.astral.sh/ruff/) and [ty](https://docs.astral.sh/ty/), and make sure `subl` is on your `PATH`.
+1. Install [ruff](https://docs.astral.sh/ruff/) and [ty](https://docs.astral.sh/ty/), and make sure `subl` is on your `PATH`. Run `uv sync` to get the type stubs for Sublime's API.
 2. Install the `UnitTesting` package with Package Control.
 3. From the root of the repository, link the hook:
 
@@ -80,8 +80,6 @@ To open the view with a shortcut, add these to your key bindings. The second one
   { "keys": ["ctrl+shift+,"], "command": "gs_inline_diff" },
   { "keys": ["ctrl+alt+shift+,"], "command": "gs_inline_diff", "args": { "cached": true } },
 ```
-
-See [the docs](docs/staging.md#git-diff-current-file-inline) for more.
 
 ## Review Comments for Coding Agents
 

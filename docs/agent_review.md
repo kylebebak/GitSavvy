@@ -1,6 +1,6 @@
 # Agent review: comments in the inline diff
 
-Status: everything in the build order is implemented on branch `agent-review`.
+The design of the agent review feature. Everything in the build order is implemented.
 
 ## Goal
 
@@ -15,7 +15,7 @@ Comment on lines in the inline diff view, have a coding agent read and answer th
 | How does the agent read and write? | Through a script that ships with the skill, never by editing the JSON |
 | Who can resolve a thread? | Only the user. The agent replies |
 | How does Sublime notice changes? | It checks the file's timestamp every second while a view with comments is visible |
-| Where do the skill and script live? | In this directory, symlinked into `~/.claude/skills` |
+| Where do the skill and script live? | In `agent_review/`, symlinked into `~/.claude/skills` |
 
 What we do differently from hunk: comments survive closing the window, there is no daemon, there is a "resolved" state, and threads are flat.
 
@@ -23,7 +23,6 @@ What we do differently from hunk: comments survive closing the window, there is 
 
 ```
 agent_review/
-  PLAN.md
   SKILL.md        the skill
   comments.py     storage, line matching and the agent's CLI (standard library only)
 core/commands/

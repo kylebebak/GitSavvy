@@ -38,9 +38,5 @@ class FailedGithubRequest(GitSavvyError):
     pass
 
 
-class FailedGitLabRequest(GitSavvyError):
-    pass
-
-
 class DetachedView(RuntimeError):
     pass

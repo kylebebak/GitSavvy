@@ -4,3 +4,7 @@ LineNo = int
 ColNo = int
 Row = int
 Col = int
+
+BufferId = int
+ViewId = int
+WindowId = int

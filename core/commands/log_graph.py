@@ -9,6 +9,8 @@ from itertools import chain, count
 import sublime
 from sublime_plugin import EventListener, TextCommand, WindowCommand
 
+from GitSavvy.core.types import ViewId, WindowId
+
 from ...common import util
 from ...common.theme_generator import ThemeGenerator
 from ..base_commands import GsTextCommand
@@ -616,12 +618,12 @@ class gs_log_graph_edit_filters(TextCommand):
         filters = settings.get("git_savvy.log_graph_view.filters", "") if applying_filters else ""
         filter_history = settings.get("git_savvy.log_graph_view.filter_history")
         if not filter_history:
-            filter_history = DEFAULT_HISTORY_ENTRIES + ([filters] if filters else [])  # ty: ignore[redundant-condition]
+            filter_history = DEFAULT_HISTORY_ENTRIES + ([filters] if filters else [])
 
         author_tip = self.get_author_tip()
         history_entries = ([author_tip] if author_tip and author_tip not in filter_history else []) + filter_history
         virtual_entries_count = len(history_entries) - len(filter_history)
-        active = index_of(history_entries, filters, -1)  # ty: ignore[invalid-argument-type]
+        active = index_of(history_entries, filters, -1)
 
         def on_done(text: str) -> None:
             if not text:
@@ -960,7 +962,7 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
                         remember_commit_panel_state(view, False)
 
 
-PREVIOUS_OPEN_PANEL_PER_WINDOW: dict[sublime.WindowId, str | None] = {}
+PREVIOUS_OPEN_PANEL_PER_WINDOW: dict[WindowId, str | None] = {}
 
 
 def remember_commit_panel_state(view: sublime.View, state: bool) -> None:
@@ -991,12 +993,12 @@ def set_symbol_to_follow(view: sublime.View) -> None:
         return
 
     line = line_from_pt(view, cursor)
-    _set_symbol_to_follow(view, line.text)  # ty: ignore[invalid-argument-type]
+    _set_symbol_to_follow(view, line.text)
 
 
 @lru_cache(1)
 def _set_symbol_to_follow(view: sublime.View, line_text: str) -> None:
-    symbol = _extract_symbol_to_follow(view, line_text)  # ty: ignore[invalid-argument-type]
+    symbol = _extract_symbol_to_follow(view, line_text)
     if not symbol:
         return
     previous_value = view.settings().get("git_savvy.log_graph_view.follow")
@@ -1030,7 +1032,7 @@ def extract_symbol_to_follow(view: sublime.View) -> str | None:
         return None
 
     line = line_from_pt(view, cursor)
-    return _extract_symbol_to_follow(view, line.text)  # ty: ignore[invalid-argument-type]
+    return _extract_symbol_to_follow(view, line.text)
 
 
 @lru_cache(maxsize=512)
@@ -1193,7 +1195,7 @@ ACTIVE_COMPUTATION = Cache()
 
 @lru_cache(maxsize=1)
 # ^- throttle side-effects
-def _colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
+def _colorize_dots(vid: ViewId, dots: tuple[colorizer.Char]) -> None:
     view = sublime.View(vid)
     to_region: Callable[[colorizer.Char], sublime.Region] = lambda ch: ch.region()
 
@@ -1204,7 +1206,7 @@ def _colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
 
 
 @cooperative_thread_hopper
-def __colorize_dots(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> HopperR:
+def __colorize_dots(vid: ViewId, dots: tuple[colorizer.Char]) -> HopperR:
     timer = yield "ENSURE_UI_THREAD"
     view = sublime.View(vid)
 
@@ -1281,7 +1283,7 @@ def colorize_fixups(view: sublime.View) -> None:
 
 
 @lru_cache(maxsize=1)
-def _colorize_fixups(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
+def _colorize_fixups(vid: ViewId, dots: tuple[colorizer.Char]) -> None:
     view = sublime.View(vid)
 
     matching_dots = flatten(__find_matching_dots(vid, dot) for dot in dots)
@@ -1294,7 +1296,7 @@ def _colorize_fixups(vid: sublime.ViewId, dots: tuple[colorizer.Char]) -> None:
 
 
 @lru_cache(maxsize=64)  # If we cache, we must return non-lazy `List`!
-def __find_matching_dots(vid: sublime.ViewId, dot: colorizer.Char) -> list[colorizer.Char]:
+def __find_matching_dots(vid: ViewId, dot: colorizer.Char) -> list[colorizer.Char]:
     view = sublime.View(vid)
     commit_message = commit_message_from_point(view, dot.pt)
     if not commit_message:
@@ -1388,7 +1390,7 @@ def draw_info_panel(view: sublime.View) -> None:
 @lru_cache(maxsize=1)
 # ^- used to throttle the side-effect!
 # Read: distinct until      (vid, line_text) changes
-def draw_info_panel_for_line(vid: sublime.ViewId, line_text: str) -> None:
+def draw_info_panel_for_line(vid: ViewId, line_text: str) -> None:
     view = sublime.View(vid)
     window = view.window()
     if not window:

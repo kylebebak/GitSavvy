@@ -78,7 +78,7 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
     for plugin in plugins:
         module = sys.modules.get(plugin)
         if module:
-            sublime_plugin.unload_module(module)
+            sublime_plugin.unload_module(module)  # ty: ignore[missing-attribute]
 
     # Unload modules
     for module_name in all_modules:
@@ -88,7 +88,7 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
     try:
         with intercepting_imports(all_modules, verbose), importing_fromlist_aggressively(all_modules):
             for plugin in plugins:
-                sublime_plugin.reload_plugin(plugin)
+                sublime_plugin.reload_plugin(plugin)  # ty: ignore[missing-attribute]
     except Exception:
         dprint("reload failed.", fill="-")
         # Rollback modules
@@ -98,7 +98,7 @@ def reload_package(pkg_name, dummy=True, verbose=True, then=None):
         # Try reloading again to get the commands back. Here esp. the
         # reload command itself.
         for plugin in plugins:
-            sublime_plugin.reload_plugin(plugin)
+            sublime_plugin.reload_plugin(plugin)  # ty: ignore[missing-attribute]
 
         traceback.print_exc()
         print("--- Reloading GitSavvy failed. Restarting Sublime is highly recommended. ---")

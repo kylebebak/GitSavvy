@@ -183,27 +183,6 @@
         "command": "gs_github_create_pull_request"
     },
     {
-        "caption": "gitlab: open file in browser",
-        "command": "gs_gitlab_open_file_in_browser",
-        "args": { "preselect": true }
-    },
-    {
-        "caption": "gitlab: open issues",
-        "command": "gs_gitlab_open_issues"
-    },
-    {
-        "caption": "gitlab: open repo",
-        "command": "gs_gitlab_open_repo"
-    },
-    {
-        "caption": "gitlab: set remote for integration",
-        "command": "gs_gitlab_configure_remote"
-    },
-    {
-        "caption": "gitlab: review merge request",
-        "command": "gs_gitlab_merge_request"
-    },
-    {
         "caption": "git: remote add",
         "command": "gs_remote_add"
 
@@ -423,10 +402,6 @@
     {
         "caption": "git: restart merge for file...",
         "command": "gs_restart_merge_for_file"
-    },
-    {
-        "caption": "GitSavvy: help",
-        "command": "gs_help"
     },
     {
         "caption": "git: generate changelog",

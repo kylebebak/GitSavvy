@@ -464,7 +464,7 @@ class PaginatedPanel:
 
         if self.display_list:
             sublime.active_window().show_quick_panel(
-                self.display_list,
+                self.display_list,  # ty: ignore[invalid-argument-type]
                 self._on_selection,
                 flags=self.flags,
                 selected_index=self.get_selected_index(),

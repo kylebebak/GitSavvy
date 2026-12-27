@@ -8,7 +8,6 @@
 
 # development
 /hooks              export-ignore
-/stubs              export-ignore
 /tests/             export-ignore
 /__init__.py        export-ignore
 pyproject.toml      export-ignore

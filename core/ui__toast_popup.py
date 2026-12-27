@@ -7,12 +7,14 @@ from itertools import count
 
 import sublime
 
+from GitSavvy.core.types import ViewId
+
 __all__ = ("show_toast", "show_popup")
 
 
 IDS: Callable[[], int] = partial(next, count())
-HIDE_POPUP_TIMERS: dict[sublime.ViewId, int] = {}
-POPUPS: dict[sublime.ViewId, tuple[int, int]] = {}
+HIDE_POPUP_TIMERS: dict[ViewId, int] = {}
+POPUPS: dict[ViewId, tuple[int, int]] = {}
 DEFAULT_TIMEOUT = 2500  # [ms]
 DEFAULT_STYLE = {"background": "transparent", "foreground": "var(--foreground)"}
 
@@ -45,10 +47,10 @@ def show_toast(
     vid = view.id()
     key = IDS()
 
-    def on_hide(vid: sublime.ViewId, _key: int) -> None:
+    def on_hide(vid: ViewId, _key: int) -> None:
         HIDE_POPUP_TIMERS.pop(vid)
 
-    def __hide_popup(vid: sublime.ViewId, key: int, sink: Callable[[], None]) -> None:
+    def __hide_popup(vid: ViewId, key: int, sink: Callable[[], None]) -> None:
         if HIDE_POPUP_TIMERS.get(vid) == key:
             HIDE_POPUP_TIMERS.pop(vid)
             sink()
@@ -74,7 +76,7 @@ def show_popup(
         view.update_popup(content)
     else:
 
-        def __on_hide(vid: sublime.ViewId, key: tuple[int, int]) -> None:
+        def __on_hide(vid: ViewId, key: tuple[int, int]) -> None:
             POPUPS.pop(vid)
             if on_hide:
                 on_hide()
@@ -82,7 +84,7 @@ def show_popup(
         view.show_popup(content, max_width=max_width, location=location, on_hide=partial(__on_hide, vid, actual_key))
         POPUPS[vid] = actual_key
 
-    def __hide_popup(vid: sublime.ViewId, key: tuple[int, int], sink: Callable[[], None]) -> None:
+    def __hide_popup(vid: ViewId, key: tuple[int, int], sink: Callable[[], None]) -> None:
         if POPUPS.get(vid) == key:
             POPUPS.pop(vid)
             sink()

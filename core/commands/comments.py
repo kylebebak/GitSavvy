@@ -16,6 +16,7 @@ from sublime_plugin import EventListener, TextCommand
 
 from GitSavvy.agent_review import comments as store
 from GitSavvy.agent_review.comments import CommentsError, Repo, Thread
+from GitSavvy.core.types import ViewId, WindowId
 
 from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
@@ -81,8 +82,8 @@ class Editor(NamedTuple):
     save: Callable[[str], None]
 
 
-states: dict[sublime.ViewId, ViewState] = {}
-editors: dict[sublime.WindowId, Editor] = {}
+states: dict[ViewId, ViewState] = {}
+editors: dict[WindowId, Editor] = {}
 drafts: dict[tuple, str] = {}
 last_resolved: tuple[Repo, str] | None = None
 is_polling = False
