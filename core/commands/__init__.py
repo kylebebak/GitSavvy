@@ -13,6 +13,7 @@ from .config import *
 from .context_menu import *
 from .custom import *
 from .diff import *
+from .diff_highlighter import *
 from .fetch import *
 from .fixup import *
 from .flow import *

@@ -29,7 +29,7 @@ from typing import NamedTuple
 
 from ..types import Row
 from .comments_placement import DiffLines, ShownThread, place_thread
-from .diff_highlighter import highlight_diff
+from .diff_highlighter import has_lost_colors, highlight_diff
 
 type TypedLine = tuple[str, str]  # The type is one of " ", "+" or "-"
 
@@ -76,7 +76,7 @@ class CommentsDocumentMixin(GitCommand):
     def draw_comments_document(self, view: sublime.View, repo: Repo, threads: list[Thread]) -> list[ShownThread]:
         files = self.read_files(repo, sorted({t["path"] for t in threads}))
         document = make_document(repo, threads, files)
-        if view.substr(sublime.Region(0, view.size())) != document.text:
+        if view.substr(sublime.Region(0, view.size())) != document.text or has_lost_colors(view):
             replace_view_content(view, document.text)
             whole_files = {path: (join_lines(lines, " -"), join_lines(lines, " +")) for path, lines in files.items()}
             highlight_diff(view, whole_files=whole_files)

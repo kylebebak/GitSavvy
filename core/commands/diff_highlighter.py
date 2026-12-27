@@ -18,6 +18,7 @@ from itertools import batched, count, groupby
 from typing import Literal
 
 import sublime
+from sublime_plugin import EventListener
 
 from ...common import util
 from ..diff_colors import (
@@ -53,6 +54,8 @@ from .intra_line_colorizer import (
     view_has_changed_factory,
 )
 
+__all__ = ("GsRestoreDiffColors",)
+
 type LineType = Literal["added", "removed", "context"]
 
 BLOCK_SIZE = 200  # [lines]
@@ -66,6 +69,19 @@ PLAIN_CHAR_SCOPES = {"added": ADDED_CHAR_SCOPE, "removed": REMOVED_CHAR_SCOPE}
 
 run_ids = count()
 latest_run: dict[ViewId, int] = {}
+
+
+class GsRestoreDiffColors(EventListener):
+    def on_activated(self, view: sublime.View) -> None:
+        # The comments view does it itself, as it has the files already
+        if has_lost_colors(view) and not view.settings().get("git_savvy.comments_view"):
+            highlight_diff(view)
+
+
+def has_lost_colors(view: sublime.View) -> bool:
+    """Return if we must highlight again.  After a restart, Sublime restores the settings but not the regions."""
+    keys = view.settings().get(REGION_KEYS)
+    return bool(keys) and not view.get_regions(keys[0])
 
 
 @eat_but_log_errors()

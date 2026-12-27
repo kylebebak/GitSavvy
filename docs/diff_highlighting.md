@@ -12,6 +12,12 @@ The part on screen is done first, while Sublime waits, so the colors don't flick
 
 A hunk keeps the plain diff colors if its file is over 1 MB, can't be loaded, or doesn't match the diff.
 
+Sublime can only draw a region in a color that the color scheme defines. So we add a rule for each pair of text and background color to `Packages/User/GitSavvy/<name of the color scheme>`. You can delete these files, they are written again when needed.
+
+Sublime doesn't restore regions after a restart, so diffs are colored again when you switch to their tab.
+
+The inline diff view shows a whole file already, so it does all this on its own, in `core/commands/inline_diff.py`.
+
 ## Performance
 
 Measured on an Apple M5 Max in December 2026, with commits of this repo:

@@ -1,6 +1,7 @@
 import os
 
 from GitSavvy.agent_review import comments as store
+from GitSavvy.core.commands.diff_highlighter import REGION_KEYS
 from GitSavvy.core.commands.inline_diff import is_inline_diff_view
 from GitSavvy.tests.test_comments import CommentsTestCase
 
@@ -122,3 +123,14 @@ class TestCommentsView(CommentsTestCase):
         view = self.open_comments()
         self.assertEqual(self.line(view), " C")
         self.assertEqual(self.shown(view)[0][2], False)
+
+    def test_restores_colors_after_a_restart(self):
+        self.write("x = 1\n", "untracked.py")
+        self.add("untracked.py", 1)
+        view = self.open_comments()
+        keys = view.settings().get(REGION_KEYS)
+        self.assertTrue(keys)
+        for key in keys:
+            view.erase_regions(key)
+        view.run_command("gs_comments_refresh")
+        self.assertTrue(view.get_regions(keys[0]))

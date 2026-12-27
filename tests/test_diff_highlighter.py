@@ -6,7 +6,7 @@ import sublime
 from unittesting import DeferrableTestCase
 
 from GitSavvy.core.commands import diff_highlighter
-from GitSavvy.core.commands.diff_highlighter import REGION_KEYS, highlight_diff
+from GitSavvy.core.commands.diff_highlighter import REGION_KEYS, GsRestoreDiffColors, highlight_diff
 from GitSavvy.core.settings import GitSavvySettings
 from GitSavvy.core.view import replace_view_content
 from GitSavvy.tests.test_git.common import GitRepoTestCase
@@ -133,6 +133,17 @@ class TestDiffHighlighter(HighlighterMixin, DeferrableTestCase):
         self.assertFalse([p for p in self.window.panels() if "git-savvy-diff-syntax" in p])
         yield from self.highlight("")
         self.assertFalse(any(self.view.get_regions(key) for key in keys))
+
+    def test_restores_colors_after_a_restart(self):
+        yield from self.highlight(DIFF)
+        keys = self.view.settings().get(REGION_KEYS)
+        before = {key: self.view.get_regions(key) for key in keys}
+        # Sublime restores the text and the settings, but not the regions
+        for key in keys:
+            self.view.erase_regions(key)
+        GsRestoreDiffColors().on_activated(self.view)
+        yield lambda: self.view.id() not in diff_highlighter.latest_run
+        self.assertEqual({key: self.view.get_regions(key) for key in keys}, before)
 
     def test_falls_back_to_diff_colors_over_the_limit(self):
         settings = GitSavvySettings()
