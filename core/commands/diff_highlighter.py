@@ -369,18 +369,28 @@ class Painter:
 
     def draw(self) -> None:
         pairs = {pair for layer in self.layers for pair, regions in layer.items() if regions}
-        to_draw = [(scope_for(pair), regions) for layer in self.layers for pair, regions in layer.items() if regions]
-        to_draw += [(PLAIN_CHAR_SCOPES[type_], regions) for type_, regions in self.plain_chars.items() if regions]
+        flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
+        token_flags = flags
+        if GitSavvySettings().get("hide_diff_syntax_highlighting_on_minimap"):
+            token_flags |= sublime.RegionFlags.HIDE_ON_MINIMAP
+        to_draw = [
+            (scope_for(pair), regions, layer_flags)
+            for layer, layer_flags in zip(self.layers, (flags, flags, token_flags))
+            for pair, regions in layer.items()
+            if regions
+        ]
+        to_draw += [
+            (PLAIN_CHAR_SCOPES[type_], regions, flags) for type_, regions in self.plain_chars.items() if regions
+        ]
         if not to_draw:
             return
 
         ensure_rules(self.view, pairs)
         keys: list[str] = self.view.settings().get(REGION_KEYS, [])
-        for scope, regions in to_draw:
+        for scope, regions, region_flags in to_draw:
             key = f"git-savvy-diff-syntax-{len(keys)}"
             keys.append(key)
-            flags = sublime.RegionFlags.NO_UNDO | sublime.RegionFlags.DRAW_NO_OUTLINE
-            self.view.add_regions(key, regions, scope=scope, flags=flags)
+            self.view.add_regions(key, regions, scope=scope, flags=region_flags)
         self.view.settings().set(REGION_KEYS, keys)
         self.start_batch()
 

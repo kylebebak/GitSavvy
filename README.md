@@ -116,7 +116,7 @@ The last commit that touched the current line is shown next to it and in the sta
 
 GitSavvy provides a `git diff` view that allows users to stage, unstage, and reset (discard) files, hunks, or individual lines.
 
-All diffs, e.g. of commits and stashes, show code in its syntax colors on a green or red background. Large diffs start with what's on screen, the rest follows in the background. Files over 1 MB, or that can't be loaded, keep the plain diff colors. To limit the size, set `diff_syntax_highlighting_max_lines`. See [how it works and what it costs](docs/diff_highlighting.md).
+All diffs, e.g. of commits and stashes, show code in its syntax colors on a green or red background. Large diffs start with what's on screen, the rest follows in the background. Files over 1 MB, or that can't be loaded, keep the plain diff colors. To limit the size, set `diff_syntax_highlighting_max_lines`. The minimap only shows red and green, which makes scrolling faster; to change that, set `hide_diff_syntax_highlighting_on_minimap` to `false`. See [how it works and what it costs](docs/diff_highlighting.md).
 
 ## GitHub-Style Blame View
 

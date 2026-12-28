@@ -49,14 +49,18 @@ Scrolling in a highlighted diff costs more than in a normal tab, also after ever
 | Regions in the view | `59a59a22`, 1,145 lines | `98d17d9b`, 3,821 lines |
 | --- | --- | --- |
 | All | 14.5 ms | 9.7 ms |
-| All, but hidden on the minimap | 12.5 ms | 7.9 ms |
+| All, but none on the minimap | 12.5 ms | 7.9 ms |
 | Only the red and green lines | 2.8 ms | 3.2 ms |
 | None | 2.3 ms | 2.2 ms |
 
 A normal Python tab with the text of `98d17d9b` took 2.3 ms. For smooth scrolling, a step must take less than 16.7 ms on a 60 Hz display, and less than 8.3 ms at 120 Hz.
 
 - **The syntax colors on screen are what costs time.** The red and green backgrounds are almost free, and so are regions that aren't on screen. So the size of the diff matters little: the smaller diff above is slower, as its code has more colors per line.
-- **Jumping to the top or bottom** costs about the same as a scroll step, 12 to 16 ms instead of 3 to 4 ms. The regions on the minimap are up to a third of that.
+- **Jumping to the top or bottom** costs about the same as a scroll step, 12 to 16 ms instead of 3 to 4 ms. The regions on the minimap are up to a third of that, if shown.
 - **Merging regions doesn't help.** We add a new set of regions each time we draw, 224 of them for `98d17d9b`. With one set per color, 35, scrolling took as long.
 
-We leave it like this for now. If it ever gets too slow, there are two options. Hiding the syntax colors on the minimap (`HIDE_ON_MINIMAP`) saves about 2 ms per step. Coloring fewer tokens saves more, but then the code has fewer colors. `diff_syntax_highlighting_max_lines` also makes scrolling fast again, but only for the diffs over the limit.
+So by default we hide the syntax colors on the minimap, and only show red and green there. This saves as much as hiding everything, at least 2 ms per step. To show them, set `hide_diff_syntax_highlighting_on_minimap` to `false` and refresh the diff.
+
+The inline diff view doesn't need this. It only draws regions on the changed lines, as Sublime itself colors the rest of the file. In the other diff views, unchanged lines need regions too.
+
+If it's still too slow, `diff_syntax_highlighting_max_lines` makes scrolling fast again, but only for the diffs over the limit. Coloring fewer tokens would help too, but then the code has fewer colors.

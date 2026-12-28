@@ -106,6 +106,12 @@
     "diff_syntax_highlighting_max_lines": null,
 
     /*
+        Don't show the syntax colors of diffs on the minimap, only red and
+        green.  Makes scrolling faster.  Doesn't affect the inline diff view.
+     */
+    "hide_diff_syntax_highlighting_on_minimap": true,
+
+    /*
         Change this to `true` when you would like inline diff to
         ignore EOL whitespace changes.
         See details in https://github.com/timbrel/GitSavvy/issues/177

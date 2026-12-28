@@ -158,6 +158,27 @@ class TestDiffHighlighter(HighlighterMixin, DeferrableTestCase):
         self.assertTrue(self.view.settings().get(REGION_KEYS))
         self.assertFalse(self.view.get_regions("git-savvy-added-bold"))
 
+    def test_hides_only_the_syntax_colors_on_the_minimap(self):
+        settings = GitSavvySettings()
+        name = "hide_diff_syntax_highlighting_on_minimap"
+        self.addCleanup(settings.set, name, settings.get(name))
+        text_color = self.view.style()["foreground"][:7].lstrip("#").lower()
+        add_regions = self.view.add_regions
+        hidden = {}
+
+        def recorder(key, regions, scope="", flags=sublime.RegionFlags.NONE, **kwargs):
+            if f".fg-{text_color}." in scope:
+                hidden["backgrounds"] = bool(flags & sublime.RegionFlags.HIDE_ON_MINIMAP)
+            elif ".fg-" in scope:
+                hidden["syntax colors"] = bool(flags & sublime.RegionFlags.HIDE_ON_MINIMAP)
+            add_regions(key, regions, scope=scope, flags=flags, **kwargs)
+
+        self.view.add_regions = recorder
+        for value in (True, False):
+            settings.set(name, value)
+            yield from self.highlight(DIFF)
+            self.assertEqual(hidden, {"backgrounds": False, "syntax colors": value})
+
 
 DOCSTRING = """\
 def parse(line):
