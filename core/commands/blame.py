@@ -130,7 +130,6 @@ class gs_blame(BlameMixin):
         view.set_read_only(True)
 
         view.run_command("gs_blame_refresh")
-        view.run_command("gs_handle_vintageous")
 
 
 class gs_blame_current_file(LogMixin, BlameMixin):

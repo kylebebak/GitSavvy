@@ -28,11 +28,11 @@
         "command": "gs_open_repo_exclude"
     },
     {
-        "caption": "git: diff current file inline",
+        "caption": "git: diff current file inline [INLINE]",
         "command": "gs_inline_diff"
     },
     {
-        "caption": "git: diff current file inline (cached)",
+        "caption": "git: diff current file inline (cached) [INLINE]",
         "command": "gs_inline_diff",
         "args": { "cached": true }
     },
@@ -244,21 +244,21 @@
         "command": "gs_comments_view"
     },
     {
-        "caption": "git: diff",
+        "caption": "git: diff [DIFF]",
         "command": "gs_diff"
     },
     {
-        "caption": "git: diff cached",
+        "caption": "git: diff cached [DIFF]",
         "command": "gs_diff",
         "args": { "in_cached_mode": true }
     },
     {
-        "caption": "git: diff current file",
+        "caption": "git: diff current file [DIFF]",
         "command": "gs_diff",
         "args": { "current_file": true }
     },
     {
-        "caption": "git: diff current file (cached)",
+        "caption": "git: diff current file (cached) [DIFF]",
         "command": "gs_diff",
         "args": { "in_cached_mode": true, "current_file": true }
     },
@@ -310,20 +310,20 @@
         "command": "gs_revert_skip"
     },
     {
-        "caption": "git: show recent revision of current file",
+        "caption": "git: show recent revision of current file [FILE]",
         "command": "gs_show_file_at_commit"
     },
     {
-        "caption": "git: show file at HEAD",
+        "caption": "git: show file at HEAD [FILE]",
         "command": "gs_show_file_at_commit"
     },
     {
-        "caption": "git: show recent commit",
+        "caption": "git: show recent commit [SHOW-COMMIT]",
         "command": "gs_show_commit",
         "args": { "commit_hash": "HEAD" }
     },
     {
-        "caption": "git: show current file at commit",
+        "caption": "git: show current file at commit [FILE]",
         "command": "gs_show_current_file"
     },
     {

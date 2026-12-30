@@ -61,7 +61,6 @@ class gs_comments_view(WindowCommand, GitCommand):
                     "word_wrap": True,
                 },
             )
-            view.run_command("gs_handle_vintageous")
         is_new = view.size() == 0
         view.run_command("gs_comments_refresh")
         if is_new:

@@ -6,8 +6,6 @@ from collections.abc import Callable, Mapping
 
 import sublime
 
-from ...core.settings import GitSavvySettings
-
 ##############
 # DECORATORS #
 ##############
@@ -170,13 +168,6 @@ def get_instance_before_pt(view, pt, pattern):
 #################
 # MISCELLANEOUS #
 #################
-
-
-def disable_other_plugins(view):
-    # Disable key-bindings for Vitageous
-    # https://github.com/guillermooo/Vintageous/wiki/Disabling
-    if GitSavvySettings().get("vintageous_friendly", False) is False:
-        view.settings().set("__vi_external_disable", False)
 
 
 def mark_as_lintable(view):

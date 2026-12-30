@@ -225,6 +225,12 @@ class HistoryMixin(mixin_base):
             return self.filename_at_commit(file_path, commit_hash)
         return file_path
 
+    def has_only_staged_changes(self, file_path: str | None = None) -> bool:
+        """Return whether the file, or the whole repo, has staged but no unstaged changes."""
+        return not self.git("diff", "--name-only", "--", file_path) and bool(
+            self.git("diff", "--cached", "--name-only", "--", file_path)
+        )
+
     @cached(not_if={"base_commit": is_dynamic_ref, "target_commit": is_dynamic_ref})
     def list_touched_filenames(
         self, base_commit: str | None, target_commit: str | None, cached: bool | None = None

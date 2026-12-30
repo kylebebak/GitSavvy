@@ -23,7 +23,6 @@ from ..core.commands import multi_selector
 from ..core.runtime import enqueue_on_worker, run_on_new_thread
 from ..core.settings import GitSavvySettings
 from ..core.utils import flash, focus_view
-from . import util
 from .theme_generator import ThemeGenerator
 
 __all__ = (
@@ -142,7 +141,6 @@ class Interface(metaclass=_PrepareInterface):
         view.set_syntax_file(cls.syntax_file)
         view.set_scratch(True)
         view.set_read_only(True)
-        util.view.disable_other_plugins(view)
         run_on_new_thread(augment_color_scheme, view)
 
         interface = cls(view=view)
@@ -462,7 +460,6 @@ class gs_new_content_and_regions(TextCommand):
         self.current_region_names = regions.keys()
 
         if self.view.settings().get("git_savvy.interface"):
-            self.view.run_command("gs_handle_vintageous")
             self.view.run_command("gs_handle_arrow_keys")
 
 

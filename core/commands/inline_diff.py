@@ -224,12 +224,10 @@ class gs_inline_diff(WindowCommand, GitCommand):
 
         active_view = self.window.active_view()
         assert active_view
-        # Let this command act like a toggle
         if is_inline_diff_view(active_view) and (
             cached is None or active_view.settings().get("git_savvy.inline_diff_view.in_cached_mode") == cached
         ):
-            active_view.close()
-            return
+            return  # already there
 
         if active_view.settings().get("git_savvy.diff_view") or active_view.settings().get("git_savvy.comments_view"):
             self.open_from_diff_view(active_view)
@@ -251,6 +249,8 @@ class gs_inline_diff(WindowCommand, GitCommand):
             if is_ordinary_view:
                 syntax_file = active_view.settings().get("syntax")
                 cur_pos = capture_cur_position(active_view)
+                if cached is None:
+                    cached = self.has_only_staged_changes(file_path)
                 if cur_pos and cached:
                     row, col, offset = cur_pos
                     new_row = self.find_matching_lineno(None, None, row + 1, file_path) - 1
@@ -276,7 +276,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
         cached = settings.get("git_savvy.diff_view.in_cached_mode")
         cursor = view.sel()[0].b
 
-        jump_position = diff.jump_position_to_file(view, SplittedDiff.from_view(view), cursor)
+        jump_position = diff.closest_jump_position(view, SplittedDiff.from_view(view), cursor)
         if not jump_position:
             # Try to recover, maybe the diff is clean etc.
             file_path = settings.get("git_savvy.file_path")
@@ -304,12 +304,13 @@ class gs_inline_diff(WindowCommand, GitCommand):
         base_commit = settings.get("git_savvy.diff_view.base_commit")
         target_commit = settings.get("git_savvy.diff_view.target_commit")
 
-        cur_pos = Position(jump_position.line - 1, jump_position.col - 1, y_offset(view, cursor))
-        if cached:
-            row, col, offset = cur_pos
-            new_row = self.find_matching_lineno(None, None, row + 1, file_path) - 1
-            cur_pos = Position(new_row, col, offset)
+        is_comparison = bool(base_commit or target_commit) and not settings.get("git_savvy.diff_view.shows_commit")
+        comparison = (base_commit, target_commit) if is_comparison else None
+        if base_commit and "..." in base_commit:
+            a, b = (ref or "HEAD" for ref in base_commit.split("..."))
+            base_commit, target_commit = self.git("merge-base", a, b).strip(), b
 
+        cur_pos = Position(jump_position.line - 1, jump_position.col - 1, y_offset(view, cursor))
         self.window.run_command(
             "gs_inline_diff_open",
             {
@@ -320,6 +321,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
                 "match_position": cur_pos,
                 "base_commit": self.resolve_commitish(base_commit) if base_commit else None,
                 "target_commit": self.resolve_commitish(target_commit) if target_commit else None,
+                "comparison": comparison,
             },
         )
 
@@ -348,7 +350,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
         settings = view.settings()
         repo_path = settings.get("git_savvy.repo_path")
         cursor = view.sel()[0].b
-        jump_position = diff.jump_position_to_file(view, SplittedDiff.from_view(view), cursor)
+        jump_position = diff.closest_jump_position(view, SplittedDiff.from_view(view), cursor)
         if not jump_position:
             flash(view, "Could not parse for a filename and position at cursor position.")
             return
@@ -398,7 +400,12 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
         match_position: Position | None = None,
         base_commit: str | None = None,
         target_commit: str | None = None,
+        comparison: tuple[str | None, str | None] | None = None,
     ) -> None:
+        """
+        `comparison` has the commits as given by the user, if they compared
+        two, in contrast to viewing the changes of one commit.
+        """
         active_view = self.window.active_view()
         this_id = (repo_path, file_path, base_commit, target_commit)
         for view in self.window.views():
@@ -406,6 +413,7 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
                 diff_view = view
                 settings = diff_view.settings()
                 settings.set("git_savvy.inline_diff_view.in_cached_mode", cached)
+                settings.set("git_savvy.inline_diff_view.comparison", comparison)
                 with disabled_on_activated():
                     focus_view(diff_view)
                 if active_view:
@@ -431,10 +439,10 @@ class gs_inline_diff_open(WindowCommand, GitCommand):
                     "git_savvy.inline_diff_view.in_cached_mode": cached,
                     "git_savvy.inline_diff_view.base_commit": base_commit,
                     "git_savvy.inline_diff_view.target_commit": target_commit,
+                    "git_savvy.inline_diff_view.comparison": comparison,
                 },
             )
             show_file_at_commit.pass_next_commits_info_along(active_view, to=diff_view)
-            diff_view.run_command("gs_handle_vintageous")
 
         diff_view.run_command("gs_inline_diff_refresh", {"match_position": match_position, "sync": True})
 
@@ -1136,6 +1144,7 @@ class gs_inline_diff_previous_commit(TextCommand, GitCommand):
         new_base_commit = show_file_at_commit.get_previous_commit(self, view, base_commit, file_path)
         settings.set("git_savvy.inline_diff_view.base_commit", new_base_commit)
         settings.set("git_savvy.inline_diff_view.target_commit", new_target_commit)
+        settings.erase("git_savvy.inline_diff_view.comparison")
 
         pos = capture_cur_position(view)
         if pos:
@@ -1171,6 +1180,7 @@ class gs_inline_diff_next_commit(TextCommand, GitCommand):
 
         settings.set("git_savvy.inline_diff_view.base_commit", new_base_commit)
         settings.set("git_savvy.inline_diff_view.target_commit", new_target_commit)
+        settings.erase("git_savvy.inline_diff_view.comparison")
 
         pos = capture_cur_position(view)
         diff = None

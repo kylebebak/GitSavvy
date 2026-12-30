@@ -19,7 +19,7 @@ from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
 from ..utils import Cache, flash, flash_regions, focus_view, truncate
 from ..view import Position, replace_view_content
-from . import diff, diff_highlighter, show_commit_info, show_file_at_commit
+from . import diff, diff_highlighter, inline_diff, show_commit_info, show_file_at_commit
 
 __all__ = (
     "gs_show_commit",
@@ -29,6 +29,7 @@ __all__ = (
     "gs_show_commit_open_previous_commit",
     "gs_show_commit_open_next_commit",
     "gs_show_commit_open_file_at_hunk",
+    "gs_show_commit_open_inline_diff",
     "gs_show_commit_show_hunk_on_working_dir",
     "gs_show_commit_open_graph_context",
     "GsShowCommitCopyCommitMessageHelper",
@@ -52,7 +53,8 @@ def compute_identifier_for_view(view: sublime.View) -> tuple | None:
 
 
 class gs_show_commit(WindowCommand, GitCommand):
-    def run(self, commit_hash):
+    def run(self, commit_hash: str, file_path: str | None = None, position: Position | None = None) -> None:
+        """Put the cursor at `position` of `file_path`, a path relative to the repo, if given."""
         repo_path = self.repo_path
         if commit_hash in {"", "HEAD"}:
             commit_hash = self.git("rev-parse", "--short", "HEAD").strip()
@@ -83,7 +85,10 @@ class gs_show_commit(WindowCommand, GitCommand):
             )
 
             view.run_command("gs_show_commit_refresh")
-            view.run_command("gs_handle_vintageous")
+
+        if file_path:
+            position = Position(*(position or (0, 0, None)))
+            diff.apply_file_position(view, SplittedDiff.from_view(view), position, file_path)
 
 
 url_cache: dict[str, str] = Cache()
@@ -285,6 +290,13 @@ class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):
             "gs_show_file_at_commit",
             {"commit_hash": commit_hash, "filepath": full_path, "position": Position(line - 1, col - 1, None)},
         )
+
+
+class gs_show_commit_open_inline_diff(TextCommand):
+    # In contrast to `gs_inline_diff` this also works in the panel, which is never the active view
+    def run(self, edit: sublime.Edit) -> None:
+        if window := self.view.window():
+            inline_diff.gs_inline_diff(window).open_from_commit_info(self.view)
 
 
 class gs_show_commit_show_hunk_on_working_dir(diff.gs_diff_open_file_at_hunk):

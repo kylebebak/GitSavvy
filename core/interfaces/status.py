@@ -174,8 +174,8 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
       [?]         toggle this help menu
       [tab]       transition to next dashboard
       [shift-tab] transition to previous dashboard
-      [.]         move cursor to next file
-      [,]         move cursor to previous file
+      [j]         move cursor to previous file
+      [k]         move cursor to next file
     {conflicts_bindings}
     -
     """

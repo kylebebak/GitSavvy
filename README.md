@@ -62,8 +62,8 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 
 | Key               | Action                                                         |
 | ----------------- | -------------------------------------------------------------- |
-| `.` / `,`         | Go to the next / previous change                               |
-| `alt+.` / `alt+,` | Same, but also stop at staged changes                          |
+| `j` / `k`         | Go to the previous / next change                               |
+| `alt+j` / `alt+k` | Same, but also stop at staged changes                          |
 | `h` / `l`         | Stage the hunk / line, or unstage it if it is already staged   |
 | `H` / `L`         | Discard the hunk / line in the working tree                    |
 | `tab`             | Switch between unstaged and staged changes                     |
@@ -71,9 +71,10 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | `a` / `b`         | Fold the added / removed lines, to see the file before / after |
 | `r`               | Comment on the line or selection, or reply to a comment        |
 | `e` / `x`         | Edit your last comment / resolve the thread (`X` reopens it)   |
-| `}` / `{`         | Go to the next / previous comment                              |
+| `[` / `]`         | Go to the previous / next comment                              |
 | `R`               | Show all open comments                                         |
-| `o`               | Open the file at the cursor                                    |
+| `o` / `O`         | Open the file at this version / the editable file              |
+| `f`               | Open the full diff                                             |
 | `?`               | Show all keys                                                  |
 
 Staging and discarding only work on uncommitted changes, not when viewing older commits.
@@ -85,9 +86,33 @@ To open the view with a shortcut, add these to your key bindings. The second one
   { "keys": ["ctrl+alt+shift+,"], "command": "gs_inline_diff", "args": { "cached": true } },
 ```
 
+## Moving Between Views
+
+The same keys work in the read-only views, and keep the cursor on the same line where possible. `?` shows all keys of a view in a new tab.
+
+| Key | Opens                                                                                      |
+| --- | ------------------------------------------------------------------------------------------ |
+| `i` | `INLINE:`, the inline diff of the file under the cursor                                    |
+| `f` | The full diff: `DIFF:` for uncommitted changes and comparisons, `SHOW-COMMIT:` for a commit |
+| `o` | The file at the version you're viewing. In `FILE:`, the commit                             |
+| `O` | The editable file                                                                          |
+
+In the editable file, add your own shortcuts for these commands:
+
+| Command                  | Args                      | Opens                                    |
+| ------------------------ | ------------------------- | ---------------------------------------- |
+| `gs_inline_diff`         |                           | `INLINE:`                                |
+| `gs_diff`                |                           | `DIFF:` of the whole repository          |
+| `gs_diff`                | `{"current_file": true}`  | `DIFF:` of this file                     |
+| `gs_show_file_at_commit` |                           | `FILE:` at the latest commit of the file |
+| `gs_show_current_file`   |                           | `FILE:` at a commit you pick             |
+| `gs_show_commit`         | `{"commit_hash": "HEAD"}` | `SHOW-COMMIT:` of the latest commit      |
+
+`gs_inline_diff` and `gs_diff` show the unstaged changes, or the staged ones if that's all there is. `tab` switches.
+
 ## Review Comments for Coding Agents
 
-Press `r` in the inline diff to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `GitSavvy: Agent Review` in the command palette, or `R` in the status view or the inline diff, shows all open threads with the code around them. There, `.` and `,` move between threads and `o` opens the inline diff.
+Press `r` in the inline diff to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `GitSavvy: Agent Review` in the command palette, or `R` in the status view or the inline diff, shows all open threads with the code around them. There, `[` and `]` move between threads and `o` opens the inline diff.
 
 Comments belong to a branch, not a commit, and stay open until you resolve them. They are stored in `~/.local/share/gitsavvy/comments`, outside of your repository.
 

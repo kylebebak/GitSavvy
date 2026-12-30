@@ -104,7 +104,7 @@ Tests: moved, edited, deleted and duplicated lines, two writers at once, worktre
 | `r` | Comment on the line or selection, or reply if the cursor is on a thread |
 | `e` | Edit your last message in the thread |
 | `x` / `X` | Resolve the thread / reopen the one resolved last |
-| `}` / `{` | Next / previous thread |
+| `[` / `]` | Previous / next thread |
 | `R` | Open the comments view |
 
 **Editor.** A small panel at the bottom with Markdown highlighting. `cmd+enter` (`ctrl+enter` elsewhere) saves and `esc` closes. A closed draft is kept until it is saved or Sublime quits.
@@ -142,7 +142,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 - Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
 - Like in the other diff views, there is an empty line between files and before each hunk.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
-- `.` and `,` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
+- `[` and `]` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
 - It opens with `R` in the inline diff or the status view, or with `GitSavvy: Agent Review` in the command palette, and updates the same way as the inline diff.
 - It has no staging.
 

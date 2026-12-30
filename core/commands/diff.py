@@ -50,6 +50,7 @@ __all__ = (
     "gs_diff_zoom",
     "gs_diff_stage_or_reset_hunk",
     "gs_diff_open_file_at_hunk",
+    "gs_diff_show_hunk_on_working_dir",
     "gs_diff_navigate",
     "gs_diff_undo",
     "GsDiffFocusEventListener",
@@ -116,7 +117,7 @@ FILE_RE = (
 )
 
 # Clickable line:
-# @@ -69,6 +69,7 @@ class GsHandleVintageousCommand(TextCommand):
+# @@ -69,6 +69,7 @@ class gs_handle_arrow_keys(TextCommand):
 #           ^^ we want the second (current) line offset of the diff
 LINE_RE = r"^@@ [^+]*\+(\d+)"
 active_on_activated = True
@@ -182,53 +183,65 @@ class gs_diff(WindowCommand, GitCommand):
         assert active_view
 
         this_id = (repo_path, file_path, base_commit, target_commit)
-        active_views_id = compute_identifier_for_view(active_view) or ()
-        if (
-            active_views_id[:2] == this_id[:2]
-            if base_commit is None and target_commit is None
-            else active_views_id == this_id
-        ) and (
+        if compute_identifier_for_view(active_view) == this_id and (
             in_cached_mode is None or active_view.settings().get("git_savvy.diff_view.in_cached_mode") == in_cached_mode
         ):
-            active_view.close()
-            return
+            return  # already there
 
         cur_pos = None
+        shows_commit = False
+        # Without `file_path`, show the whole repo but still find the current file in it
+        own_file_path = file_path or self.file_path
         historical_names: list[str] = []
         if active_view.settings().get("git_savvy.inline_diff_view"):
-            if base_commit is None and target_commit is None:
+            if file_path and base_commit is None and target_commit is None:
                 base_commit = active_view.settings().get("git_savvy.inline_diff_view.base_commit")
                 target_commit = active_view.settings().get("git_savvy.inline_diff_view.target_commit")
+                shows_commit = bool(
+                    target_commit and not active_view.settings().get("git_savvy.inline_diff_view.comparison")
+                )
                 disable_stage = base_commit or target_commit
                 historical_names = self.historical_names(file_path, base_commit, target_commit)
             if in_cached_mode is None:
                 in_cached_mode = active_view.settings().get("git_savvy.inline_diff_view.in_cached_mode")
             if _cur_pos := capture_cur_position(active_view):
                 rel_file_path = self.get_rel_path(
-                    historical_names[-1] if historical_names else file_path  # ty: ignore[invalid-argument-type]
+                    self.file_path_at(own_file_path, target_commit)  # ty: ignore[invalid-argument-type]
                 )
                 row, col, offset = _cur_pos
                 line_no, col_no = inline_diff.translate_pos_from_diff_view_to_file(active_view, row + 1, col + 1)
                 cur_pos = ("from_file", Position(line_no - 1, col_no - 1, offset), rel_file_path)
 
         elif active_view.settings().get("git_savvy.show_file_at_commit_view"):
-            if base_commit is None and target_commit is None:
+            if file_path and base_commit is None and target_commit is None:
                 target_commit = active_view.settings().get("git_savvy.show_file_at_commit_view.commit")
                 previous_commit = self.previous_commit_of_file(
                     target_commit,
-                    file_path,  # ty: ignore[invalid-argument-type]
+                    file_path,
                     follow=bool(self.savvy_settings.get("log_follow_rename")),
                 )
                 base_commit = previous_commit or EMPTY_TREE
+                shows_commit = True
                 disable_stage = True
                 historical_names = self.historical_names(file_path, previous_commit, target_commit)
             if _cur_pos := capture_cur_position(active_view):
                 rel_file_path = self.get_rel_path(
-                    historical_names[-1] if historical_names else file_path  # ty: ignore[invalid-argument-type]
+                    self.file_path_at(own_file_path, target_commit)  # ty: ignore[invalid-argument-type]
                 )
                 cur_pos = ("from_file", _cur_pos, rel_file_path)
 
+        elif is_diff_view(active_view):
+            if in_cached_mode is None:
+                in_cached_mode = active_view.settings().get("git_savvy.diff_view.in_cached_mode")
+            cursor = active_view.sel()[0].b if active_view.sel() else 0
+            if jump_position := closest_jump_position(active_view, SplittedDiff.from_view(active_view), cursor):
+                _, filename, line_no, col_no = jump_position
+                position = Position(line_no - 1, col_no - 1, y_offset(active_view, cursor))
+                cur_pos = ("from_file", position, filename)
+
         elif av_fname := active_view.file_name():
+            if in_cached_mode is None and not base_commit and not target_commit:
+                in_cached_mode = self.has_only_staged_changes(file_path)
             if _cur_pos := capture_cur_position(active_view):
                 rel_file_path = self.get_rel_path(av_fname)
                 if in_cached_mode:
@@ -271,6 +284,7 @@ class gs_diff(WindowCommand, GitCommand):
                     "git_savvy.diff_view.base_commit": base_commit,
                     "git_savvy.diff_view.target_commit": target_commit,
                     "git_savvy.diff_view.historical_names": historical_names,
+                    "git_savvy.diff_view.shows_commit": shows_commit,
                     "git_savvy.diff_view.show_diffstat": show_diffstat,
                     "git_savvy.diff_view.disable_stage": disable_stage,
                     "git_savvy.diff_view.history": [],
@@ -282,7 +296,6 @@ class gs_diff(WindowCommand, GitCommand):
                 },
             )
             augment_color_scheme(diff_view)
-            diff_view.run_command("gs_handle_vintageous")
 
         # Assume diffing a single file is very fast and do it
         # sync because it looks better.
@@ -500,7 +513,8 @@ def apply_file_position(
     if header := find_header_for_filename(diff.headers, wanted_filename):
         row, col, row_offset = cur_pos
         lineno = row + 1
-        if hunk := find_hunk_for_line(diff.hunks_for_head(header), lineno):
+        hunks = list(diff.hunks_for_head(header))
+        if hunk := find_hunk_for_line(hunks, lineno):
             for line, b in recount_lines_for_jump_to_file(hunk):
                 # We're switching from a real file to the diff.  `lineno`
                 # comes from the `b` ("to") side.  We must filter using
@@ -510,6 +524,12 @@ def apply_file_position(
                     pt = line.a + col + line.mode_len
                     place_position_in_view(view, pt, row_offset)
                     return True
+
+        # The line isn't part of the diff.  Go to the next hunk of the file, or its last one.
+        starts = [(hunk.header().to_line_start(), hunk.a) for hunk in hunks]
+        pt = next((a for start, a in starts if start >= lineno), starts[-1][1] if starts else header.a)
+        place_position_in_view(view, pt, row_offset)
+        return True
     return False
 
 
@@ -1465,6 +1485,21 @@ class gs_diff_open_file_at_hunk(TextCommand, GitCommand):
             window.open_file(f"{full_path}:{line}:{col}", sublime.ENCODED_POSITION)
 
 
+class gs_diff_show_hunk_on_working_dir(gs_diff_open_file_at_hunk):
+    """Like `gs_diff_open_file_at_hunk`, but always open the editable file."""
+
+    def load_file_at_line(self, commit_hash: str | None, filename: str, line: LineNo, col: ColNo) -> None:
+        target_commit = effective_target_commit(self.view)
+        window = self.view.window()
+        if not target_commit or not window:
+            super().load_file_at_line(commit_hash, filename, line, col)
+            return
+
+        full_path = os.path.join(self.repo_path, filename)
+        line = self.find_matching_lineno(self.resolve_commitish(target_commit), None, line, full_path)
+        window.open_file(f"{full_path}:{line}:{col}", sublime.ENCODED_POSITION)
+
+
 def effective_target_commit(view: sublime.View) -> str | None:
     target_commit = view.settings().get("git_savvy.diff_view.target_commit")
     if target_commit:
@@ -1488,6 +1523,11 @@ def first_jump_position_in_view(view: sublime.View, diff: SplittedDiff, pt: int)
     if not hunk:
         return None
     return _jump_position_from_hunk(view, diff, hunk, pt)
+
+
+def closest_jump_position(view: sublime.View, diff: SplittedDiff, pt: int) -> JumpTo | None:
+    """Return the position in the file at `pt`, or at the next hunk, e.g. from a file header."""
+    return jump_position_to_file(view, diff, pt) or first_jump_position_in_view(view, diff, pt)
 
 
 def _jump_position_from_hunk(view: sublime.View, diff: SplittedDiff, hunk: Hunk, pt: int) -> JumpTo | None:

@@ -12,8 +12,9 @@ from .context_menu import *
 from .diff import *
 from .diff_highlighter import *
 from .fetch import *
+from .full_diff import *
 from .gutter import *
-from .help_panel import *
+from .help_view import *
 from .ignore import *
 from .init import *
 from .inline_diff import *

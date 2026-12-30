@@ -126,7 +126,6 @@ class gs_commit(WindowCommand, GitCommand):
 
             view.set_syntax_file("Packages/GitSavvy/syntax/make_commit.sublime-syntax")
             augment_color_scheme(view)
-            view.run_command("gs_handle_vintageous")
 
             title = COMMIT_TITLE.format(os.path.basename(repo_path))
             view.set_name(title)

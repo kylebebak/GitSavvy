@@ -191,7 +191,6 @@ class gs_graph(WindowCommand, GitCommand):
                     "git_savvy.log_graph_view.show_commit_info_panel": show_commit_info_panel,
                 },
             )
-            view.run_command("gs_handle_vintageous")
             view.run_command("gs_handle_arrow_keys")
             run_on_new_thread(augment_color_scheme, view)
 
