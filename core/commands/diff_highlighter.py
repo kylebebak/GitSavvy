@@ -144,7 +144,7 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
         return
 
     run_id = latest_run[view.id()] = next(run_ids)
-    latest_inputs[view.id()] = Inputs.of_view(view)
+    inputs = latest_inputs[view.id()] = Inputs.of_view(view)
 
     def is_outdated() -> bool:
         return view_has_changed() or latest_run.get(view.id()) != run_id
@@ -153,7 +153,7 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
     max_lines = GitSavvySettings().get("diff_syntax_highlighting_max_lines")
     if max_lines is not None and sum(len(hunk.content().text.splitlines()) for hunk in diff.hunks) > max_lines:
         del latest_run[view.id()]
-        compute_intra_line_diffs(view, diff)
+        compute_intra_line_diffs(view, diff, lambda: latest_inputs.get(view.id()) is not inputs)
         return
 
     window = view.window() or sublime.active_window()

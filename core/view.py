@@ -176,7 +176,14 @@ def replace_view_content(
 
     If no region is given the whole content will get replaced. Otherwise
     only the selected region.
+
+    Does nothing if the view has that text already, as Sublime would have to
+    parse it again, and drop the regions, e.g. each time a view gets focus.
     """
+    region_ = sublime.Region(0, view.size()) if region is None else region
+    # Comparing the lengths first is an optimization
+    if len(region_) == len(text) and view.substr(region_) == text:
+        return
     _replace_region(view, text, region, wrappers)
 
 

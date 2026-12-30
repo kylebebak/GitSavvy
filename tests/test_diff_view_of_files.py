@@ -87,6 +87,23 @@ class TestDiffViewOfFiles(GitRepoTestCase):
         focus()
         yield lambda: diff_highlighter.latest_inputs[view.id()] == inputs
 
+    def test_inline_diff_leaves_unchanged_text_alone(self):
+        self.write("a\nb\n")
+        args = {
+            "repo_path": self._temp_dir,
+            "file_path": self.file_path,
+            "syntax": "Packages/Text/Plain text.tmLanguage",
+        }
+        self.window.run_command("gs_inline_diff_open", args)
+        view = self.window.active_view()
+        self.addCleanup(view.close)
+        yield lambda: view.find("^b$", 0)
+        yield AWAIT_WORKER
+        change_count = view.change_count()
+        view.run_command("gs_inline_diff_refresh", {"sync": True})
+        self.assertEqual(view.change_count(), change_count)
+        self.assertEqual([view.substr(r) for r in view.get_regions("git-savvy-added-lines")], ["b\n"])
+
     def test_refresh_diff_next_to_reloaded_file(self):
         self.window.set_layout({"cols": [0.0, 0.5, 1.0], "rows": [0.0, 1.0], "cells": [[0, 0, 1, 1], [1, 0, 2, 1]]})
         self.window.focus_group(0)

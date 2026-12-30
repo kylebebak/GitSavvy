@@ -167,6 +167,16 @@ class TestStore(unittest.TestCase):
         self.assertEqual(self.git("branch", "--show-current").stdout, b"")
         self.assertEqual(self.open_ids(), [id])
 
+    def test_describes_unusual_heads(self):
+        self.git("tag", "master")
+        self.assertEqual(comments.describe_repo(self.root), self.repo._replace(branch="heads/master"))
+        self.git("checkout", "--detach")
+        self.assertEqual(comments.describe_repo(self.root), self.repo._replace(branch=comments.DETACHED))
+        self.git("checkout", "--orphan", "no-commits")
+        self.assertEqual(comments.describe_repo(self.root), self.repo._replace(branch="no-commits", commit=None))
+        with self.assertRaises(comments.CommentsError):
+            comments.describe_repo(os.path.dirname(self.root))
+
     def test_concurrent_writers(self):
         with ThreadPoolExecutor(8) as pool:
             ids = set(pool.map(lambda n: self.add(str(n)), range(30)))

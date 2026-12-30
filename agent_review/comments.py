@@ -70,21 +70,22 @@ def git_in(folder: str) -> Git:
 
 def describe_repo(folder: str) -> Repo:
     git = git_in(folder)
-    root, git_dir, common_dir = git(
-        "rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"
-    ).splitlines()
+    paths = ("rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir")
+    commit: str | None
     try:
-        commit = git("rev-parse", "--verify", "--quiet", "HEAD").strip()
+        # Ask only once, as starting git is slow and we do this each time we draw a diff
+        output = git(*paths, "HEAD", "--abbrev-ref=loose", "HEAD")
+        root, git_dir, common_dir, commit, branch = output.splitlines()
     except CommentsError:
-        commit = None
-    return Repo(root, os.path.realpath(common_dir), current_branch(git, git_dir), commit)
+        # No commits yet
+        root, git_dir, common_dir = git(*paths).splitlines()
+        commit, branch = None, git("symbolic-ref", "--short", "HEAD").strip()
+    if branch == "HEAD":
+        branch = branch_of_rebase(git_dir)
+    return Repo(root, os.path.realpath(common_dir), branch, commit)
 
 
-def current_branch(git: Git, git_dir: str) -> str:
-    try:
-        return git("symbolic-ref", "--quiet", "--short", "HEAD").strip()
-    except CommentsError:
-        pass
+def branch_of_rebase(git_dir: str) -> str:
     # HEAD is detached during a rebase
     for folder in ("rebase-merge", "rebase-apply"):
         try:

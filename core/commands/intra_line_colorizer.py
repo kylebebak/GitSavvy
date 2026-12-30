@@ -29,9 +29,12 @@ def view_has_changed_factory(view: sublime.View) -> Callable[[], bool]:
 
 
 @cooperative_thread_hopper
-def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
+def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff, is_superseded: Callable[[], bool]) -> HopperR:
     viewport = view.visible_region()
     view_has_changed = view_has_changed_factory(view)
+
+    def is_outdated() -> bool:
+        return view_has_changed() or is_superseded()
 
     chunks = filter(is_modification_group, flatten(map(group_non_context_lines, diff.hunks)))
     above_viewport: list[Chunk] = []
@@ -59,7 +62,7 @@ def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
     _draw_intra_diff_regions(view, to_regions, from_regions)
 
     timer = yield AWAIT_WORKER
-    if view_has_changed():
+    if is_outdated():
         return
 
     # Consider some chunks [1, 2, 3, 4] where 3 was *in* the viewport and thus
@@ -72,14 +75,14 @@ def compute_intra_line_diffs(view: sublime.View, diff: SplittedDiff) -> HopperR:
         to_regions.extend(new_to_regions)
 
         if timer.exhausted_ui_budget():
-            if view_has_changed():
+            if is_outdated():
                 return
             _draw_intra_diff_regions(view, to_regions, from_regions)
             timer = yield AWAIT_WORKER
-            if view_has_changed():
+            if is_outdated():
                 return
 
-    if view_has_changed():
+    if is_outdated():
         return
     _draw_intra_diff_regions(view, to_regions, from_regions)
 
