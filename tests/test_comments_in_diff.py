@@ -84,7 +84,7 @@ class TestCommentsInDiff(CommentsTestCase):
         self.assertEqual(self.shown_lines(file_diff), [(" b", " b", False)])
         self.assertEqual(self.notice(file_diff), [])
 
-        # With more context lines, line 2 is in the hunk of `f.txt`
+        # With more context lines, line 8 is in the hunk of `f.txt`
         self.add("f.txt", 8)
         view.run_command("gs_comments_refresh")
         self.assertIn("2 comments outside", self.notice(view)[0])
@@ -136,6 +136,25 @@ class TestCommentsInDiff(CommentsTestCase):
         between_commits = self.open_file_diff("long.txt", base_commit=first, target_commit="HEAD", disable_stage=True)
         self.assertNotIn(between_commits.id(), comments.states)
         self.assertFalse(comments.gs_comment(between_commits).is_enabled())
+
+    def test_does_not_comment_on_a_file_that_changed_meanwhile(self):
+        view = self.open_file_diff()
+        self.write(self.lines(["new", "a", "b", "C", "C2", "d", "e", "f", "g"]))
+        self.select(view, self.row(view, r"\+C"))
+        view.run_command("gs_comment")
+        self.assertNotEqual(self.window.active_panel(), f"output.{comments.EDITOR_PANEL}")
+        yield lambda: view.find("+new", 0, sublime.FindFlags.LITERAL).a >= 0
+
+        self.comment(view, self.row(view, r"\+C"))
+        self.assertEqual([(t["start"], t["text"]) for t in self.threads()], [(4, ["C"])])
+        yield AWAIT_WORKER
+
+    def test_deleted_file(self):
+        os.remove(os.path.join(self._temp_dir, "f.txt"))
+        view = self.open_file_diff()
+        self.comment(view, self.row(view, "-c"))
+        self.assertEqual([(t["path"], t["side"], t["start"]) for t in self.threads()], [("f.txt", "old", 3)])
+        self.assertEqual(self.shown_lines(view), [("-c", "-c", False)])
 
     def test_needs_lines_of_one_file(self):
         view = self.open_diff()

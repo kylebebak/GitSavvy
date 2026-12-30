@@ -16,7 +16,7 @@ from sublime_plugin import EventListener, TextCommand
 
 from GitSavvy.agent_review import comments as store
 from GitSavvy.agent_review.comments import CommentsError, Repo, Thread
-from GitSavvy.core.types import ViewId, WindowId
+from GitSavvy.core.types import LineNo, ViewId, WindowId
 
 from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
@@ -157,9 +157,6 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
     def run(self, edit: sublime.Edit) -> None:
         view = self.view
         if is_diff_view(view) and not takes_comments(view):
-            # E.g. after `tab` swapped the commits of a comparison
-            if state := states.pop(view.id(), None):
-                state.phantoms.update([])
             return
         try:
             repo = store.describe_repo(self.repo_path)
@@ -379,14 +376,19 @@ class gs_comment(CommentCommand):
         path = paths.pop()
         side, commented = commented_side(selected)
         text = read_side(self, view, repo, path, rows.files_by_path[path], side)
-        open_new_thread_editor(view, repo, path, side, text, commented[0], commented[-1])
+        if any(text[n - 1 : n] != [line_text] for n, line_text in commented.items()):
+            # E.g. an agent edited the file, and the lines may be elsewhere now
+            view.run_command("gs_diff_refresh", {"sync": False, "preserve_history": True})
+            flash(view, "The file has changed, please try again")
+            return
+        open_new_thread_editor(view, repo, path, side, text, min(commented), max(commented))
 
 
-def commented_side(selected: list[LineInDiff]) -> tuple[Side, list[int]]:
-    """Comment on the new lines, or on the removed ones if only those are selected."""
-    if new := [line.new for line in selected if line.new is not None]:
+def commented_side(selected: list[LineInDiff]) -> tuple[Side, dict[LineNo, str]]:
+    """Return the text of the new lines by line number, or of the removed ones if only those are selected."""
+    if new := {line.new: line.text for line in selected if line.new is not None}:
         return "new", new
-    return "old", [line.old for line in selected if line.old is not None]
+    return "old", {line.old: line.text for line in selected if line.old is not None}
 
 
 def open_new_thread_editor(
