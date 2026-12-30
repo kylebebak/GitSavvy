@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from functools import lru_cache
 
 import sublime
@@ -94,9 +93,3 @@ class SettingsMixin:
             or maybe(lambda: self.view.window())  # ty: ignore[missing-attribute]
             or sublime.active_window()
         )
-
-    def default_project_root(self) -> str:
-        default_root = self.savvy_settings.get("users_home") or "~"
-        if os.name == "nt" and default_root == "~":
-            default_root = R"~\Desktop"
-        return os.path.expanduser(default_root)

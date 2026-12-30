@@ -25,12 +25,6 @@
     },
 
     /*
-        A default user folder where we can create ad hoc worktrees.
-        On Windows, setting "~" actually uses "~\Desktop"
-    */
-    "users_home": "~",
-
-    /*
         Enter your GitHub API key(s) in the field below.
         To interact with enterprise/self-hosted instances, add a field with
         the FQDN as the key and the API key as the value.

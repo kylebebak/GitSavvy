@@ -1,10 +1,6 @@
 from __future__ import annotations
 
-import os
-from itertools import count
 from typing import NamedTuple
-
-import sublime
 
 from GitSavvy.core.fns import filter_
 from GitSavvy.core.git_command import mixin_base
@@ -64,25 +60,6 @@ class WorktreesMixin(mixin_base):
 
         commit_current(current)
         return worktrees
-
-    def create_new_worktree(self, start_point: str, worktree_path: str | None = None) -> str:
-        if not worktree_path:
-            if self.repo_path.startswith(sublime.packages_path()):
-                base = self.default_project_root()
-            else:
-                base = os.path.dirname(self.repo_path)
-
-            project_name = os.path.basename(self.repo_path)
-            suffix, c = "", count(1)
-            while True:
-                worktree_path = f"{base}{os.path.sep}{project_name}-{start_point}{suffix}"
-                if os.path.exists(worktree_path):
-                    suffix = f"-{next(c)}"
-                else:
-                    break
-
-        self.git("worktree", "add", worktree_path, start_point)
-        return worktree_path
 
     def remove_worktree(self, path: str, *, force: bool = False):
         self.git("worktree", "remove", "-f" if force else None, path)

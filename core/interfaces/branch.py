@@ -27,7 +27,6 @@ __all__ = (
     "gs_branches_checkout",
     "gs_branches_configure_tracking",
     "gs_branches_create_new",
-    "gs_branches_create_new_worktree",
     "gs_branches_delete",
     "gs_branches_diff_branch",
     "gs_branches_diff_branch_from_merge_base",
@@ -118,7 +117,6 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
       [c] checkout                                  [p] push selected to remote
       [b] create from selected branch               [P] push all branches to remote
-      [w] create ad-hoc worktree from selected
       [d] delete                                    [h] fetch remote branches
       [D] delete (force)                            [m] merge selected into active branch
       [R] rename (local)                            [M] fetch and merge into active branch
@@ -602,24 +600,6 @@ class gs_branches_create_new(CommandForSingleItem):
                 "gs_checkout_new_branch",
                 {"start_point": self.selected_item.branch_name or self.selected_item.commit_hash},
             )
-
-
-class gs_branches_create_new_worktree(CommandForSingleItem):
-    def run(self, edit):
-        worktree_path = self.create_new_worktree(self.selected_item.commit_hash)
-
-        self.view.settings().set("git_savvy.update_view_in_a_blocking_manner", True)
-        util.view.refresh_gitsavvy(self.view)
-
-        normalized_worktree_path = worktree_path.replace("\\", "/")
-        displayed_path = self.nice_path(normalized_worktree_path)
-        r = self.view.find(displayed_path, 0, flags=sublime.FindFlags.LITERAL)
-        previous_line = self.view.line(self.view.line(r).a - 1)
-        for r, scope in extract_tokens_with_scopes(self.view, previous_line):
-            if "constant.other.git-savvy.branches.branch.sha1" in scope:
-                self.view.sel().clear()
-                self.view.sel().add(r.a)
-                break
 
 
 class gs_branches_delete(BranchInterfaceCommand):

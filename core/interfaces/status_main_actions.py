@@ -3,11 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import partial
 
-import sublime
-
 from ..base_commands import GsWindowCommand
 from ..ui__quick_panel import SEPARATOR, show_quick_panel
-from ..utils import open_folder_in_new_window
 
 __all__ = ("gs_status_action_menu",)
 
@@ -94,7 +91,6 @@ class gs_status_action_menu(GsWindowCommand):
         actions += [
             SEPARATOR,
             ("Checkout new branch", self.checkout_new_branch),
-            ("Checkout in a new worktree", self.create_worktree),
             ("Create tag", self.create_tag),
         ]
 
@@ -144,15 +140,6 @@ class gs_status_action_menu(GsWindowCommand):
 
     def checkout_new_branch(self) -> None:
         self.window.run_command("gs_checkout_new_branch")
-
-    def create_worktree(self) -> None:
-        def callback(w: sublime.Window) -> None:
-            if not w.views():
-                w.run_command("gs_show_status")
-
-        commit_hash = self.get_short_hash("HEAD")
-        worktree_path = self.create_new_worktree(commit_hash)
-        open_folder_in_new_window(worktree_path, then=callback)
 
     def create_tag(self) -> None:
         self.window.run_command("gs_tag_create")
