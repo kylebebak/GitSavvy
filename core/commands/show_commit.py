@@ -14,7 +14,7 @@ from GitSavvy.github.git_mixins import GithubRemotesMixin
 from ...common import util
 from ..fns import filter_, unique
 from ..git_command import GitCommand
-from ..parse_diff import SplittedDiff
+from ..parse_diff import SplittedDiff, space_out_diff
 from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
 from ..utils import Cache, flash, flash_regions, focus_view
@@ -96,7 +96,9 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         commit_hash = settings.get("git_savvy.show_commit_view.commit")
         ignore_whitespace = settings.get("git_savvy.show_commit_view.ignore_whitespace")
         show_diffstat = settings.get("git_savvy.show_commit_view.show_diffstat")
-        content = self.read_commit(commit_hash, show_diffstat=show_diffstat, ignore_whitespace=ignore_whitespace)
+        content = space_out_diff(
+            self.read_commit(commit_hash, show_diffstat=show_diffstat, ignore_whitespace=ignore_whitespace)
+        )
         replace_view_content(view, content)
         commit_details = self.commit_subject_and_date_from_patch(content)
         self.update_title(commit_details)

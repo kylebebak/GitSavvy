@@ -8,6 +8,7 @@ from sublime_plugin import TextCommand, WindowCommand
 
 from ...common.util.debug import dprint
 from ..git_command import GitCommand
+from ..parse_diff import space_out_diff
 from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..view import replace_view_content, scroll_to_pt, y_offset
 from . import diff, diff_highlighter
@@ -92,7 +93,7 @@ class gs_show_commit_info(WindowCommand, GitCommand):
         if commit_hash:
             show_patch = self.savvy_settings.get("show_full_commit_info")
             show_diffstat = self.savvy_settings.get("show_diffstat")
-            text = self.read_commit(commit_hash, file_path, show_diffstat, show_patch)
+            text = space_out_diff(self.read_commit(commit_hash, file_path, show_diffstat, show_patch))
         else:
             text = ""
 

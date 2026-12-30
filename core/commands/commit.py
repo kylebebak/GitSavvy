@@ -10,6 +10,7 @@ from ...common import util
 from ..diff_colors import add_rules
 from ..fns import flatten
 from ..git_command import GitCommand, GitSavvyError
+from ..parse_diff import space_out_diff
 from ..runtime import enqueue_on_worker, text_command
 from ..settings import GitSavvySettings, SettingsMixin
 from ..ui_mixins.quick_panel import LogHelperMixin
@@ -245,6 +246,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
             diff_text = DECODE_ERROR_MESSAGE
             diff_text += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"
             diff_text += raw_diff_text.decode("utf-8", "replace")
+        diff_text = space_out_diff(diff_text)
 
         final_text = generate_help_text(view, with_patch_commands=show_patch and bool(diff_text))
         if diff_text:
@@ -302,7 +304,7 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
             view.reset_reference_document()
             return
 
-        base_patch = extract_patch(recent_commit)
+        base_patch = space_out_diff(extract_patch(recent_commit))
         if not base_patch:
             view.reset_reference_document()
             return

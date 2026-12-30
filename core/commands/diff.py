@@ -20,7 +20,7 @@ from ...common import util
 from ..diff_colors import add_rules
 from ..fns import filter_, flatten, pairwise, unique
 from ..git_command import GitCommand
-from ..parse_diff import SplittedDiff
+from ..parse_diff import SplittedDiff, space_out_diff
 from ..runtime import enqueue_on_worker, ensure_on_ui, throttled
 from ..settings import GitSavvySettings
 from ..ui__quick_panel import show_quick_panel
@@ -373,6 +373,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
             diff = DECODE_ERROR_MESSAGE
             diff += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"
             diff += raw_diff.decode("utf-8", "replace")
+        diff = space_out_diff(diff)
 
         if not diff and settings.get("git_savvy.diff_view.just_hunked"):
             history = self.view.settings().get("git_savvy.diff_view.history") or [[[]]]

@@ -7,6 +7,7 @@ from sublime_plugin import EventListener, TextCommand, WindowCommand
 
 from ...common import util
 from ..git_command import GitCommand
+from ..parse_diff import space_out_diff
 from ..runtime import enqueue_on_worker
 from ..ui_mixins.input_panel import show_single_line_input_panel
 from ..ui_mixins.quick_panel import PanelCommandMixin, show_stash_panel
@@ -36,7 +37,7 @@ def revalidate(view: sublime.View, stash_id: StashId) -> None:
     try:
         git = GitCommand()
         git.view = view  # ty: ignore[missing-attribute]
-        stash_patch = git.show_stash(stash_id)
+        stash_patch = space_out_diff(git.show_stash(stash_id))
     except Exception:
         stash_patch = ":-("
 
@@ -164,7 +165,7 @@ class GsStashShowCommand(WindowCommand, GitCommand):
             return
 
         stash_view = self.create_stash_view(stash_id)
-        content = self.show_stash(stash_id)
+        content = space_out_diff(self.show_stash(stash_id))
         replace_view_content(stash_view, content)
         diff_highlighter.highlight_diff(stash_view)
 

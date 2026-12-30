@@ -135,15 +135,18 @@ def make_document(repo: Repo, threads: list[Thread], files: dict[str, list[Typed
         "--",
     ]
     shown: list[ShownThread] = []
-    for path in sorted({t["path"] for t in threads}):
+    # Like `space_out_diff`, an empty line between files and before each hunk
+    for index, path in enumerate(sorted({t["path"] for t in threads})):
         threads_ = [t for t in threads if t["path"] == path]
+        if index:
+            output.append("")
         if path in files:
             output += [f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}"]
             append_hunks(output, shown, files[path], threads_)
         else:
             output += [f"diff --git a/{path} b/{path}", f"--- a/{path}", "+++ /dev/null"]
             for thread in threads_:
-                output.append(f"@@ -{thread['start']},{len(thread['text'])} +0,0 @@")
+                output += ["", f"@@ -{thread['start']},{len(thread['text'])} +0,0 @@"]
                 output += [f"-{line}" for line in thread["text"]]
                 shown.append(ShownThread(thread, len(output) - len(thread["text"]), len(output) - 1, True))
     return CommentsDocument("\n".join(output) + "\n", shown)
@@ -157,7 +160,7 @@ def append_hunks(
     for first, last in merge_ranges(
         (max(0, p.first - CONTEXT_LINES), min(len(typed_lines) - 1, p.last + CONTEXT_LINES)) for p in placed
     ):
-        output.append(make_hunk_header(typed_lines, first, last))
+        output += ["", make_hunk_header(typed_lines, first, last)]
         offset = len(output) - first
         output += [type_ + line for type_, line in typed_lines[first : last + 1]]
         shown += [

@@ -7,6 +7,7 @@ from unittesting import AWAIT_WORKER, DeferrableTestCase
 
 import GitSavvy.core.commands.diff as module
 from GitSavvy.core.commands.diff import gs_diff, gs_diff_refresh
+from GitSavvy.core.parse_diff import space_out_diff
 from GitSavvy.tests.mockito import mock, unstub, verify, when
 from GitSavvy.tests.parameterized import parameterized as p
 
@@ -1065,7 +1066,7 @@ class TestDiffView(DeferrableTestCase):
 
 --
 """
-            + DIFF,
+            + space_out_diff(DIFF),
         )
 
         regex = diff_view.settings().get("result_file_regex")
@@ -1099,9 +1100,9 @@ class TestDiffView(DeferrableTestCase):
             ("diff --git a/core/commands/custom.py b/core/commands/custom.py", 5),
             ("--- a/core/commands/custom.py", 7),
             ("+++ b/core/commands/custom.py", 8),
-            ("diff --git a/core/commands/diff.py b/core/commands/diff.py", 18),
-            ("--- a/core/commands/diff.py", 20),
-            ("+++ b/core/commands/diff.py", 21),
+            ("diff --git a/core/commands/diff.py b/core/commands/diff.py", 20),
+            ("--- a/core/commands/diff.py", 22),
+            ("+++ b/core/commands/diff.py", 23),
         ]
         self.assertEqual(actual, expected)
 

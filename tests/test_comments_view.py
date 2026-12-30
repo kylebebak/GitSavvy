@@ -59,6 +59,12 @@ class TestCommentsView(CommentsTestCase):
                 "+y",
             ],
         )
+        # Exactly one empty line between files, and before each hunk
+        first_file = next(i for i, line in enumerate(content) if line.startswith("diff --git "))
+        for index, line in enumerate(content):
+            if index > first_file and line.startswith(("diff --git ", "@@")):
+                self.assertEqual(content[index - 1], "", line)
+                self.assertNotEqual(content[index - 2], "", line)
         self.assertEqual(self.header(view), "4 open, 0 waiting for you")
         self.assertEqual(self.line(view), " line 3")
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from functools import partial
 from itertools import chain, dropwhile, groupby, takewhile
 from typing import Final, NamedTuple
@@ -9,7 +9,7 @@ from typing import Final, NamedTuple
 import sublime
 
 from .fns import flatten, pairwise, tail
-from .text_helper import TextRange
+from .text_helper import TextRange, split_lines
 from .types import LineNo
 
 
@@ -25,10 +25,16 @@ class SplittedDiff(NamedTuple):
         for (id, start), (_, end) in pairwise(chain(sections, [("END", len(text) + 1)])):
             if id == "commit":
                 commits.append(CommitHeader(text[start:end], start + offset, end + offset))
-            elif id == "diff":
-                headers.append(FileHeader(text[start:end], start + offset, end + offset))
-            elif id == "@@":
-                hunks.append(Hunk(text[start:end], start + offset, end + offset))
+                continue
+            # Leave out the empty lines that `space_out_diff` puts between sections
+            section = text[start:end]
+            length = len(section.rstrip("\n")) + 1 if id == "diff" else hunk_length(section)
+            if length < len(section):
+                section, end = section[:length], start + length
+            if id == "diff":
+                headers.append(FileHeader(section, start + offset, end + offset))
+            else:
+                hunks.append(Hunk(section, start + offset, end + offset))
         return cls(tuple(commits), tuple(headers), tuple(hunks))
 
     @classmethod
@@ -142,6 +148,66 @@ class Hunk(TextRange):
 
 
 SAFE_PARSE_HUNK_HEADER = re.compile(r"[-+](\d+)(?:,(\d+))?")
+# Where a commit, file or hunk starts below a line that isn't empty
+SPACE_OUT_RE = re.compile(r"(?<=[^\n]\n)(?=commit |diff |@@)")
+
+
+def hunk_length(text: str) -> int:
+    """Return how many characters of `text` belong to the hunk it starts with.
+
+    This leaves out the empty line `space_out_diff` puts after a hunk.  Only
+    the line counts in the header say if an empty line at the end is that, or
+    an empty context line, as git writes them with `diff.suppressBlankEmpty`.
+    If anything but empty lines follows the counted lines, the counts are off
+    and the hunk runs to the end of `text`.
+    """
+    if not text.endswith("\n\n"):
+        return len(text)
+    lines = split_lines(text)
+    mode_len = len(lines[0]) - len(lines[0].lstrip("@")) - 1
+    # One count per parent, and the last one for the result
+    remaining_lines: list[int] = [length for _, length in HunkHeader(lines[0]).safely_parse_metadata()]
+    if mode_len < 1 or len(remaining_lines) != mode_len + 1:
+        return len(text)
+
+    end = len(lines[0])
+    for line in lines[1:]:
+        if line.startswith("\\"):
+            end += len(line)
+            continue
+        if not any(remaining_lines):
+            break
+        end += len(line)
+        # In a combined diff, a removed line is only in the parents marked
+        # with "-".  Any other line is in the result, and in each parent not
+        # marked with "+".
+        mode = line.rstrip("\n")[:mode_len].ljust(mode_len)
+        is_removed = "-" in mode
+        for parent, sign in enumerate(mode):
+            if sign == ("-" if is_removed else " "):
+                remaining_lines[parent] -= 1
+        if not is_removed:
+            remaining_lines[-1] -= 1
+    return end if text[end:].strip("\n") == "" else len(text)
+
+
+def space_out_diff(text: str) -> str:
+    """Put an empty line before each commit, file and hunk of a diff, so they are easy to tell apart.
+
+    Where there is an empty line above it already, e.g. an empty context line
+    at the end of a hunk, there's no second one.
+    """
+    return SPACE_OUT_RE.sub("\n", text)
+
+
+def space_out_diff_lines(lines: Iterable[str]) -> Iterator[str]:
+    """Like `space_out_diff`, for a stream of lines, e.g. the output of `git log --patch`."""
+    previous_line = "\n"
+    for line in lines:
+        if previous_line != "\n" and line.startswith(("commit ", "diff ", "@@")):
+            yield "\n"
+        yield line
+        previous_line = line
 
 
 class UnsupportedCombinedDiff(RuntimeError):

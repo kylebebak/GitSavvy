@@ -125,9 +125,11 @@ A view of every open thread on the branch, with the code around it, written in d
   AGENT REVIEW: GitSavvy, agent-review
   3 open, 1 waiting for you
 
+--
 diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 --- a/core/commands/gutter.py
 +++ b/core/commands/gutter.py
+
 @@ -38,7 +38,8 @@
  def draw(view, rows):
 -    regions = [region(row) for row in rows]
@@ -138,6 +140,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 
 - Each thread gets a hunk covering its lines plus 5 lines on each side. It is cut from a diff of the whole file against HEAD, so nearby changes show as `-` and `+`. Lines that were never edited show as plain context. Threads close together share a hunk.
 - Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
+- Like in the other diff views, there is an empty line between files and before each hunk.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
 - `.` and `,` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
 - It opens with `R` in the inline diff or the status view, or with `GitSavvy: Agent Review` in the command palette, and updates the same way as the inline diff.

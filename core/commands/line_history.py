@@ -11,7 +11,7 @@ from sublime_plugin import TextCommand, WindowCommand
 from ...common import util
 from ..fns import filter_, pairwise
 from ..git_command import GitCommand
-from ..parse_diff import SplittedDiff
+from ..parse_diff import SplittedDiff, space_out_diff_lines
 from ..runtime import run_on_new_thread
 from ..ui__busy_spinner import busy_indicator
 from ..utils import flash
@@ -243,7 +243,7 @@ class gs_open_line_history(WindowCommand, GitCommand):
                 + [commit]
             )
             with busy_indicator(view):
-                for line in self.git_streaming(*cmd):
+                for line in space_out_diff_lines(self.git_streaming(*cmd)):
                     replace_view_content(view, line, sublime.Region(view.size()))
                     if random.random() < 0.001:
                         if not view.is_valid():
