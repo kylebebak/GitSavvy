@@ -476,6 +476,8 @@ def _draw(
     text = prelude + diff_text
     view.set_name(title)
     replace_view_content(view, text)
+    # They take space, so draw them before scrolling
+    view.run_command("gs_comments_refresh")
 
     if preserve_history:
         if diff_changed:

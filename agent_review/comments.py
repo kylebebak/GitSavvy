@@ -61,6 +61,8 @@ def git_in(folder: str) -> Git:
             result = subprocess.run(["git", *args], cwd=folder, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as e:
             raise CommentsError(e.stderr.strip()) from e
+        except FileNotFoundError as e:  # The folder is gone
+            raise CommentsError(str(e)) from e
         return result.stdout
 
     return git

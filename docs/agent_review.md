@@ -1,6 +1,6 @@
 # Agent review: comments in the inline diff
 
-The design of the agent review feature. Everything in the build order is implemented. "Next" is planned, but not started.
+The design of the agent review feature. Everything in the build order is implemented.
 
 ## Goal
 
@@ -28,10 +28,12 @@ agent_review/
 core/commands/
   comments.py            cards, editor panel, polling
   comments_placement.py  finds the rows that show a comment
+  comments_in_diff.py    the same for `DIFF:` views, which show only parts of files
   comments_view.py       the view of all open threads
 tests/
   test_comments_store.py
   test_comments.py
+  test_comments_in_diff.py
   test_comments_view.py
   test_inline_diff_untracked.py
 ```
@@ -161,19 +163,19 @@ One commit each, with its tests and a short README entry when the user can see t
 3. Cards, editor, keys and polling
 4. Comments view
 5. Skill, and a full round trip with a real agent
+6. Comments in `DIFF:` views
 
 ## Known limits
 
 - Renaming a file leaves its comments at the old path. They stay in the comments view, but the inline diff of the renamed file doesn't show them.
 - Renaming a branch hides its comments.
 
-## Next: comments in `DIFF:` views
+## 6. Diff view
 
-Add and show comments in the normal diff view too, not only in the inline diff. hunk works like this.
+`DIFF:` views show and take comments too, for the working tree or the index compared to anything: uncommitted changes, and e.g. the diff of a branch against the working tree. Not for diffs between two commits, nor for `SHOW-COMMIT:`. Comments on old commits can be made in the inline diff.
 
-- **Keys:** the same as in the inline diff: `r`, `E`, `x` / `X`, `[` / `]` and `R`. All are unused in `DIFF:` views today. Add them to `diff help` and the README.
-- **Cards:** phantoms below the commented lines, as in the inline diff. They don't change the text of the view. That matters because the patches for staging are built from it.
-- **Finding the lines:** this is the main work. A diff only has parts of each file, but threads are stored and located using the whole file. So locate the thread in the whole file, then map its line numbers to rows of the diff. New comments go the other way, from rows to line numbers. `recount_lines` in `core/commands/diff.py` has the line numbers of a hunk's lines, and `CommentsDocumentMixin.read_files` already reads whole files for the comments view.
-- **Comments outside the visible hunks:** show how many there are at the top of the view. `R` lists them all.
-- **Staged and historical diffs:** show a thread only if its text is found in that version, as in the inline diff.
-- **Tests:** several files in one diff, comments on removed lines, comments outside the hunks, more or fewer context lines (`+` / `-`), and staging a hunk with a card in it.
+- **Keys:** the same as in the inline diff: `r`, `E`, `x` / `X`, `[` / `]` and `R`.
+- **Cards:** phantoms below the commented lines, as in the inline diff. They don't change the text of the view, from which the patches for staging are built. They're redrawn whenever the diff is.
+- **Finding the lines:** a diff only has parts of each file, but threads are located using the whole file. `comments_in_diff.py` reads the whole file of each side, locates the thread in it, and maps its line numbers to rows of the diff with `recount_lines`. New comments go the other way.
+- **Threads outside the hunks:** the top of the view says how many there are, for the file in a diff of one file, otherwise for the whole branch. `R` lists them all.
+- **Staged diffs:** show a thread only if its text is found in that version, as in the inline diff.

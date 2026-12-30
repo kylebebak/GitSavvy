@@ -22,8 +22,10 @@ from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
 from ..utils import flash
 from ..view import visible_views
-from .comments_placement import DiffLines, ShownThread, place_thread
+from .comments_in_diff import LineInDiff, Side, place_threads, read_side, rows_of_diff, takes_comments
+from .comments_placement import DiffLines, ShownThread, path_in_repo, place_thread
 from .comments_view import CommentsDocumentMixin, is_comments_view
+from .diff import is_diff_view
 from .inline_diff import diff_view_hunks, is_inline_diff_view
 from .line_blame import time_ago
 from .navigate import GsNavigate
@@ -136,6 +138,8 @@ def refresh_after_agent(view: sublime.View) -> None:
     if is_inline_diff_view(view) and not settings.get("git_savvy.inline_diff_view.target_commit"):
         # The agent probably changed the code too.  This also draws the comments.
         view.run_command("gs_inline_diff_refresh", {"sync": False})
+    elif is_diff_view(view):
+        view.run_command("gs_diff_refresh", {"sync": False, "preserve_history": True})
     else:
         view.run_command("gs_comments_refresh")
 
@@ -152,9 +156,14 @@ def refresh_visible_views() -> None:
 class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
     def run(self, edit: sublime.Edit) -> None:
         view = self.view
+        if is_diff_view(view) and not takes_comments(view):
+            # E.g. after `tab` swapped the commits of a comparison
+            if state := states.pop(view.id(), None):
+                state.phantoms.update([])
+            return
         try:
             repo = store.describe_repo(self.repo_path)
-        except CommentsError as e:
+        except (CommentsError, ValueError) as e:  # `repo_path` raises if there is no repo
             flash(view, str(e))
             return
         path = store.store_path(repo.common_dir)
@@ -167,8 +176,11 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
             threads = []
         state = states.get(view.id())
         current = thread_at_cursor(view)
+        hidden_count = 0
         if is_comments_view(view):
             shown = self.draw_comments_document(view, repo, threads)
+        elif is_diff_view(view):
+            shown, hidden_count = place_threads(self, view, repo, threads) if threads else ([], 0)
         else:
             shown = self.find_rows(repo, threads) if threads else []
 
@@ -178,7 +190,9 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
             # Reloading the plugin leaves the old ones behind
             view.erase_phantoms(KEY)
             phantoms = sublime.PhantomSet(view, KEY)
-        phantoms.update([make_phantom(view, s) for s in shown])
+        phantoms.update(
+            [make_phantom(view, s) for s in shown] + ([make_hidden_notice(view, hidden_count)] if hidden_count else [])
+        )
         states[view.id()] = ViewState(path, time_, shown, phantoms)
         ensure_polling()
         if is_comments_view(view) and current:
@@ -211,10 +225,6 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
         ]
 
 
-def path_in_repo(repo: Repo, file_path: str) -> str:
-    return os.path.relpath(os.path.realpath(file_path), os.path.realpath(repo.root))
-
-
 def lines_of_inline_diff(view: sublime.View) -> DiffLines:
     types = {
         hunk.section_start + n: type_ for hunk in diff_view_hunks[view.id()] for n, type_ in enumerate(hunk.line_types)
@@ -230,6 +240,25 @@ def make_phantom(view: sublime.View, shown: ShownThread) -> sublime.Phantom:
         sublime.PhantomLayout.BLOCK,
         on_navigate=lambda command: view.run_command(command, {"thread_id": shown.thread["id"]}),
     )
+
+
+def make_hidden_notice(view: sublime.View, count: int) -> sublime.Phantom:
+    """Tell about the threads outside the hunks, below the header of a diff."""
+    separator = view.find(r"^--$", 0)
+    row = max(0, view.rowcol(separator.a)[0] - 1) if separator.a >= 0 else 0
+    text = f"{count} comment{'s' if count > 1 else ''} outside these changes"
+    content = TEMPLATE.format(messages=f'<div class="header">{text} · <a href="show">show all</a> [R]</div>')
+    return sublime.Phantom(
+        view.line(view.text_point(row, 0)),
+        content,
+        sublime.PhantomLayout.BLOCK,
+        on_navigate=lambda _: show_all_threads(view),
+    )
+
+
+def show_all_threads(view: sublime.View) -> None:
+    if window := view.window():
+        window.run_command("gs_comments_view")
 
 
 def render(shown: ShownThread) -> str:
@@ -309,6 +338,8 @@ class gs_comment(CommentCommand):
             )
         elif is_inline_diff_view(view):
             self.start_thread(repo)
+        elif takes_comments(view):
+            self.start_thread_in_diff(repo)
         else:
             flash(view, "No comment here")
 
@@ -331,17 +362,44 @@ class gs_comment(CommentCommand):
         path = path_in_repo(repo, settings.get("git_savvy.file_path"))
         commit = settings.get("git_savvy.inline_diff_view.target_commit")
         repo = repo._replace(commit=commit or repo.commit)
-        start, end = commented[0], commented[-1]
-        line_range = f"{start}-{end}" if start != end else str(start)
-        open_editor(
-            view,
-            (repo.common_dir, repo.branch, path, side, start, end),
-            f"Comment on {path}:{line_range}{' (removed)' if side == 'old' else ''}",
-            "",
-            lambda body: void(
-                store.add_thread(repo, path, side, text, start, end, store.make_message("user", USER, body))
-            ),
-        )
+        open_new_thread_editor(view, repo, path, side, text, commented[0], commented[-1])
+
+    def start_thread_in_diff(self, repo: Repo) -> None:
+        view = self.view
+        if len(view.sel()) != 1:
+            flash(view, "Only single selections are supported")
+            return
+
+        rows = rows_of_diff(view)
+        selected = [line for row in selected_rows(view) if (line := rows.lines_by_row.get(row))]
+        paths = {line.path for line in selected}
+        if len(paths) != 1:
+            flash(view, "No line to comment on" if not paths else "Select the lines of only one file")
+            return
+        path = paths.pop()
+        side, commented = commented_side(selected)
+        text = read_side(self, view, repo, path, rows.files_by_path[path], side)
+        open_new_thread_editor(view, repo, path, side, text, commented[0], commented[-1])
+
+
+def commented_side(selected: list[LineInDiff]) -> tuple[Side, list[int]]:
+    """Comment on the new lines, or on the removed ones if only those are selected."""
+    if new := [line.new for line in selected if line.new is not None]:
+        return "new", new
+    return "old", [line.old for line in selected if line.old is not None]
+
+
+def open_new_thread_editor(
+    view: sublime.View, repo: Repo, path: str, side: Side, text: list[str], start: int, end: int
+) -> None:
+    line_range = f"{start}-{end}" if start != end else str(start)
+    open_editor(
+        view,
+        (repo.common_dir, repo.branch, path, side, start, end),
+        f"Comment on {path}:{line_range}{' (removed)' if side == 'old' else ''}",
+        "",
+        lambda body: void(store.add_thread(repo, path, side, text, start, end, store.make_message("user", USER, body))),
+    )
 
 
 def void(_: object) -> None: ...

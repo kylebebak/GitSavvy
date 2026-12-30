@@ -4,11 +4,12 @@ Find the rows of a diff that show the lines of a comment.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
 from typing import NamedTuple
 
 from GitSavvy.agent_review import comments as store
-from GitSavvy.agent_review.comments import Thread
+from GitSavvy.agent_review.comments import Repo, Thread
 
 from ..types import Row
 
@@ -39,6 +40,10 @@ class DiffLines(NamedTuple):
                 lines.new.append(line)
                 lines.new_rows.append(row)
         return lines
+
+
+def path_in_repo(repo: Repo, file_path: str) -> str:
+    return os.path.relpath(os.path.realpath(file_path), os.path.realpath(repo.root))
 
 
 def place_thread(thread: Thread, lines: DiffLines, show_outdated: bool) -> ShownThread | None:

@@ -141,6 +141,13 @@ class gs_diff_help(GsAbstractOpenHelp):
     [j]/[k]        go to previous/next chunk
     [alt+j]/[alt+k]  go to previous/next hunk
 
+    ### Comments ###
+    [r]            comment on the line or selection, or reply
+    [E]            edit your last comment
+    [x]/[X]        resolve thread, reopen it
+    [[]/[]]        go to previous/next thread
+    [R]            show all open threads
+
     ### Other ###
     [w]            ignore white space
     [+]/[-]        show more/less context lines
