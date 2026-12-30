@@ -6,7 +6,6 @@ import os
 import signal
 import subprocess
 import sys
-import threading
 import time
 import traceback
 from collections import OrderedDict
@@ -26,16 +25,6 @@ T = TypeVar("T")
 
 
 @contextmanager
-def print_runtime(message: str) -> Generator[None]:
-    start_time = time.perf_counter()
-    yield
-    end_time = time.perf_counter()
-    duration = round((end_time - start_time) * 1000)
-    thread_name = threading.current_thread().name[0]
-    print(f"{message} took {duration}ms [{thread_name}]")
-
-
-@contextmanager
 def measure_runtime():
     start_time = time.perf_counter()
     ms = SimpleNamespace()
@@ -43,18 +32,6 @@ def measure_runtime():
     end_time = time.perf_counter()
     duration = round((end_time - start_time) * 1000)
     ms.get = lambda: duration
-
-
-def print_runtime_marks() -> Callable[[str], None]:
-    start_time = time.perf_counter()
-
-    def print_mark(message: str) -> None:
-        end_time = time.perf_counter()
-        duration = round((end_time - start_time) * 1000)
-        thread_name = threading.current_thread().name[0]
-        print(f"{message} after {duration}ms [{thread_name}]")
-
-    return print_mark
 
 
 class timer:

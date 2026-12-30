@@ -20,8 +20,6 @@ __all__ = (
 
 class BusyIndicators:
     ROLLING = ["◐", "◓", "◑", "◒"]
-    STARS = ["◇", "◈", "◆"]
-    BRAILLE = "⣷⣯⣟⡿⢿⣻⣽⣾"
 
 
 @dataclass
