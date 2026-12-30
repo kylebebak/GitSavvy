@@ -102,7 +102,7 @@ Tests: moved, edited, deleted and duplicated lines, two writers at once, worktre
 | Key | Action |
 | --- | --- |
 | `r` | Comment on the line or selection, or reply if the cursor is on a thread |
-| `e` | Edit your last message in the thread |
+| `E` | Edit your last message in the thread |
 | `x` / `X` | Resolve the thread / reopen the one resolved last |
 | `[` / `]` | Previous / next thread |
 | `R` | Open the comments view |
@@ -142,7 +142,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 - Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
 - Like in the other diff views, there is an empty line between files and before each hunk.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
-- `[` and `]` move between threads, `o` opens the inline diff at the thread, and `r`, `e` and `x` work as in the inline diff. New threads can only be started in the inline diff.
+- `[` and `]` move between threads, `o` opens the inline diff at the thread, and `r`, `E` and `x` work as in the inline diff. New threads can only be started in the inline diff.
 - It opens with `R` in the inline diff or the status view, or with `GitSavvy: Agent Review` in the command palette, and updates the same way as the inline diff.
 - It has no staging.
 
@@ -171,7 +171,7 @@ One commit each, with its tests and a short README entry when the user can see t
 
 Add and show comments in the normal diff view too, not only in the inline diff. hunk works like this.
 
-- **Keys:** the same as in the inline diff: `r`, `e`, `x` / `X`, `[` / `]` and `R`. All are unused in `DIFF:` views today. Add them to `diff help` and the README.
+- **Keys:** the same as in the inline diff: `r`, `E`, `x` / `X`, `[` / `]` and `R`. All are unused in `DIFF:` views today. Add them to `diff help` and the README.
 - **Cards:** phantoms below the commented lines, as in the inline diff. They don't change the text of the view. That matters because the patches for staging are built from it.
 - **Finding the lines:** this is the main work. A diff only has parts of each file, but threads are stored and located using the whole file. So locate the thread in the whole file, then map its line numbers to rows of the diff. New comments go the other way, from rows to line numbers. `recount_lines` in `core/commands/diff.py` has the line numbers of a hunk's lines, and `CommentsDocumentMixin.read_files` already reads whole files for the comments view.
 - **Comments outside the visible hunks:** show how many there are at the top of the view. `R` lists them all.

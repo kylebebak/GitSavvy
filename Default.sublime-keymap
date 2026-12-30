@@ -111,6 +111,13 @@
         ]
     },
     {
+        "keys": ["e"],
+        "command": "gs_file_diff",
+        "context": [
+            { "key": "setting.git_savvy.inline_diff_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
         "keys": ["o"],
         "command": "gs_inline_diff_open_file_at_hunk",
         "context": [
@@ -162,7 +169,7 @@
         ]
     },
     {
-        "keys": ["e"],
+        "keys": ["E"],
         "command": "gs_comment_edit",
         "context": [
             { "key": "setting.git_savvy.inline_diff_view", "operator": "equal", "operand": true }
@@ -226,7 +233,7 @@
         ]
     },
     {
-        "keys": ["e"],
+        "keys": ["E"],
         "command": "gs_comment_edit",
         "context": [
             { "key": "setting.git_savvy.comments_view", "operator": "equal", "operand": true }
@@ -970,6 +977,27 @@
         ]
     },
     {
+        "keys": ["e"],
+        "command": "gs_file_diff",
+        "context": [
+            { "key": "setting.git_savvy.diff_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["n"],
+        "command": "gs_diff_open_next_commit",
+        "context": [
+            { "key": "setting.git_savvy.diff_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["p"],
+        "command": "gs_diff_open_previous_commit",
+        "context": [
+            { "key": "setting.git_savvy.diff_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
         "keys": ["o"],
         "command": "gs_diff_open_file_at_hunk",
         "context": [
@@ -1067,6 +1095,20 @@
     {
         "keys": ["i"],
         "command": "gs_show_commit_open_inline_diff",
+        "context": [
+            { "key": "setting.git_savvy.show_commit_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["f"],
+        "command": "gs_full_diff",
+        "context": [
+            { "key": "setting.git_savvy.show_commit_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["e"],
+        "command": "gs_file_diff",
         "context": [
             { "key": "setting.git_savvy.show_commit_view", "operator": "equal", "operand": true }
         ]
@@ -1175,6 +1217,13 @@
     {
         "keys": ["f"],
         "command": "gs_full_diff",
+        "context": [
+            { "key": "setting.git_savvy.show_file_at_commit_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["e"],
+        "command": "gs_file_diff",
         "context": [
             { "key": "setting.git_savvy.show_file_at_commit_view", "operator": "equal", "operand": true }
         ]

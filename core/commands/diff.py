@@ -52,6 +52,8 @@ __all__ = (
     "gs_diff_open_file_at_hunk",
     "gs_diff_show_hunk_on_working_dir",
     "gs_diff_navigate",
+    "gs_diff_open_previous_commit",
+    "gs_diff_open_next_commit",
     "gs_diff_undo",
     "GsDiffFocusEventListener",
 )
@@ -683,6 +685,56 @@ def find_hunk_for_line(hunks: Iterable[Hunk], row: int) -> Hunk | None:
             return hunk
     else:
         return None
+
+
+class gs_diff_open_previous_commit(TextCommand, GitCommand):
+    """Show the latest commit, or the latest commit of the file if the view shows only one."""
+
+    def run(self, edit: sublime.Edit) -> None:
+        view = self.view
+        if is_historical_diff(view):
+            walk_from_shown_commit(view, "gs_show_commit_open_previous_commit")
+            return
+
+        file_path: str | None = view.settings().get("git_savvy.file_path")
+        commit_hash = self.recent_commit("HEAD", file_path)
+        if not commit_hash:
+            flash(view, "No older commit found.")
+            return
+        if window := view.window():
+            window.run_command("gs_show_commit", {"commit_hash": commit_hash, "only_file": file_path})
+
+
+class gs_diff_open_next_commit(TextCommand):
+    def run(self, edit: sublime.Edit) -> None:
+        if is_historical_diff(self.view):
+            walk_from_shown_commit(self.view, "gs_show_commit_open_next_commit")
+        else:
+            flash(self.view, "Already on the working tree.")
+
+
+def is_historical_diff(view: sublime.View) -> bool:
+    settings = view.settings()
+    return bool(settings.get("git_savvy.diff_view.base_commit") or settings.get("git_savvy.diff_view.target_commit"))
+
+
+def walk_from_shown_commit(view: sublime.View, command: str) -> None:
+    settings = view.settings()
+    if not settings.get("git_savvy.diff_view.shows_commit"):
+        flash(view, "A comparison has no previous or next commit.")
+        return
+    window = view.window()
+    if not window:
+        return
+    window.run_command(
+        "gs_show_commit",
+        {
+            "commit_hash": settings.get("git_savvy.diff_view.target_commit"),
+            "only_file": settings.get("git_savvy.file_path"),
+        },
+    )
+    if commit_view := window.active_view():
+        commit_view.run_command(command)
 
 
 class gs_diff_toggle_setting(TextCommand):

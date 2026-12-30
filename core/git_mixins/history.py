@@ -369,7 +369,13 @@ class HistoryMixin(mixin_base):
         show_diffstat: bool = True,
         show_patch: bool = True,
         ignore_whitespace: bool = False,
+        previous_file_path: str | None = None,
     ) -> str:
+        """
+        Read the commit, or only its changes to `file_path`.
+
+        If the commit renamed the file, git also needs the `previous_file_path` to detect that.
+        """
         stdout = self.git(
             "show",
             "--no-color",
@@ -380,6 +386,7 @@ class HistoryMixin(mixin_base):
             commit_hash,
             "--" if file_path else None,
             file_path if file_path else None,
+            previous_file_path if file_path else None,
             decode=False,
         )
         try:

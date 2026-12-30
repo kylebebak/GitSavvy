@@ -46,22 +46,36 @@ SHOW_COMMIT_TITLE = "SHOW-COMMIT: {}"
 def compute_identifier_for_view(view: sublime.View) -> tuple | None:
     settings = view.settings()
     return (
-        (settings.get("git_savvy.repo_path"), settings.get("git_savvy.show_commit_view.commit"))
+        (
+            settings.get("git_savvy.repo_path"),
+            settings.get("git_savvy.show_commit_view.commit"),
+            settings.get("git_savvy.file_path"),
+        )
         if settings.get("git_savvy.show_commit_view")
         else None
     )
 
 
 class gs_show_commit(WindowCommand, GitCommand):
-    def run(self, commit_hash: str, file_path: str | None = None, position: Position | None = None) -> None:
-        """Put the cursor at `position` of `file_path`, a path relative to the repo, if given."""
+    def run(
+        self,
+        commit_hash: str,
+        file_path: str | None = None,
+        position: Position | None = None,
+        only_file: str | None = None,
+    ) -> None:
+        """
+        Put the cursor at `position` of `file_path`, a path relative to the repo, if given.
+
+        Show only the changes to `only_file`, an absolute path, if given.
+        """
         repo_path = self.repo_path
         if commit_hash in {"", "HEAD"}:
             commit_hash = self.git("rev-parse", "--short", "HEAD").strip()
         else:
             commit_hash = self.get_short_hash(commit_hash)
 
-        this_id = (repo_path, commit_hash)
+        this_id = (repo_path, commit_hash, only_file)
         for view in self.window.views():
             if compute_identifier_for_view(view) == this_id:
                 focus_view(view)
@@ -75,6 +89,7 @@ class gs_show_commit(WindowCommand, GitCommand):
                     "title": title,
                     "syntax": "Packages/GitSavvy/syntax/show_commit.sublime-syntax",
                     "git_savvy.repo_path": repo_path,
+                    "git_savvy.file_path": only_file,
                     "git_savvy.show_commit_view.commit": commit_hash,
                     "git_savvy.show_commit_view.ignore_whitespace": False,
                     "git_savvy.show_commit_view.show_diffstat": self.savvy_settings.get("show_diffstat", True),
@@ -101,8 +116,16 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         commit_hash = settings.get("git_savvy.show_commit_view.commit")
         ignore_whitespace = settings.get("git_savvy.show_commit_view.ignore_whitespace")
         show_diffstat = settings.get("git_savvy.show_commit_view.show_diffstat")
+        file_path: str | None = settings.get("git_savvy.file_path")
+        name, previous_name = self.names_of_file(file_path, commit_hash) if file_path else (None, None)
         content = space_out_diff(
-            self.read_commit(commit_hash, show_diffstat=show_diffstat, ignore_whitespace=ignore_whitespace)
+            self.read_commit(
+                commit_hash,
+                name,
+                show_diffstat=show_diffstat,
+                ignore_whitespace=ignore_whitespace,
+                previous_file_path=previous_name,
+            )
         )
         replace_view_content(view, content)
         commit_details = self.commit_subject_and_date_from_patch(content)
@@ -113,9 +136,18 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         self.update_annotation_link(url)
         enqueue_on_worker(self.annotate_with_github_link, commit_hash)
 
+    def names_of_file(self, file_path: str, commit_hash: str) -> tuple[str, str | None]:
+        """Return the names the file had at the commit, and before it."""
+        name = self.file_path_at(file_path, commit_hash)
+        follow = bool(self.savvy_settings.get("log_follow_rename"))
+        previous_commit = self.previous_commit_of_file(commit_hash, file_path, follow) if follow else None
+        return name, self.file_path_at(file_path, previous_commit) if previous_commit else None
+
     def update_title(self, commit_details) -> None:
+        file_path = self.view.settings().get("git_savvy.file_path")
+        file_name = os.path.basename(file_path) if file_path else None
         subject = truncate(commit_details.subject, self.savvy_settings.get("view_title_max_subject_chars"))
-        message = ", ".join(filter_((commit_details.short_hash, subject, commit_details.date)))
+        message = ", ".join(filter_((file_name, commit_details.short_hash, subject, commit_details.date)))
         title = SHOW_COMMIT_TITLE.format(message)
         self.view.set_name(title)
 
@@ -257,7 +289,11 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
             return
 
         if not next_commit:
-            flash(view, "No newer commit found.")
+            # The working tree only comes next if the commit is on the current branch
+            if window and self.commit_is_ancestor_of_head(commit_hash):
+                self.open_working_tree_diff(window, file_path)
+            else:
+                flash(view, "No newer commit found.")
             return
 
         show_commit_info.remember_view_state(view)
@@ -265,6 +301,23 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
 
         view.run_command("gs_show_commit_refresh")
         flash(view, f"On commit {next_commit}")
+
+    def open_working_tree_diff(self, window: sublime.Window, file_path: str | None) -> None:
+        repo_path = self.repo_path
+        this_id = (repo_path, file_path, None, None)
+        is_open = any(diff.compute_identifier_for_view(view) == this_id for view in window.views())
+        window.run_command(
+            "gs_diff",
+            {
+                "repo_path": repo_path,
+                "file_path": file_path,
+                # An open view keeps showing the side the user left it on
+                "in_cached_mode": None if is_open else self.has_only_staged_changes(file_path),
+            },
+        )
+        if diff_view := window.active_view():
+            is_clean = not self.git("status", "--porcelain", "--", file_path).strip()
+            flash(diff_view, "No uncommitted changes." if is_clean else "On the working tree")
 
 
 class gs_show_commit_open_file_at_hunk(diff.gs_diff_open_file_at_hunk):

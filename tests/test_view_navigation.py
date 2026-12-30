@@ -48,6 +48,14 @@ class TestViewNavigation(GitRepoTestCase):
         self.views.append(view)
         return view
 
+    def run_view_command(self, view, command):
+        """Run a command of the view and return the view which is active then."""
+        self.window.focus_view(view)
+        view.run_command(command)
+        active_view = self.window.active_view()
+        self.views.append(active_view)
+        return active_view
+
     def open_file(self, name):
         view = self.window.open_file(self.path(name))
         self.views.append(view)
@@ -211,6 +219,112 @@ class TestViewNavigation(GitRepoTestCase):
         self.window.focus_view(inline_view)
         inline_view.run_command("gs_inline_diff_previous_commit")
         self.assertEqual(self.kind(self.run_command("gs_full_diff")), "SHOW-COMMIT")
+        yield AWAIT_WORKER
+
+    def test_only_this_file(self):
+        self.write("a.txt", self.changed("line 20", "changed a"))
+        self.write("b.txt", self.changed("line 30", "changed b"))
+        diff_view = self.run_command("gs_diff", repo_path=self._temp_dir)
+        yield lambda: diff_view.find("changed b", 0)
+        self.go_to(diff_view, "+changed b")
+        file_diff = self.run_view_command(diff_view, "gs_file_diff")
+        self.assertEqual(file_diff.name(), "DIFF: b.txt")
+        self.assertEqual(self.line(file_diff), "+changed b")
+        self.assertFalse(file_diff.find("changed a", 0))
+
+        inline_view = self.run_command("gs_inline_diff")
+        self.assertEqual(self.run_view_command(inline_view, "gs_file_diff"), file_diff)
+
+        commit = self.commit("Second")
+        commit_view = self.run_command("gs_show_commit", commit_hash=commit)
+        self.go_to(commit_view, "+changed b")
+        file_commit = self.run_view_command(commit_view, "gs_file_diff")
+        self.assertRegex(file_commit.name(), f"^SHOW-COMMIT: b.txt, {commit}, Second")
+        self.assertEqual(self.line(file_commit), "+changed b")
+        self.assertFalse(file_commit.find("changed a", 0))
+        self.assertEqual(self.run_command("gs_full_diff"), commit_view)
+        self.assertEqual(self.line(commit_view), "+changed b")
+
+        file_view = self.run_command("gs_show_file_at_commit", commit_hash=commit, filepath=self.path("b.txt"))
+        yield lambda: file_view.find("changed b", 0)
+        self.assertEqual(self.run_view_command(file_view, "gs_file_diff"), file_commit)
+        yield AWAIT_WORKER
+
+    @p.expand([(False,), (True,)])
+    def test_walk_the_commits(self, only_file):
+        first = self.git("rev-parse", "--short", "HEAD").strip()
+        self.write("b.txt", self.changed("line 30", "second"))
+        second = self.commit("Second")
+        self.write("a.txt", self.changed("line 20", "third"))
+        third = self.commit("Third")
+        self.write("b.txt", self.changed("line 30", "staged"))
+        self.git("add", ".")
+        commits = [second, first] if only_file else [third, second, first]
+
+        args = {"file_path": self.path("b.txt")} if only_file else {}
+        diff_view = self.run_command("gs_diff", repo_path=self._temp_dir, in_cached_mode=True, **args)
+        yield lambda: diff_view.find("+staged", 0, sublime.FindFlags.LITERAL)
+        self.assertEqual(self.run_view_command(diff_view, "gs_diff_open_next_commit"), diff_view)
+
+        view = self.run_view_command(diff_view, "gs_diff_open_previous_commit")
+        for commit in commits[1:]:
+            self.assertEqual(self.run_view_command(view, "gs_show_commit_open_previous_commit"), view)
+            self.assertIn(commit, view.name())
+        for commit in reversed(commits[:-1]):
+            self.assertEqual(self.run_view_command(view, "gs_show_commit_open_next_commit"), view)
+            self.assertIn(commit, view.name())
+
+        # Back to the view as we left it
+        self.assertEqual(self.run_view_command(view, "gs_show_commit_open_next_commit"), diff_view)
+        self.assertTrue(diff_view.name().endswith(", STAGE"))
+        yield AWAIT_WORKER
+        # Without an open view, show the staged changes as that's all there is
+        diff_view.close()
+        self.window.focus_view(view)
+        yield AWAIT_WORKER
+        diff_view = self.run_view_command(view, "gs_show_commit_open_next_commit")
+        self.assertEqual(self.kind(diff_view), "DIFF")
+        yield lambda: diff_view.name().endswith(", STAGE")
+        yield AWAIT_WORKER
+
+    def test_walk_across_a_rename(self):
+        self.git("mv", "b.txt", "c.txt")
+        renamed = self.commit("Rename")
+        self.write("c.txt", self.changed("line 30", "changed c"))
+        self.commit("Change")
+        diff_view = self.run_command("gs_diff", repo_path=self._temp_dir, file_path=self.path("c.txt"))
+        view = self.run_view_command(diff_view, "gs_diff_open_previous_commit")
+        view.run_command("gs_show_commit_open_previous_commit")
+        self.assertIn(renamed, view.name())
+        self.assertTrue(view.find("rename from b.txt", 0))
+        view.run_command("gs_show_commit_open_previous_commit")
+        self.assertTrue(view.find("+++ b/b.txt", 0, sublime.FindFlags.LITERAL))
+        self.assertFalse(view.find("a.txt", 0, sublime.FindFlags.LITERAL))
+        yield AWAIT_WORKER
+
+    def test_other_branches_do_not_lead_to_the_working_tree(self):
+        main = self.git("rev-parse", "--abbrev-ref", "HEAD").strip()
+        self.git("checkout", "-b", "other")
+        commit = self.commit("Other")
+        self.git("checkout", main)
+        view = self.run_command("gs_show_commit", commit_hash=commit)
+        self.assertEqual(self.run_view_command(view, "gs_show_commit_open_next_commit"), view)
+        self.assertIn(commit, view.name())
+        yield AWAIT_WORKER
+
+    def test_comparisons_have_no_next_commit(self):
+        first = self.git("rev-parse", "--short", "HEAD").strip()
+        self.write("b.txt", self.changed("line 30", "changed b"))
+        second = self.commit("Second")
+        view = self.run_command(
+            "gs_diff", repo_path=self._temp_dir, base_commit=first, target_commit=second, disable_stage=True
+        )
+        yield lambda: view.find("changed b", 0)
+        for command in ("gs_diff_open_previous_commit", "gs_diff_open_next_commit"):
+            self.assertEqual(self.run_view_command(view, command), view)
+        self.go_to(view, "+changed b")
+        file_diff = self.run_view_command(view, "gs_file_diff")
+        self.assertRegex(file_diff.name(), f"^DIFF: b.txt, {first}..{second}")
         yield AWAIT_WORKER
 
     def test_does_not_close_views(self):

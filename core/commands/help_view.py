@@ -80,6 +80,7 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
     key_bindings = dedent("""\
     ### Open ###
     [f]            full diff: all files, or the whole commit
+    [e]            diff of only this file
     [o]            file at this version
     [O]            editable file
 
@@ -103,7 +104,7 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
 
     ### Comments ###
     [r]            comment on the line or selection, or reply
-    [e]            edit your last comment
+    [E]            edit your last comment
     [x]/[X]        resolve thread, reopen it
     [[]/[]]        go to previous/next thread
     [R]            show all open threads
@@ -120,6 +121,7 @@ class gs_diff_help(GsAbstractOpenHelp):
     ### Open ###
     [i]            inline diff of the file under the cursor
     [f]            full diff: all files, or the whole commit
+    [e]            diff of only the file under the cursor
     [o]            file at this version
     [O]            editable file
 
@@ -135,6 +137,7 @@ class gs_diff_help(GsAbstractOpenHelp):
     [a]            toggle all files / current file
 
     ### Navigation ###
+    [n]/[p]        show next/previous commit (of this file, if there is only one)
     [j]/[k]        go to previous/next chunk
     [alt+j]/[alt+k]  go to previous/next hunk
 
@@ -151,11 +154,13 @@ class gs_show_commit_help(GsAbstractOpenHelp):
     key_bindings = dedent("""\
     ### Open ###
     [i]            inline diff of the file under the cursor
+    [f]            full diff: the whole commit
+    [e]            diff of only the file under the cursor
     [o]            file at this version; on `#issues`, open a browser
     [O]            editable file
 
     ### Navigation ###
-    [n]/[p]        show next/previous commit
+    [n]/[p]        show next/previous commit (of this file, if there is only one)
     [h]            open commit on GitHub (if available)
     [g]            show in graph
     [j]/[k]        go to previous/next hunk
@@ -175,6 +180,7 @@ class gs_show_file_at_commit_help(GsAbstractOpenHelp):
     ### Open ###
     [i]            inline diff of this file
     [f]/[o]        full diff: the whole commit
+    [e]            diff of only this file
     [O]            editable file
 
     ### Actions ###

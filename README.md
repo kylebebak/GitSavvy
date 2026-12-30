@@ -70,11 +70,11 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | `n` / `p`         | Go to the next / previous commit of the file                   |
 | `a` / `b`         | Fold the added / removed lines, to see the file before / after |
 | `r`               | Comment on the line or selection, or reply to a comment        |
-| `e` / `x`         | Edit your last comment / resolve the thread (`X` reopens it)   |
+| `E` / `x`         | Edit your last comment / resolve the thread (`X` reopens it)   |
 | `[` / `]`         | Go to the previous / next comment                              |
 | `R`               | Show all open comments                                         |
 | `o` / `O`         | Open the file at this version / the editable file              |
-| `f`               | Open the full diff                                             |
+| `f` / `e`         | Open the full diff / the diff of only this file                |
 | `?`               | Show all keys                                                  |
 
 Staging and discarding only work on uncommitted changes, not when viewing older commits.
@@ -94,8 +94,13 @@ The same keys work in the read-only views, and keep the cursor on the same line 
 | --- | ------------------------------------------------------------------------------------------ |
 | `i` | `INLINE:`, the inline diff of the file under the cursor                                    |
 | `f` | The full diff: `DIFF:` for uncommitted changes and comparisons, `SHOW-COMMIT:` for a commit |
+| `e` | The same diff, but only of the file under the cursor                                       |
 | `o` | The file at the version you're viewing. In `FILE:`, the commit                             |
 | `O` | The editable file                                                                          |
+
+`DIFF:` shows uncommitted changes, which you can stage and commit, or compares two versions. `SHOW-COMMIT:` shows one commit with its message.
+
+`n` and `p` go to the next and previous commit. In `DIFF:`, `p` opens the latest commit in `SHOW-COMMIT:`, and `n` on the latest commit goes back to `DIFF:`. If the view shows only one file, they skip commits which didn't change it.
 
 In the editable file, add your own shortcuts for these commands:
 
