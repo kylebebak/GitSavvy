@@ -15,7 +15,7 @@ from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import batched, count, groupby
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import sublime
 from sublime_plugin import EventListener
@@ -71,11 +71,46 @@ run_ids = count()
 latest_run: dict[ViewId, int] = {}
 
 
+class Inputs(NamedTuple):
+    """Everything the colors depend on.  The text has the hashes of the files, so it stands for them too."""
+
+    change_count: int
+    foreground: str
+    background: str
+    colors: dict[str, dict[str, str]] | None
+    max_lines: int | None
+    hide_on_minimap: bool
+
+    @classmethod
+    def of_view(cls, view: sublime.View) -> Inputs:
+        style = view.style()
+        settings = GitSavvySettings()
+        return cls(
+            view.change_count(),
+            style["foreground"],
+            style["background"],
+            settings.get("colors"),
+            settings.get("diff_syntax_highlighting_max_lines"),
+            bool(settings.get("hide_diff_syntax_highlighting_on_minimap")),
+        )
+
+
+latest_inputs: dict[ViewId, Inputs] = {}
+
+
+def is_up_to_date(view: sublime.View) -> bool:
+    """Return if the diff has the right colors already, or is just getting them."""
+    return latest_inputs.get(view.id()) == Inputs.of_view(view)
+
+
 class GsRestoreDiffColors(EventListener):
     def on_activated(self, view: sublime.View) -> None:
         # The comments view does it itself, as it has the files already
         if has_lost_colors(view) and not view.settings().get("git_savvy.comments_view"):
             highlight_diff(view)
+
+    def on_close(self, view: sublime.View) -> None:
+        latest_inputs.pop(view.id(), None)
 
 
 def has_lost_colors(view: sublime.View) -> bool:
@@ -109,6 +144,7 @@ def _highlight_diff(view: sublime.View, diff: SplittedDiff, whole_files: WholeFi
         return
 
     run_id = latest_run[view.id()] = next(run_ids)
+    latest_inputs[view.id()] = Inputs.of_view(view)
 
     def is_outdated() -> bool:
         return view_has_changed() or latest_run.get(view.id()) != run_id

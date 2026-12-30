@@ -14,6 +14,8 @@ A hunk keeps the plain diff colors if its file is over 1 MB, can't be loaded, or
 
 Sublime can only draw a region in a color that the color scheme defines. So we add a rule for each pair of text and background color to `Packages/User/GitSavvy/<name of the color scheme>`. You can delete these files, they are written again when needed.
 
+`DIFF` views refresh each time they get focus. If neither the diff nor the colors have changed, we leave them alone, as otherwise the colors on the minimap would visibly disappear and come back. This check takes under 4 ms for a diff of 26,000 lines, where drawing everything again takes over 4 seconds.
+
 Sublime doesn't restore regions after a restart, so diffs are colored again when you switch to their tab.
 
 The inline diff view shows a whole file already, so it does all this on its own, in `core/commands/inline_diff.py`.
@@ -59,7 +61,7 @@ A normal Python tab with the text of `98d17d9b` took 2.3 ms. For smooth scrollin
 - **Jumping to the top or bottom** costs about the same as a scroll step, 12 to 16 ms instead of 3 to 4 ms. The regions on the minimap are up to a third of that, if shown.
 - **Merging regions doesn't help.** We add a new set of regions each time we draw, 224 of them for `98d17d9b`. With one set per color, 35, scrolling took as long.
 
-So by default we hide the syntax colors on the minimap, and only show red and green there. This saves as much as hiding everything, at least 2 ms per step. To show them, set `hide_diff_syntax_highlighting_on_minimap` to `false` and refresh the diff.
+So by default we hide the syntax colors on the minimap, and only show red and green there. This saves as much as hiding everything, at least 2 ms per step. To show them, set `hide_diff_syntax_highlighting_on_minimap` to `false` and switch to the tab of the diff again.
 
 The inline diff view doesn't need this. It only draws regions on the changed lines, as Sublime itself colors the rest of the file. In the other diff views, unchanged lines need regions too.
 

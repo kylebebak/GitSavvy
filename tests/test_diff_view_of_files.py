@@ -2,7 +2,9 @@ import os
 import subprocess
 
 import sublime
+from unittesting import AWAIT_WORKER
 
+from GitSavvy.core.commands import diff_highlighter
 from GitSavvy.core.commands.diff import GsDiffFocusEventListener
 from GitSavvy.tests.test_git.common import GitRepoTestCase
 
@@ -49,6 +51,41 @@ class TestDiffViewOfFiles(GitRepoTestCase):
         self.assertEqual(diff_views[0].settings().get("git_savvy.diff_view.target_commit"), commit)
         # But do reuse the diff of the same commit
         self.assertEqual(diff_views[0], diff_views[1])
+
+    def test_only_redraws_on_focus_if_something_changed(self):
+        self.write("a\nb\n")
+        self.window.run_command("gs_diff", {"repo_path": self._temp_dir})
+        view = self.window.active_view()
+        self.addCleanup(view.close)
+
+        def is_drawn():
+            return view.settings().get(diff_highlighter.REGION_KEYS) and view.id() not in diff_highlighter.latest_run
+
+        yield is_drawn
+        inputs = diff_highlighter.latest_inputs[view.id()]
+        keys = view.settings().get(diff_highlighter.REGION_KEYS)
+        regions = [view.get_regions(key) for key in keys]
+
+        def focus():
+            GsDiffFocusEventListener().on_activated(view)
+
+        focus()
+        yield AWAIT_WORKER
+        yield 100
+        self.assertIs(diff_highlighter.latest_inputs[view.id()], inputs)
+        self.assertEqual([view.get_regions(key) for key in keys], regions)
+
+        self.write("a\nc\n")
+        focus()
+        yield lambda: view.find("^\\+c$", 0)
+        yield is_drawn
+        self.assertNotEqual(diff_highlighter.latest_inputs[view.id()], inputs)
+
+        # E.g. another color scheme
+        inputs = diff_highlighter.latest_inputs[view.id()]
+        diff_highlighter.latest_inputs[view.id()] = inputs._replace(background="#123456")
+        focus()
+        yield lambda: diff_highlighter.latest_inputs[view.id()] == inputs
 
     def test_refresh_diff_next_to_reloaded_file(self):
         self.window.set_layout({"cols": [0.0, 0.5, 1.0], "rows": [0.0, 1.0], "cells": [[0, 0, 1, 1], [1, 0, 2, 1]]})

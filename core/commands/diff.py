@@ -471,7 +471,9 @@ def _draw(
 
     text = prelude + diff_text
     view.set_name(title)
-    replace_view_content(view, text)
+    # Otherwise all colors visibly disappear and come back, e.g. each time the view gets focus
+    if view.substr(sublime.Region(0, view.size())) != text:
+        replace_view_content(view, text)
     # They take space, so draw them before scrolling
     view.run_command("gs_comments_refresh")
 
@@ -498,7 +500,8 @@ def _draw(
     if was_empty and not navigated:
         view.run_command("gs_diff_navigate")
 
-    diff_highlighter.highlight_diff(view, diff_text, len(prelude))
+    if not diff_highlighter.is_up_to_date(view):
+        diff_highlighter.highlight_diff(view, diff_text, len(prelude))
 
 
 def apply_file_position(
