@@ -230,6 +230,12 @@
      */
     "show_diffstat": true,
 
+    /*
+        Commit subjects longer than this are cut off, with an ellipsis, in the
+        titles of views showing a commit, or a file at a commit.  `null` means
+        no limit.
+     */
+    "view_title_max_subject_chars": 25,
 
     /*
         When set to `true`, GitSavvy will automatically display more info about the

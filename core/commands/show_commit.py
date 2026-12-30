@@ -17,7 +17,7 @@ from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff, space_out_diff
 from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
-from ..utils import Cache, flash, flash_regions, focus_view
+from ..utils import Cache, flash, flash_regions, focus_view, truncate
 from ..view import Position, replace_view_content
 from . import diff, diff_highlighter, show_commit_info, show_file_at_commit
 
@@ -109,7 +109,8 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         enqueue_on_worker(self.annotate_with_github_link, commit_hash)
 
     def update_title(self, commit_details) -> None:
-        message = ", ".join(filter_((commit_details.short_hash, commit_details.subject, commit_details.date)))
+        subject = truncate(commit_details.subject, self.savvy_settings.get("view_title_max_subject_chars"))
+        message = ", ".join(filter_((commit_details.short_hash, subject, commit_details.date)))
         title = SHOW_COMMIT_TITLE.format(message)
         self.view.set_name(title)
 

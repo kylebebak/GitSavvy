@@ -67,6 +67,13 @@ class timer:
         return duration > ms
 
 
+def truncate(text: str, max_chars: int | None) -> str:
+    """Cut off `text` after `max_chars`, and add an ellipsis if there was more.  `None` means no limit."""
+    if max_chars is None or len(text) <= max_chars:
+        return text
+    return text[:max_chars].rstrip() + "…"
+
+
 def is_younger_than(timedelta: datetime.timedelta, now: datetime.datetime, timestamp: int) -> bool:
     dt = datetime.datetime.fromtimestamp(timestamp, datetime.UTC)
     return (now - dt) < timedelta
