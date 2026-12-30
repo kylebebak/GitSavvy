@@ -1,6 +1,6 @@
 # Agent review: comments in the inline diff
 
-The design of the agent review feature. Everything in the build order is implemented.
+The design of the agent review feature. Everything in the build order is implemented. "Next" is planned, but not started.
 
 ## Goal
 
@@ -167,8 +167,13 @@ One commit each, with its tests and a short README entry when the user can see t
 - Renaming a file leaves its comments at the old path. They stay in the comments view, but the inline diff of the renamed file doesn't show them.
 - Renaming a branch hides its comments.
 
-## Not now
+## Next: comments in `DIFF:` views
 
-- Cards in the normal diff view. The comments view draws cards on diff text, so this would be a small addition later.
-- A Claude Code hook that announces new comments.
-- Syncing comments with GitHub.
+Add and show comments in the normal diff view too, not only in the inline diff. hunk works like this.
+
+- **Keys:** the same as in the inline diff: `r`, `e`, `x` / `X`, `[` / `]` and `R`. All are unused in `DIFF:` views today. Add them to `diff help` and the README.
+- **Cards:** phantoms below the commented lines, as in the inline diff. They don't change the text of the view. That matters because the patches for staging are built from it.
+- **Finding the lines:** this is the main work. A diff only has parts of each file, but threads are stored and located using the whole file. So locate the thread in the whole file, then map its line numbers to rows of the diff. New comments go the other way, from rows to line numbers. `recount_lines` in `core/commands/diff.py` has the line numbers of a hunk's lines, and `CommentsDocumentMixin.read_files` already reads whole files for the comments view.
+- **Comments outside the visible hunks:** show how many there are at the top of the view. `R` lists them all.
+- **Staged and historical diffs:** show a thread only if its text is found in that version, as in the inline diff.
+- **Tests:** several files in one diff, comments on removed lines, comments outside the hunks, more or fewer context lines (`+` / `-`), and staging a hunk with a card in it.
