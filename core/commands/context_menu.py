@@ -26,10 +26,6 @@ class CommandContext:
         self._cmd = cmd
 
     @cached_property
-    def enabled(self) -> bool:
-        return not self._cmd.savvy_settings.get("disable_context_menus")
-
-    @cached_property
     def sel(self) -> list[sublime.Region]:
         return list(self._cmd.view.sel())
 
@@ -66,7 +62,7 @@ class gs_ctx_line_history(GsTextCommand):
 
     def is_visible(self) -> bool:
         ctx = get_context(self)
-        return ctx.enabled and bool(ctx.repo_path)
+        return bool(ctx.repo_path)
 
     def run(self, edit) -> None:
         self.view.run_command("gs_line_history")
@@ -79,7 +75,7 @@ class gs_ctx_stage_hunk(GsTextCommand):
 
     def is_visible(self) -> bool:
         ctx = get_context(self)
-        return ctx.enabled and bool(ctx.repo_path)
+        return bool(ctx.repo_path)
 
     def run(self, edit) -> None:
         self.view.run_command("gs_stage_hunk")
@@ -92,7 +88,7 @@ class gs_ctx_pick_axe(GsTextCommand):
 
     def is_visible(self) -> bool:
         ctx = get_context(self)
-        return ctx.enabled and bool(ctx.repo_path)
+        return bool(ctx.repo_path)
 
     def run(self, edit) -> None:
         self.view.run_command("gs_graph_pickaxe")

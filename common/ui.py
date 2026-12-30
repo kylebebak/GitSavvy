@@ -137,7 +137,6 @@ class Interface(metaclass=_PrepareInterface):
         view.settings().set(f"git_savvy.{cls.interface_type}_view", True)
         view.settings().set("git_savvy.tabbable", True)
         view.settings().set("git_savvy.interface", cls.interface_type)
-        view.settings().set("git_savvy.help_hidden", GitSavvySettings().get("hide_help_menu"))
         view.set_syntax_file(cls.syntax_file)
         view.set_scratch(True)
         view.set_read_only(True)
@@ -458,9 +457,6 @@ class gs_new_content_and_regions(TextCommand):
             self.view.erase_regions(region_key(key))
 
         self.current_region_names = regions.keys()
-
-        if self.view.settings().get("git_savvy.interface"):
-            self.view.run_command("gs_handle_arrow_keys")
 
 
 class collect_pre_run_handlers(type):

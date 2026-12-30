@@ -31,28 +31,17 @@ class ResetMixin(GsWindowCommand):
             return
         self._selected_hash = commit_hash
 
-        use_reset_mode = self.savvy_settings.get("use_reset_mode")
-        last_reset_mode_used = self.current_state().get("last_reset_mode_used", use_reset_mode)
-        reset_modes = GIT_RESET_MODES + (
-            [[use_reset_mode, ""]] if use_reset_mode and use_reset_mode not in MODES else []
-        )
-        try:
-            selected_index = [m for m, _ in reset_modes].index(last_reset_mode_used)
-        except ValueError:
-            selected_index = -1
+        last_reset_mode_used = self.current_state().get("last_reset_mode_used") or "--mixed"
 
         def on_done(index):
-            self.on_reset(reset_modes[index][0].strip())
+            self.on_reset(MODES[index])
 
-        show_quick_panel(self.window, reset_modes, on_done, selected_index=selected_index)
+        show_quick_panel(self.window, GIT_RESET_MODES, on_done, selected_index=MODES.index(last_reset_mode_used))
 
     def on_reset(self, reset_mode):
-        # Split the reset mode to support multiple args, e.g. "--mixed -N"
-        args = reset_mode.split() + [self._selected_hash]
-
         def do_reset():
             self.update_store({"last_reset_mode_used": reset_mode})
-            self.git("reset", *args)
+            self.git("reset", reset_mode, self._selected_hash)
             util.view.refresh_gitsavvy_interfaces(self.window, refresh_sidebar=True)
 
         if reset_mode == "--hard":

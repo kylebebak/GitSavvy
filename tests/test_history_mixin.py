@@ -33,6 +33,7 @@ class TestDescribeGraphLine(DeferrableTestCase):
     def test_no_context_diff_add_file_if_given(self):
         test = FakeSettings()
         when(test, strict=False).git("diff", ...).thenReturn("irrelevant")
+        when(test, strict=False).git("log", ...).thenReturn("")  # no renames
         test.no_context_diff("a", "b", "foofile.py")
         common = ["diff", "--no-color", "-U0"]
         cmd = ["a", "b", "--", "foofile.py"]
@@ -43,7 +44,6 @@ class RealGit(HistoryMixin):
     """Run the mixin against an actual repository."""
 
     repo_path = ""
-    savvy_settings = {"log_follow_rename": True}
 
     def __init__(self, repo_path):
         self.repo_path = repo_path
@@ -109,7 +109,7 @@ class TestFollowRenames(DeferrableTestCase):
         commit = self.commits[-1]
         while commit:
             actual.append(commit)
-            commit = self.test.previous_commit_of_file(commit, self.path, True)
+            commit = self.test.previous_commit_of_file(commit, self.path)
         self.assertEqual(actual, self.commits[::-1])
 
     def test_read_content_at_each_commit(self):

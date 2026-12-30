@@ -843,7 +843,6 @@ class gs_log_graph_refresh(GsTextCommand):
 
             return args
 
-        follow = self.savvy_settings.get("log_follow_rename")
         all_branches = settings.get("git_savvy.log_graph_view.all_branches")
         branches = settings.get("git_savvy.log_graph_view.branches")
         paths: list[str] = settings.get("git_savvy.log_graph_view.paths", [])
@@ -856,7 +855,7 @@ class gs_log_graph_refresh(GsTextCommand):
             "--format={}".format("%00".join(("%h", "%D", "%s", "%ad, %an", "%p"))),
             # Git can only follow exactly one path.  Luckily, this can
             # be a file or a directory.
-            "--follow" if len(paths) == 1 and follow and apply_filters else None,
+            "--follow" if len(paths) == 1 and apply_filters else None,
             *[
                 # cosmetics
                 f"--decorate-refs-exclude=refs/remotes/{remote}/HEAD"

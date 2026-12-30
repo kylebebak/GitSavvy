@@ -187,9 +187,7 @@ class gs_refresh_line_blame(TextCommand, GitCommand):
                 "file_path": file_path,
                 "syntax": view.settings().get("syntax"),
                 "match_position": Position(blame.line - 1, 0, y_offset(view, view.sel()[0].b)),
-                "base_commit": self.previous_commit_of_file(
-                    commit, file_path, bool(self.savvy_settings.get("log_follow_rename"))
-                ),
+                "base_commit": self.previous_commit_of_file(commit, file_path),
                 "target_commit": commit,
             },
         )

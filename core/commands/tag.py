@@ -54,12 +54,9 @@ class gs_tag_create(GsTextCommand):
 
         self.tag_name = stdout.strip()[10:]
 
-        if MAYBE_SEMVER.search(tag_name) and self.savvy_settings.get("only_ask_to_annotate_versions"):
-            show_single_line_input_panel(
-                TAG_CREATE_MESSAGE_PROMPT,
-                self.savvy_settings.get("default_tag_message").format(tag_name=tag_name),
-                self.on_entered_message,
-            )
+        # All other tags are considered private, and don't need a message
+        if MAYBE_SEMVER.search(tag_name):
+            show_single_line_input_panel(TAG_CREATE_MESSAGE_PROMPT, f"Tag {tag_name}", self.on_entered_message)
         else:
             self.on_entered_message()
 

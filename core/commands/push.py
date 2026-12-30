@@ -65,13 +65,12 @@ class PushMixin(GsWindowCommand):
         Run this on a new thread.  A pre-push hook can take long, and it may
         need the worker thread itself, for example to run our tests.
         """
-        if self.savvy_settings.get("confirm_force_push", True):
-            if force:
-                if not sublime.ok_cancel_dialog(CONFIRM_FORCE_PUSH.format("--force")):
-                    return
-            elif force_with_lease:
-                if not sublime.ok_cancel_dialog(CONFIRM_FORCE_PUSH.format("--force-with-lease")):
-                    return
+        if force:
+            if not sublime.ok_cancel_dialog(CONFIRM_FORCE_PUSH.format("--force")):
+                return
+        elif force_with_lease:
+            if not sublime.ok_cancel_dialog(CONFIRM_FORCE_PUSH.format("--force-with-lease")):
+                return
 
         self.window.status_message(f"Pushing {branch} to {remote}...")
         self.push(

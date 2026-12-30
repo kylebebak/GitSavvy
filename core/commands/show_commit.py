@@ -92,7 +92,6 @@ class gs_show_commit(WindowCommand, GitCommand):
                     "git_savvy.file_path": only_file,
                     "git_savvy.show_commit_view.commit": commit_hash,
                     "git_savvy.show_commit_view.ignore_whitespace": False,
-                    "git_savvy.show_commit_view.show_diffstat": self.savvy_settings.get("show_diffstat", True),
                     "result_file_regex": diff.FILE_RE,
                     "result_line_regex": diff.LINE_RE,
                     "result_base_dir": repo_path,
@@ -115,14 +114,12 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
         settings = view.settings()
         commit_hash = settings.get("git_savvy.show_commit_view.commit")
         ignore_whitespace = settings.get("git_savvy.show_commit_view.ignore_whitespace")
-        show_diffstat = settings.get("git_savvy.show_commit_view.show_diffstat")
         file_path: str | None = settings.get("git_savvy.file_path")
         name, previous_name = self.names_of_file(file_path, commit_hash) if file_path else (None, None)
         content = space_out_diff(
             self.read_commit(
                 commit_hash,
                 name,
-                show_diffstat=show_diffstat,
                 ignore_whitespace=ignore_whitespace,
                 previous_file_path=previous_name,
             )
@@ -139,8 +136,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
     def names_of_file(self, file_path: str, commit_hash: str) -> tuple[str, str | None]:
         """Return the names the file had at the commit, and before it."""
         name = self.file_path_at(file_path, commit_hash)
-        follow = bool(self.savvy_settings.get("log_follow_rename"))
-        previous_commit = self.previous_commit_of_file(commit_hash, file_path, follow) if follow else None
+        previous_commit = self.previous_commit_of_file(commit_hash, file_path)
         return name, self.file_path_at(file_path, previous_commit) if previous_commit else None
 
     def update_title(self, commit_details) -> None:

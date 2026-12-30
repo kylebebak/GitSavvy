@@ -626,24 +626,6 @@
         ]
     },
     {
-        "keys": ["down"],
-        "command": "gs_status_navigate_file",
-        "args": { "forward": true },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["up"],
-        "command": "gs_status_navigate_file",
-        "args": { "forward": false },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
         "keys": ["tab"],
         "command": "gs_tab_cycle",
         "args": { "source": "status" },
@@ -1585,24 +1567,6 @@
         ]
     },
     {
-        "keys": ["down"],
-        "command": "gs_tags_navigate_tag",
-        "args": { "forward": true },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.tags_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["up"],
-        "command": "gs_tags_navigate_tag",
-        "args": { "forward": false },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.tags_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
         "keys": ["tab"],
         "command": "gs_tab_cycle",
         "args": { "source": "tags" },
@@ -1800,24 +1764,6 @@
         "command": "gs_branches_navigate_branch",
         "args": { "forward": false },
         "context": [
-            { "key": "setting.git_savvy.branch_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["down"],
-        "command": "gs_branches_navigate_branch",
-        "args": { "forward": true },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.branch_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["up"],
-        "command": "gs_branches_navigate_branch",
-        "args": { "forward": false },
-        "context": [
-            { "key": "setting.git_savvy.arrow_keys_navigation", "operator": "equal", "operand": true },
             { "key": "setting.git_savvy.branch_view", "operator": "equal", "operand": true }
         ]
     },
@@ -2198,8 +2144,7 @@
         "keys": ["primary+enter"],
         "command": "gs_commit_view_do_commit",
         "context": [
-            { "key": "setting.git_savvy.commit_view", "operator": "equal", "operand": true },
-            { "key": "setting.git_savvy.commit_on_close", "operator": "equal", "operand": false }
+            { "key": "setting.git_savvy.commit_view", "operator": "equal", "operand": true }
         ]
     },
     {

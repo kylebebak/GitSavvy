@@ -171,7 +171,6 @@ class gs_graph(WindowCommand, GitCommand):
                 follow = "HEAD"
             if decoration is None:
                 decoration = "sparse"
-            show_commit_info_panel = bool(self.savvy_settings.get("graph_show_more_commit_info"))
             view = util.view.create_scratch_view(
                 self.window,
                 "log_graph",
@@ -188,10 +187,9 @@ class gs_graph(WindowCommand, GitCommand):
                     "git_savvy.log_graph_view.decoration": decoration,
                     "git_savvy.log_graph_view.filters": filters,
                     "git_savvy.log_graph_view.apply_filters": apply_filters,
-                    "git_savvy.log_graph_view.show_commit_info_panel": show_commit_info_panel,
+                    "git_savvy.log_graph_view.show_commit_info_panel": new_graphs_show_commit_info,
                 },
             )
-            view.run_command("gs_handle_arrow_keys")
             run_on_new_thread(augment_color_scheme, view)
 
             # We need to ensure the panel has been created, so it appears
@@ -201,7 +199,7 @@ class gs_graph(WindowCommand, GitCommand):
             # but `on_activated` runs synchronous when a view gets created t.i.
             # even before we can mark it as "graph_view" in the settings.
             show_commit_info.ensure_panel(self.window)
-            if not show_commit_info.panel_is_visible(self.window) and show_commit_info_panel:
+            if not show_commit_info.panel_is_visible(self.window) and new_graphs_show_commit_info:
                 self.window.run_command("show_panel", {"panel": "output.show_commit_info"})
 
             view.run_command("gs_log_graph_refresh")
@@ -936,14 +934,15 @@ class GsLogGraphCursorListener(EventListener, GitCommand):
 
 
 PREVIOUS_OPEN_PANEL_PER_WINDOW: dict[WindowId, str | None] = {}
+# New graphs open the commit info panel if the user didn't close it in the last one
+new_graphs_show_commit_info = True
 
 
 def remember_commit_panel_state(view: sublime.View, state: bool) -> None:
+    global new_graphs_show_commit_info
     # Note `view` is the ("parent") log graph view!
     view.settings().set("git_savvy.log_graph_view.show_commit_info_panel", state)
-    # Also save to global state as the new initial mode
-    # for the next graph view.
-    GitSavvySettings().set("graph_show_more_commit_info", state)
+    new_graphs_show_commit_info = state
 
 
 def set_symbol_to_follow(view: sublime.View) -> None:

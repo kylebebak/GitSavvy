@@ -984,7 +984,6 @@ class TestDiffView(DeferrableTestCase):
             ("ignore_whitespace", False),
             ("base_commit", None),
             ("target_commit", None),
-            ("show_diffstat", True),
             ("context_lines", 3),
             ("disable_stage", False),
             ("history", []),

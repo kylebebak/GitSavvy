@@ -69,7 +69,7 @@ class HistoryMixin(mixin_base):
         follow=False,
     ) -> list[LogEntry]:
 
-        log_output = self.git(
+        raw_log: bytes = self.git(
             "log",
             f"--max-count={limit}" if limit else None,
             f"--skip={skip}" if skip else None,
@@ -90,7 +90,10 @@ class HistoryMixin(mixin_base):
             branch if branch else None,
             "--" if file_path else None,
             file_path if file_path else None,
-        ).strip("\x00")
+            decode=False,
+        )
+        # Old commits can have a wrong encoding.  Don't let one of them hide all others.
+        log_output = raw_log.decode("utf-8", "replace").strip("\x00")
 
         entries = []
         for entry in log_output.split("\x00\x00\n"):
@@ -221,7 +224,7 @@ class HistoryMixin(mixin_base):
     def file_path_at(self, file_path: str, commit_hash: str | None) -> str:
         # `file_path` must be the HEAD-side name; `filename_at_commit`
         # only detects renames walking backward from HEAD.
-        if commit_hash and file_path and self.savvy_settings.get("log_follow_rename"):
+        if commit_hash and file_path:
             return self.filename_at_commit(file_path, commit_hash)
         return file_path
 
@@ -390,7 +393,7 @@ class HistoryMixin(mixin_base):
             decode=False,
         )
         try:
-            rv = self.strict_decode(stdout)
+            rv = stdout.decode("utf-8")
         except UnicodeDecodeError:
             rv = "-- Partially decoded output; � denotes decoding errors --\n"
             rv += stdout.decode("utf-8", "replace")
@@ -399,8 +402,7 @@ class HistoryMixin(mixin_base):
     def commit_subject_and_date(self, commit_hash: str) -> CommitInfo:
         # call with the same settings as gs_show_commit to either use or
         # warm up the cache
-        show_diffstat = self.savvy_settings.get("show_diffstat")
-        patch = self.read_commit(commit_hash, show_diffstat=show_diffstat)
+        patch = self.read_commit(commit_hash)
         return self.commit_subject_and_date_from_patch(patch)
 
     def commit_subject_and_date_from_patch(self, patch: str) -> CommitInfo:
@@ -421,18 +423,18 @@ class HistoryMixin(mixin_base):
     def previous_commit(self, current_commit: str, file_path: str | None = None, follow: bool = False) -> str | None:
         return last(self._log_commits_linewise(current_commit, file_path, follow, limit=2), None)
 
-    def previous_commit_of_file(self, current_commit: str | None, file_path: str, follow: bool) -> str | None:
+    def previous_commit_of_file(self, current_commit: str | None, file_path: str) -> str | None:
         """
         Return the commit before `current_commit` that touched the file, or
         `None` on the initial revision.  `file_path` is the HEAD-side name.
         """
         if not current_commit:
-            return self.previous_commit(current_commit, file_path, follow)  # ty: ignore[invalid-argument-type]
+            return self.previous_commit(current_commit, file_path, follow=True)  # ty: ignore[invalid-argument-type]
 
         # `--follow` needs the file's name *at* `current_commit` (the range
         # tip); the HEAD-side name may not exist there yet.
-        name = self.filename_at_commit(file_path, current_commit) if follow else file_path
-        previous = self.previous_commit(current_commit, name, follow)
+        name = self.filename_at_commit(file_path, current_commit)
+        previous = self.previous_commit(current_commit, name, follow=True)
         # On the initial revision `previous_commit` returns the commit itself.
         return None if previous == self.get_short_hash(current_commit) else previous
 

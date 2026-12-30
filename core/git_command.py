@@ -8,7 +8,6 @@ Define a base command class that:
      for Git operations.
 """
 
-import locale
 import os
 import re
 import shutil
@@ -17,7 +16,7 @@ import subprocess
 import time
 import traceback
 from collections import ChainMap, deque
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator
 from functools import lru_cache, partial
 from itertools import chain, repeat
 from typing import IO
@@ -48,8 +47,8 @@ git_dirs: dict[str, str] = {}
 
 DECODE_ERROR_MESSAGE = """
 The Git command returned data that is unparsable.  This may happen
-if you have checked binary data into your repository, or not UTF-8
-encoded files.  In the latter case use the 'fallback_encoding' setting.
+if you have checked binary data into your repository, or files that
+are not UTF-8 encoded.
 
 -- Partially decoded output follows; � denotes decoding errors --
 """
@@ -311,7 +310,6 @@ class _GitCommand(SettingsMixin):
         show_panel_on_error=True,
         throw_on_error=True,
         decode=True,
-        stdin_encoding="utf-8",
         custom_environ=None,
         just_the_proc=False,
         timeout=NOT_SET,
@@ -375,7 +373,7 @@ class _GitCommand(SettingsMixin):
                 return p
 
             if isinstance(stdin, str):
-                stdin = stdin.encode(encoding=stdin_encoding)
+                stdin = stdin.encode("utf-8")
 
             if log:
                 log_b = lambda line: log(line.decode("utf-8", "replace"))
@@ -410,7 +408,7 @@ class _GitCommand(SettingsMixin):
 
         if decode:
             try:
-                stdout, stderr = self.strict_decode(stdout), self.strict_decode(stderr)
+                stdout = stdout.decode("utf-8")
             except UnicodeDecodeError:
                 stdout_s = stdout.decode("utf-8", "replace")
                 stderr_s = stderr.decode("utf-8", "replace")
@@ -453,7 +451,7 @@ class _GitCommand(SettingsMixin):
     def git_streaming(
         self, *args, show_panel_on_error=True, throw_on_error=True, got_proc=None, **kwargs
     ) -> Iterator[str]:
-        decode = partial(self.lax_decode_, self.get_encoding_candidates())
+        decode = self.lax_decode
         proc = self.git(*args, just_the_proc=True, **kwargs)
         if got_proc:
             got_proc(proc)
@@ -477,38 +475,13 @@ class _GitCommand(SettingsMixin):
                 window=self.some_window(),
             )
 
-    def get_encoding_candidates(self) -> Sequence[str]:
-        return ["utf-8", locale.getpreferredencoding(), self.savvy_settings.get("fallback_encoding")]
-
-    def strict_decode(self, input: bytes) -> str:
-        encodings = self.get_encoding_candidates()
-        decoded, _ = self.try_decode(input, encodings)
-        return decoded
-
     def ensure_decoded(self, input: str | bytes) -> str:
         if isinstance(input, str):
             return input
         return self.lax_decode(input)
 
     def lax_decode(self, input: bytes) -> str:
-        return self.lax_decode_(self.get_encoding_candidates(), input)
-
-    def lax_decode_(self, encodings: Sequence[str], input: bytes) -> str:
-        for encoding in encodings:
-            try:
-                return input.decode(encoding)
-            except UnicodeDecodeError:
-                pass
-        return input.decode("utf8", errors="replace")
-
-    def try_decode(self, input: bytes, encodings: Sequence[str]) -> tuple[str, str]:
-        for n, encoding in enumerate(encodings, start=1):
-            try:
-                return input.decode(encoding), encoding
-            except UnicodeDecodeError as err:
-                if n == len(encodings):
-                    raise err
-        assert False  # no silent fall-through
+        return input.decode("utf-8", "replace")
 
     @property
     def git_binary_path(self) -> str:

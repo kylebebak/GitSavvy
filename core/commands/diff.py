@@ -91,8 +91,8 @@ DECODE_ERROR_MESSAGE = """
 -- Can't decode diff output. --
 
 You may have checked in binary data git doesn't detect, or not UTF-8
-encoded files. In the latter case use the "fallback_encoding" setting,
-in the former you may want to edit the `.gitattributes` file.
+encoded files. In the former case you may want to edit the
+`.gitattributes` file.
 
 Note, however, that diffs with *mixed* encodings are not supported.
 """
@@ -217,11 +217,7 @@ class gs_diff(WindowCommand, GitCommand):
         elif active_view.settings().get("git_savvy.show_file_at_commit_view"):
             if file_path and base_commit is None and target_commit is None:
                 target_commit = active_view.settings().get("git_savvy.show_file_at_commit_view.commit")
-                previous_commit = self.previous_commit_of_file(
-                    target_commit,
-                    file_path,
-                    follow=bool(self.savvy_settings.get("log_follow_rename")),
-                )
+                previous_commit = self.previous_commit_of_file(target_commit, file_path)
                 base_commit = previous_commit or EMPTY_TREE
                 shows_commit = True
                 disable_stage = True
@@ -271,7 +267,6 @@ class gs_diff(WindowCommand, GitCommand):
                 title = (DIFF_CACHED_TITLE if in_cached_mode else DIFF_TITLE).format(
                     os.path.basename(file_path) if file_path else os.path.basename(repo_path)
                 )
-            show_diffstat = self.savvy_settings.get("show_diffstat", True)
             diff_view = util.view.create_scratch_view(
                 self.window,
                 "diff",
@@ -287,7 +282,6 @@ class gs_diff(WindowCommand, GitCommand):
                     "git_savvy.diff_view.target_commit": target_commit,
                     "git_savvy.diff_view.historical_names": historical_names,
                     "git_savvy.diff_view.shows_commit": shows_commit,
-                    "git_savvy.diff_view.show_diffstat": show_diffstat,
                     "git_savvy.diff_view.disable_stage": disable_stage,
                     "git_savvy.diff_view.history": [],
                     "git_savvy.diff_view.just_hunked": "",
@@ -346,7 +340,6 @@ class gs_diff_refresh(TextCommand, GitCommand):
         base_commit = settings.get("git_savvy.diff_view.base_commit")
         target_commit = settings.get("git_savvy.diff_view.target_commit")
         historical_names = settings.get("git_savvy.diff_view.historical_names") or []
-        show_diffstat = settings.get("git_savvy.diff_view.show_diffstat")
         disable_stage = settings.get("git_savvy.diff_view.disable_stage")
         context_lines = settings.get("git_savvy.diff_view.context_lines")
 
@@ -355,7 +348,7 @@ class gs_diff_refresh(TextCommand, GitCommand):
                 "diff",
                 "--ignore-all-space" if ignore_whitespace else None,
                 f"--unified={context_lines}" if context_lines is not None else None,
-                "--stat" if show_diffstat else None,
+                "--stat",
                 "--patch",
                 "--no-color",
                 "--cached" if in_cached_mode else None,
@@ -383,11 +376,14 @@ class gs_diff_refresh(TextCommand, GitCommand):
                 self.undo_intent_to_add(file_path)
 
         try:
-            diff = self.strict_decode(raw_diff)
+            diff = raw_diff.decode("utf-8")
+            has_decoding_errors = False
         except UnicodeDecodeError:
+            has_decoding_errors = True
             diff = DECODE_ERROR_MESSAGE
             diff += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"
             diff += raw_diff.decode("utf-8", "replace")
+        settings.set("git_savvy.diff_view.has_decoding_errors", has_decoding_errors)
         diff = space_out_diff(diff)
 
         if not diff and settings.get("git_savvy.diff_view.just_hunked"):
@@ -1338,6 +1334,11 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
             zero_diff = True
 
         if patch:
+            # Git may accept such a patch, and write the replacement characters
+            if "�" in patch and self.view.settings().get("git_savvy.diff_view.has_decoding_errors"):
+                flash(self.view, "Nothing done, these lines are not UTF-8 encoded.")
+                return
+
             if reset and self.discard_target_has_unsaved_view(patch):
                 return
 

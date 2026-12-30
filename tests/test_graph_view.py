@@ -3,6 +3,7 @@ import os
 import sublime
 from unittesting import DeferrableTestCase, expectedFailure
 
+from GitSavvy.core.commands import log_graph
 from GitSavvy.core.commands.log_graph import (
     GitCommand,
     GsLogGraphCursorListener,
@@ -172,7 +173,8 @@ class TestGraphViewInteractionWithCommitInfoPanel(DeferrableTestCase):
         REPO_PATH = "/not/there"
         LOG = fixture("log_graph_1.txt")
 
-        self.set_global_setting("graph_show_more_commit_info", show_commit_info_setting)
+        self.addCleanup(setattr, log_graph, "new_graphs_show_commit_info", log_graph.new_graphs_show_commit_info)
+        log_graph.new_graphs_show_commit_info = show_commit_info_setting
         self.set_global_setting("git_status_in_status_bar", False)
         self.register_commit_info({"fec0aca": COMMIT_1, "f461ea1": COMMIT_2})
 

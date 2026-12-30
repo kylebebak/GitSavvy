@@ -149,7 +149,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
 
     def initial_state(self):
         return {
-            "show_remotes": self.savvy_settings.get("show_remotes_in_branch_dashboard"),
+            "show_remotes": False,
             "worktree_deletions_in_progress": set(),
         }
 

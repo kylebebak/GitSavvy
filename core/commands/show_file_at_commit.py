@@ -149,8 +149,7 @@ class _gs_show_file_at_commit_refresh_mixin(GsTextCommand):
 
     def previous_file_version(self, current_commit: str, file_path: str) -> str:
         # `file_path` is the canonical HEAD-side name.
-        follow = bool(self.savvy_settings.get("log_follow_rename"))
-        previous_commit = self.previous_commit_of_file(current_commit, file_path, follow)
+        previous_commit = self.previous_commit_of_file(current_commit, file_path)
         if previous_commit:
             name_at_previous = self.file_path_at(file_path, previous_commit)
             return self.get_file_content_at_commit(name_at_previous or file_path, previous_commit)
@@ -297,8 +296,7 @@ def get_next_commit(cmd: GitCommand, view: sublime.View, commit_hash: str, file_
 
     # `--follow` requires a pathspec; in views without a file (e.g. show-commit)
     # `file_path` is None, so don't request follow there.
-    follow = bool(file_path and cmd.savvy_settings.get("log_follow_rename"))
-    next_commits = cmd.next_commits(commit_hash, file_path, follow=follow)
+    next_commits = cmd.next_commits(commit_hash, file_path, follow=bool(file_path))
     remember_next_commit_for(view, next_commits)
     return next_commits.get(commit_hash)
 
@@ -311,8 +309,7 @@ def get_previous_commit(
         return previous
 
     if file_path:
-        follow = bool(cmd.savvy_settings.get("log_follow_rename"))
-        previous = cmd.previous_commit_of_file(commit_hash, file_path, follow)
+        previous = cmd.previous_commit_of_file(commit_hash, file_path)
     else:
         previous = cmd.previous_commit(commit_hash)
     # `previous_commit` returns `commit_hash` itself when there's no actual
@@ -496,9 +493,7 @@ class gs_show_file_at_commit_open_info_popup(GsTextCommand):
     def run(self, edit) -> None:
         settings = self.view.settings()
         commit_hash = settings.get("git_savvy.show_file_at_commit_view.commit")
-        show_patch = self.savvy_settings.get("show_full_commit_info")
-        show_diffstat = self.savvy_settings.get("show_diffstat")
-        text = self.read_commit(commit_hash, None, show_diffstat, show_patch)
+        text = self.read_commit(commit_hash)
 
         prelude = re.split(r"^diff", text, 1, re.M)[0].rstrip()
         content = format_as_html(prelude)

@@ -91,9 +91,7 @@ class gs_show_commit_info(WindowCommand, GitCommand):
         settings.set("result_base_dir", self.repo_path)
 
         if commit_hash:
-            show_patch = self.savvy_settings.get("show_full_commit_info")
-            show_diffstat = self.savvy_settings.get("show_diffstat")
-            text = space_out_diff(self.read_commit(commit_hash, file_path, show_diffstat, show_patch))
+            text = space_out_diff(self.read_commit(commit_hash, file_path))
         else:
             text = ""
 

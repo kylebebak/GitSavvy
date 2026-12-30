@@ -81,11 +81,8 @@ class StagedLine(NamedTuple):
 
 
 DECODE_ERROR_MESSAGE = (
-    "Can't decode diff output.  "
-    "You may have checked in binary data git doesn't detect, or not UTF-8 "
-    "encoded files.  In the latter case use the 'fallback_encoding' setting, "
-    "in the former you may want to edit the `.gitattributes` file.  "
-    "Note, however, that diffs with *mixed* encodings are not supported."
+    "Can't show this file, as it's not UTF-8 encoded.  "
+    "If it's a binary file git doesn't detect, you may want to edit the `.gitattributes` file."
 )
 
 EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
@@ -330,9 +327,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
         repo_path = settings.get("git_savvy.repo_path")
         file_path = settings.get("git_savvy.file_path")
         target_commit = settings.get("git_savvy.show_file_at_commit_view.commit")
-        base_commit = self.previous_commit_of_file(
-            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename"))
-        )
+        base_commit = self.previous_commit_of_file(target_commit, file_path)
         self.window.run_command(
             "gs_inline_diff_open",
             {
@@ -362,9 +357,7 @@ class gs_inline_diff(WindowCommand, GitCommand):
         file_path = os.path.normpath(os.path.join(repo_path, jump_position.filename))
         syntax_file = util.file.guess_syntax_for_file(self.window, file_path)
         target_commit = self.get_short_hash(jump_position.commit_hash)
-        base_commit = self.previous_commit_of_file(
-            target_commit, file_path, bool(self.savvy_settings.get("log_follow_rename"))
-        )
+        base_commit = self.previous_commit_of_file(target_commit, file_path)
         cur_pos = Position(jump_position.line - 1, jump_position.col - 1, y_offset(view, cursor))
         self.window.run_command(
             "gs_inline_diff_open",
@@ -451,7 +444,7 @@ class InlineDiffIndexMixin(GitCommand):
     def is_untracked(self, file_path: str) -> bool:
         return bool(self.git("ls-files", "--others", "--", file_path))
 
-    def apply_patch(self, args: list[str | None], patch: str, encoding: str) -> None:
+    def apply_patch(self, args: list[str | None], patch: str) -> None:
         """
         Run `git apply` for the current file.
 
@@ -465,7 +458,7 @@ class InlineDiffIndexMixin(GitCommand):
         if was_untracked:
             self.intent_to_add(file_path)
         try:
-            self.git(*args, stdin=patch, stdin_encoding=encoding)
+            self.git(*args, stdin=patch)
         except GitSavvyError:
             if was_untracked:
                 self.undo_intent_to_add(file_path)
@@ -501,17 +494,23 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         self, edit: sublime.Edit, sync: bool = True, match_position: Position | None = None, raw_diff: str | None = None
     ) -> None:
         if sync:
-            self._run(sync, match_position, raw_diff)
+            self.run_impl(sync, match_position, raw_diff)
         else:
-            sublime.set_timeout_async(lambda: self._run(sync, match_position, raw_diff))
+            sublime.set_timeout_async(lambda: self.run_impl(sync, match_position, raw_diff))
 
-    def _run(self, runs_on_ui_thread: bool, match_position: Position | None, raw_diff: str | None) -> None:
+    def run_impl(self, runs_on_ui_thread: bool, match_position: Position | None, raw_diff: str | None) -> None:
+        try:
+            self.refresh(runs_on_ui_thread, match_position, raw_diff)
+        except UnicodeDecodeError:
+            sublime.error_message(DECODE_ERROR_MESSAGE)
+            self.view.close()
+
+    def refresh(self, runs_on_ui_thread: bool, match_position: Position | None, raw_diff: str | None) -> None:
         settings = self.view.settings()
         file_path = settings.get("git_savvy.file_path")
         in_cached_mode = settings.get("git_savvy.inline_diff_view.in_cached_mode")
         base_commit = settings.get("git_savvy.inline_diff_view.base_commit")
         target_commit = settings.get("git_savvy.inline_diff_view.target_commit")
-        ignore_eol_ws = self.savvy_settings.get("inline_diff_ignore_eol_whitespaces", True)
 
         if raw_diff is None:
             if base_commit:
@@ -521,23 +520,15 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
                 revisions = [EMPTY_TREE, target_commit, "--", self.file_path_at(file_path, target_commit)]
             else:
                 revisions = ["--", file_path]
-            raw_diff_output = self.git(
+            raw_diff_output: bytes = self.git(
                 "diff",
                 "--no-color",
                 "-U0",
-                "--ignore-space-at-eol" if ignore_eol_ws else None,
                 "--cached" if in_cached_mode else None,
                 *revisions,
                 decode=False,
             )
-            encodings = self.get_encoding_candidates()
-            try:
-                raw_diff, encoding = self.try_decode(raw_diff_output, encodings)
-            except UnicodeDecodeError:
-                sublime.error_message(DECODE_ERROR_MESSAGE)
-                self.view.close()
-                return
-            settings.set("git_savvy.inline_diff.encoding", encoding)
+            raw_diff = raw_diff_output.decode("utf-8")
 
         try:
             diff = util.parse_diff(raw_diff)
@@ -550,22 +541,12 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
             if in_cached_mode:
                 in_cached_mode = False
                 settings.set("git_savvy.inline_diff_view.in_cached_mode", False)
-            try:
-                raw_diff, encoding = self.try_decode(
-                    self.diff_untracked_file(file_path), self.get_encoding_candidates()
-                )
-            except UnicodeDecodeError:
-                sublime.error_message(DECODE_ERROR_MESSAGE)
-                self.view.close()
-                return
-            settings.set("git_savvy.inline_diff.encoding", encoding)
+            raw_diff = self.diff_untracked_file(file_path).decode("utf-8")
             diff = util.parse_diff(raw_diff)
 
         staged_lines: dict[Row, StagedLine] = {}
         if is_interactive_diff(self.view):
-            other_diff, encoding = self.get_other_side_of_index(file_path, in_cached_mode, ignore_eol_ws)
-            if not diff:
-                settings.set("git_savvy.inline_diff.encoding", encoding)
+            other_diff = self.get_other_side_of_index(file_path, in_cached_mode)
             staged, unstaged = (diff, other_diff) if in_cached_mode else (other_diff, diff)
             flash(
                 self.view,
@@ -579,14 +560,14 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         if "\nnew file mode " in raw_diff:
             original_content = ""
         elif in_cached_mode:
-            original_content = self.get_file_content_at_commit(file_path, "HEAD")
+            original_content = self.read_file_at_commit(file_path, "HEAD")
         elif target_commit and not base_commit:
             # For historical diffs, not having a `base_commit` means we
             # have reached the initial revision of a file. The base content
             # we're coming from is thus the empty "".
             original_content = ""
         else:
-            original_content = self.get_file_content_at_commit(self.file_path_at(file_path, base_commit), base_commit)
+            original_content = self.read_file_at_commit(self.file_path_at(file_path, base_commit), base_commit)
         inline_diff_contents, hunks = self.get_inline_diff_contents(original_content, diff)
 
         _title = INLINE_DIFF_CACHED_TITLE if in_cached_mode else INLINE_DIFF_TITLE
@@ -606,6 +587,11 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
                 self.draw_from_background, self.view, title, match_position, inline_diff_contents, hunks, staged_lines
             )
 
+    def read_file_at_commit(self, file_path: str, commit: str | None) -> str:
+        """Read the file, by default from the index.  Raise `UnicodeDecodeError` if it isn't UTF-8 encoded."""
+        content: bytes = self.git("show", f"{commit or ''}:{self.get_rel_path(file_path)}", decode=False)
+        return content.decode("utf-8")
+
     def diff_untracked_file(self, file_path: str) -> bytes:
         return self.git(
             "diff",
@@ -621,25 +607,21 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
             show_panel_on_error=False,
         )
 
-    def get_other_side_of_index(
-        self, file_path: str, in_cached_mode: bool, ignore_eol_ws: bool
-    ) -> tuple[list[InlineDiff_Hunk], str]:
-        """Return the unstaged hunks in cached mode, otherwise the staged ones, and their encoding."""
-        raw_diff_output = self.git(
+    def get_other_side_of_index(self, file_path: str, in_cached_mode: bool) -> list[InlineDiff_Hunk]:
+        """Return the unstaged hunks in cached mode, otherwise the staged ones."""
+        raw_diff_output: bytes = self.git(
             "diff",
             "--no-color",
             "-U0",
-            "--ignore-space-at-eol" if ignore_eol_ws else None,
             None if in_cached_mode else "--cached",
             "--",
             file_path,
             decode=False,
         )
         try:
-            raw_diff, encoding = self.try_decode(raw_diff_output, self.get_encoding_candidates())
-            return util.parse_diff(raw_diff), encoding
+            return util.parse_diff(raw_diff_output.decode("utf-8"))
         except UnicodeDecodeError, UnsupportedCombinedDiff:
-            return [], "utf-8"
+            return []
 
     def draw_from_background(self, view, title, match_position, inline_diff_contents, hunks, staged_lines):
         if view.substr(sublime.Region(0, view.size())) != inline_diff_contents:
@@ -651,9 +633,7 @@ class gs_inline_diff_refresh(TextCommand, InlineDiffIndexMixin):
         diff_view_hunks[view.id()] = hunks
         diff_view_staged_lines[view.id()] = staged_lines
         navigate_to_first_hunk = (
-            match_position is None
-            and view.size() == 0  # t.i. only on the initial draw!
-            and self.savvy_settings.get("inline_diff_auto_scroll", True)
+            match_position is None and view.size() == 0  # t.i. only on the initial draw!
         )
 
         with reapply_possible_fold(view):
@@ -972,9 +952,6 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
             flash(self.view, "Can't discard an untracked file, git has no copy of it.")
             return None
 
-        ignore_ws = (
-            "--ignore-whitespace" if self.savvy_settings.get("inline_diff_ignore_eol_whitespaces", True) else None
-        )
         frozen_sel = [s for s in self.view.sel()]
         if len(frozen_sel) != 1 or not frozen_sel[0].empty():
             flash(self.view, "Only single cursors are supported.")
@@ -1018,13 +995,11 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
             "--unidiff-zero",
             "--reverse" if (reset or unstage) else None,
             "--cached" if not reset else None,
-            ignore_ws,
             "-",
         ]
-        encoding = self.view.settings().get("git_savvy.inline_diff.encoding", "utf-8")
 
-        self.apply_patch(args, full_diff, encoding)
-        self.save_to_history(args, full_diff, encoding)
+        self.apply_patch(args, full_diff)
+        self.save_to_history(args, full_diff)
 
         if reset or in_cached_mode or (self.name() == "gs_inline_diff_stage_or_reset_line" and not on_staged_line):
             cur_pos = None
@@ -1037,13 +1012,13 @@ class gs_inline_diff_stage_or_reset_base(TextCommand, InlineDiffIndexMixin):
 
         self.view.run_command("gs_inline_diff_refresh", {"match_position": cur_pos, "sync": True})
 
-    def save_to_history(self, args, full_diff, encoding):
+    def save_to_history(self, args, full_diff):
         """
         After successful `git apply`, save the apply-data into history
         attached to the view, for later Undo.
         """
         history = self.view.settings().get("git_savvy.inline_diff.history") or []
-        history.append((args, full_diff, encoding))
+        history.append((args, full_diff))
         self.view.settings().set("git_savvy.inline_diff.history", history)
 
     def get_reverse_diff(self, row: Row) -> str | None:
@@ -1354,12 +1329,12 @@ class gs_inline_diff_undo(TextCommand, InlineDiffIndexMixin):
             flash(self.view, "Undo stack is empty")
             return
 
-        last_args, last_stdin, encoding = history.pop()
+        last_args, last_stdin = history.pop()
         # Toggle the `--reverse` flag.
         was_reset = last_args[2] and not last_args[3]
         last_args[2] = "--reverse" if not last_args[2] else None
 
-        self.apply_patch(last_args, last_stdin, encoding)
+        self.apply_patch(last_args, last_stdin)
         self.view.settings().set("git_savvy.inline_diff.history", history)
 
         cur_pos = capture_cur_position(self.view) if not was_reset else None

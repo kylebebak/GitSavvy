@@ -57,10 +57,7 @@ class gs_remote_add(GsWindowCommand):
 
     def on_enter_name(self, remote_name):
         self.git("remote", "add", remote_name, self.url)
-        if self.savvy_settings.get("fetch_new_remotes", True) or sublime.ok_cancel_dialog(
-            "Your remote was added successfully.  Would you like to fetch from this remote?"
-        ):
-            self.window.run_command("gs_fetch", {"remote": remote_name})
+        self.window.run_command("gs_fetch", {"remote": remote_name})
 
 
 class gs_remote_remove(GsWindowCommand):

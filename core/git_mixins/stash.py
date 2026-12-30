@@ -33,9 +33,8 @@ class StashMixin(mixin_base):
         return stashes
 
     def show_stash(self, id: StashId) -> str:
-        show_diffstat = self.savvy_settings.get("show_diffstat", True)
         stash_name = f"stash@{{{id}}}"
-        return self.git("stash", "show", "--no-color", "--stat" if show_diffstat else None, "-p", stash_name)
+        return self.git("stash", "show", "--no-color", "--stat", "-p", stash_name)
 
     def apply_stash(self, id: StashId) -> None:
         """

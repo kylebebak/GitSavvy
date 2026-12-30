@@ -1,11 +1,5 @@
 {
     /*
-        Change this to `false` if you don't wish to be prompted when
-        discarding files.
-     */
-    "prompt_before_destructive_action": true,
-
-    /*
         Uncomment the setting below to explicitly set which git binary
         to use.  An empty string will search PATH for "git".  The setting may
         be a direct string to a git binary, e.g.:
@@ -59,12 +53,6 @@
      */
     "show_commit_diff": "full",
 
-    /*
-        Change this to `false` to not scroll to the first hunk automatically when
-        you open the inline-diff view from the status dashboard.
-     */
-    "inline_diff_auto_scroll": true,
-
     "colors": {
         "log_graph": {
             "commit_dot_foreground": "#9911",
@@ -112,13 +100,6 @@
     "hide_diff_syntax_highlighting_on_minimap": true,
 
     /*
-        Change this to `true` when you would like inline diff to
-        ignore EOL whitespace changes.
-        See details in https://github.com/timbrel/GitSavvy/issues/177
-     */
-    "inline_diff_ignore_eol_whitespaces": false,
-
-    /*
         Add entries to this array (e.g. "pull" or "push") if you'd like the
         output of these Git commands to always be shown in a panel.
      */
@@ -128,7 +109,6 @@
         Show a ruler in the commit message view, at a length for the first line
         and one for all other lines.
     */
-    "commit_ruler": true,
     "commit_ruler_first_line_length": 50,
     "commit_ruler_message_line_length": 72,
 
@@ -136,30 +116,6 @@
         Change this to `false` to suppress Git status in ST3 status bar.
      */
     "git_status_in_status_bar": true,
-
-    /*
-        When entering a tag message, this will be used if the message is empty.
-        The replacement value "{tag_name}" is optional, but recommended.
-     */
-    "default_tag_message": "Tag {tag_name}",
-
-    /*
-        Ask for a tag message to annotate the tag only if the tag looks like
-        a version, e.g. "v2.31.2" or "2022.11.23".  All other tags are considered
-        private and don't need to get annotated as we never push them.
-        Set to `false` if you always want to get asked for a tag message.
-     */
-    "only_ask_to_annotate_versions": true,
-
-    /*
-        The filename for extra customized info to be displayed after the default
-        COMMIT_HELP_TEXT, such as commit message rules/tips/conventions.
-        Place this file at the root of the repo, and it should be committed to the
-        repo as well.
-        The file name defaults to `.commit_help`.
-        If this file is not presented, the functionality is totally ignored.
-     */
-    "commit_help_extra_file": ".commit_help",
 
     /*
         For each command specified, always include the command line flags
@@ -199,101 +155,11 @@
     "group_by_distance_to_head_in_branch_dashboard": true,
 
     /*
-        Set this to `true` to display remotes in the branch dashboard by default.
-     */
-    "show_remotes_in_branch_dashboard": false,
-
-    /*
-        Set this to `true` to display remotes in the tags dashboard by default.
-     */
-    "show_remotes_in_tags_dashboard": false,
-
-    /*
-        Limit the number of tags listed in the tags dashboard.
-    */
-    "max_items_in_tags_dashboard": null,
-
-    /*
-        When set to `true`, GitSavvy will automatically display more info about the
-        current commit in a output panel.
-     */
-    "log_show_more_commit_info": true,
-
-    /*
-        Diffstat look like
-        core/commands/blame.py     | 13 +++++--------
-        core/commands/log.py       |  9 +++------
-        core/git_mixins/history.py |  8 ++------
-        3 files changed, 10 insertions(+), 20 deletions(-)
-
-        Set to `false` if don't want to show this when view a commit or diff.
-     */
-    "show_diffstat": true,
-
-    /*
-        When set to `true`, GitSavvy will automatically display more info about the
-        current commit in an output panel.  When set to `false`, this function must
-        be invoked manually.
-     */
-    "graph_show_more_commit_info": true,
-
-
-    /*
-        When set to `true,`, GitSavvy will display the full diff of the current
-        commit in the output panel.
-    */
-    "show_full_commit_info": true,
-
-    /*
-        When set to `true`, GitSavvy will follow file renames when running git log/graph
-    */
-    "log_follow_rename": true,
-
-    /*
-        When set to `true`, GitSavvy will follow file renames in blame view
-    */
-    "blame_follow_rename": true,
-
-    /*
         Set it to "file", "commit" or "all_commits" to specify the default detection
         method for the blame view.
     */
 
     "blame_detect_move_or_copy_within": "file",
-
-    /*
-        When set to `true`, GitSavvy will prompt for confirmation when closing
-        the commit message view. Ignored when "commit_on_close" is true.
-    */
-    "prompt_on_abort_commit": true,
-
-    /*
-        When set to `true`, GitSavvy will prompt for confirmation before actually
-        performing a `git push --force` operation.
-     */
-    "confirm_force_push": true,
-
-    /*
-        When set to `true`, GitSavvy will fetch newly added remotes automatically.
-     */
-    "fetch_new_remotes": true,
-
-    /*
-        When set to `true`, closing the commit message window via keyboard will result
-        in a commit action being taken, except in cases where the message is empty.
-        The same is also true for amending commits.
-     */
-    "commit_on_close": false,
-
-    /*
-        This encoding will be used whenever Git's output cannot be correctly parsed
-        as UTF-8.  Modify this value if you regularly with files and Git history
-        with a different text encoding.
-
-        Example:
-            "fallback_encoding": "gbk"
-     */
-    "fallback_encoding": "windows-1252",
 
     /*
         GitSavvy allows you to press `Tab` to cycle from one dashboard interface
@@ -311,28 +177,5 @@
         "branch",
         "tags",
         "graph"
-    ],
-
-    /*
-        Set this value to a valid git reset mode (e.g. --hard, --soft) to use
-        it as the preselected default.
-     */
-    "use_reset_mode": "--mixed",
-
-    /*
-        When set to `true`, you can navigate the dashboards by using arrow keys.
-     */
-    "arrow_keys_navigation": false,
-
-    /*
-        When set to `true`, all views will hide their help menu when rendering.
-        You can still toggle the help menu by pressing `?`.
-     */
-    "hide_help_menu": false,
-
-    /*
-        Disable adding any entries to the context menu available when right-clicking
-        in any view.
-    */
-    "disable_context_menus": false
+    ]
 }

@@ -45,8 +45,7 @@ class LogMixin(GitCommand):
             sublime.set_timeout_async(lambda: self.run_async(file_path=file_path, **kwargs))
 
     def run_async(self, *, file_path=None, **kwargs):
-        follow = self.savvy_settings.get("log_follow_rename") if file_path else False
-        entries = self.log_generator(file_path=file_path, follow=follow, **kwargs)
+        entries = self.log_generator(file_path=file_path, follow=bool(file_path), **kwargs)
         # `on_highlight` gets called on `on_done` as well with the same
         # commit.  Limit the side-effect here.  Especially prevent that
         # `on_done` wants to hide the panel and `on_highlight` wants to
@@ -92,8 +91,6 @@ class LogMixin(GitCommand):
 
     def on_highlight(self, commit, file_path=None):
         if not commit:
-            return
-        if not self.savvy_settings.get("log_show_more_commit_info", True):
             return
         window = self._current_window()
         if window:

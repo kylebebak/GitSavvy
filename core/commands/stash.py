@@ -218,8 +218,8 @@ class GsStashSaveCommand(WindowCommand, GitCommand):
                 # Pop the original stash, taking us back to the original working state.
                 self.apply_stash(1)
                 # Get the diff from the originally staged files, and remove them from the working dir.
-                stash_text = self.git("stash", "show", "--no-color", "-p")
-                self.git("apply", "-R", stdin=stash_text)
+                stash_patch: bytes = self.git("stash", "show", "--no-color", "-p", decode=False)
+                self.git("apply", "-R", stdin=stash_patch)
                 # Delete the temporary stash.
                 self.drop_stash(1)
                 # Remove all changes from the staging area.

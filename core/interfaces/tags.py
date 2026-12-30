@@ -69,7 +69,6 @@ class TagsViewState(TypedDict, total=False):
     remotes_with_no_tags_set: set[str]
     remote_tags_info: RemoteTagsInfo
     recent_commits: list[Commit]
-    max_items: int | None
     show_remotes: bool
     show_help: bool
 
@@ -141,7 +140,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
     state: TagsViewState
 
     def initial_state(self):
-        return {"show_remotes": self.savvy_settings.get("show_remotes_in_tags_dashboard"), "remote_tags_info": {}}
+        return {"show_remotes": False, "remote_tags_info": {}}
 
     def title(self) -> str:
         return f"TAGS: {os.path.basename(self.repo_path)}"
@@ -160,7 +159,6 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         self.update_state(
             {
                 "git_root": self.short_repo_path,
-                "max_items": self.savvy_settings.get("max_items_in_tags_dashboard", None),
                 "show_help": not self.view.settings().get("git_savvy.help_hidden"),
             }
         )
@@ -223,9 +221,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return "{0.hash} {0.message}".format(recent_commits[0])
 
     @ui.section("local_tags")
-    def render_local_tags(
-        self, local_tags: TagList, max_items: int, remote_tags_info: RemoteTagsInfo
-    ) -> ui.RenderFnReturnType:
+    def render_local_tags(self, local_tags: TagList, remote_tags_info: RemoteTagsInfo) -> ui.RenderFnReturnType:
         if not any(local_tags.all):
             return NO_LOCAL_TAGS_MESSAGE
 
@@ -251,15 +247,11 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
             def maybe_mark(tag):
                 return " "
 
-        return "\n{}\n".format(
-            " " * 60
-        ).join(  # need some spaces on the separator line otherwise
+        return "\n{}\n".format(" " * 60).join(  # need some spaces on the separator line otherwise
             # the syntax expects the remote section begins
             filter_(
                 (
-                    "\n".join(
-                        f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in local_tags.regular[:max_items]
-                    ),
+                    "\n".join(f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in local_tags.regular),
                     "\n".join(
                         "   {}{} {:<10} {}{}".format(
                             maybe_mark(tag),
@@ -268,7 +260,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                             tag.human_date,
                             f" ({tag.relative_date})" if tag.relative_date != tag.human_date else "",
                         )
-                        for tag in local_tags.versions[:max_items]
+                        for tag in local_tags.versions
                     ),
                 )
             )
@@ -310,9 +302,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
         return self.template_help
 
     @ui.inject_state()
-    def get_remote_tags_list(
-        self, remote_name: str, remote_info: FetchStateMachine, local_tags: TagList, max_items: int
-    ) -> str:
+    def get_remote_tags_list(self, remote_name: str, remote_info: FetchStateMachine, local_tags: TagList) -> str:
         if remote_info["state"] == "succeeded":
             if remote_info["tags"]:
                 seen = {(tag.sha, tag.tag) for tag in local_tags.all}
@@ -320,7 +310,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                     tag for tag in remote_info["tags"] if tag.tag[-3:] != "^{}" and (tag.sha, tag.tag) not in seen
                 ]
                 msg = (
-                    "\n".join(f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in tags_list[:max_items])
+                    "\n".join(f"    {self.get_short_hash(tag.sha)} {tag.tag}" for tag in tags_list)
                     or NO_MORE_TAGS_MESSAGE
                 )
 
