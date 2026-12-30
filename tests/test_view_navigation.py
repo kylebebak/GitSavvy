@@ -239,7 +239,7 @@ class TestViewNavigation(GitRepoTestCase):
         commit_view = self.run_command("gs_show_commit", commit_hash=commit)
         self.go_to(commit_view, "+changed b")
         file_commit = self.run_view_command(commit_view, "gs_file_diff")
-        self.assertRegex(file_commit.name(), f"^SHOW-COMMIT: b.txt, {commit}, Second")
+        self.assertRegex(file_commit.name(), rf"^SHOW-COMMIT: b.txt, {commit}, \d{{4}}-\d\d-\d\d$")
         self.assertEqual(self.line(file_commit), "+changed b")
         self.assertFalse(file_commit.find("changed a", 0))
         self.assertEqual(self.run_command("gs_full_diff"), commit_view)

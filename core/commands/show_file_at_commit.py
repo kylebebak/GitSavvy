@@ -13,7 +13,7 @@ from ...common import util
 from ..base_commands import GsTextCommand, GsWindowCommand
 from ..fns import filter_
 from ..runtime import enqueue_on_worker, run_as_text_command, text_command, throttled
-from ..utils import flash, focus_view, truncate
+from ..utils import flash, focus_view
 from ..view import Position, apply_position, capture_cur_position, replace_view_content
 from .log import LogMixin
 
@@ -220,9 +220,7 @@ class gs_show_file_at_commit_refresh(_gs_show_file_at_commit_refresh_mixin):
         sink()
 
     def update_title(self, commit_details: CommitInfo, file_path: str) -> None:
-        subject = truncate(commit_details.subject, self.savvy_settings.get("view_title_max_subject_chars"))
-        details = ", ".join(filter_((subject, commit_details.date)))
-        message = "{}{}".format(commit_details.short_hash, f" {details}" if details else "")
+        message = ", ".join(filter_((commit_details.short_hash, commit_details.date)))
         title = SHOW_COMMIT_TITLE.format(os.path.basename(file_path), message)
         self.view.set_name(title)
 

@@ -17,7 +17,7 @@ from ..git_command import GitCommand
 from ..parse_diff import SplittedDiff, space_out_diff
 from ..runtime import enqueue_on_worker, ensure_on_ui
 from ..text_helper import TextRange
-from ..utils import Cache, flash, flash_regions, focus_view, truncate
+from ..utils import Cache, flash, flash_regions, focus_view
 from ..view import Position, replace_view_content
 from . import diff, diff_highlighter, inline_diff, show_commit_info, show_file_at_commit
 
@@ -146,8 +146,7 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
     def update_title(self, commit_details) -> None:
         file_path = self.view.settings().get("git_savvy.file_path")
         file_name = os.path.basename(file_path) if file_path else None
-        subject = truncate(commit_details.subject, self.savvy_settings.get("view_title_max_subject_chars"))
-        message = ", ".join(filter_((file_name, commit_details.short_hash, subject, commit_details.date)))
+        message = ", ".join(filter_((file_name, commit_details.short_hash, commit_details.date)))
         title = SHOW_COMMIT_TITLE.format(message)
         self.view.set_name(title)
 
