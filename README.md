@@ -12,8 +12,6 @@ This is a permanent fork of [timbrel/GitSavvy](https://github.com/timbrel/GitSav
 - **Pace.** Upstream added about 700 commits between April and December 2026. That is too much to review, and merging it unreviewed isn't an option for a tool that stages and discards your work.
 - **Small, deliberate changes.** This fork fixes bugs and improves the views it already has. New features need a good reason.
 
-The tradeoff is that upstream fixes don't arrive automatically. A fix that matters here gets ported or rewritten by hand.
-
 ### Philosophy
 
 LLMs write all of the code now, and they run Git well. That changes what a Git UI is for:
@@ -21,6 +19,8 @@ LLMs write all of the code now, and they run Git well. That changes what a Git U
 - **Reading and judging changes** matters more than ever, so diffs, blame, history and [review comments](#review-comments-for-coding-agents) are the main focus of this plugin.
 - **Small, direct actions** stay, such as staging the hunk under the cursor. Pressing one key is still faster than prompting.
 - **Complex Git operations** are left to an LLM or the command line. This fork removed interactive rebase, fixups, bisect and git-flow.
+- **Performance** is a feature. Views have to open, scroll and redraw fast, even with large diffs, so we measure changes that could slow them down.
+- **Simplicity** comes before options and features. Less code and fewer settings mean fewer bugs, and a tool that's easier to understand and change.
 
 ## Development
 
