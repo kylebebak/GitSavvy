@@ -125,6 +125,8 @@ class gs_show_commit_refresh(TextCommand, GithubRemotesMixin, GitCommand):
             )
         )
         replace_view_content(view, content)
+        # They take space, so draw them before scrolling
+        view.run_command("gs_comments_refresh")
         commit_details = self.commit_subject_and_date_from_patch(content)
         self.update_title(commit_details)
         show_commit_info.restore_view_state(view, commit_hash)

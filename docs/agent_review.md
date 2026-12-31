@@ -28,7 +28,7 @@ agent_review/
 core/commands/
   comments.py            cards, editor panel, polling
   comments_placement.py  finds the rows that show a comment
-  comments_in_diff.py    the same for `DIFF:` views, which show only parts of files
+  comments_in_diff.py    the same for `DIFF:` and `SHOW-COMMIT:`, which show only parts of files
   comments_view.py       the view of all open threads
 tests/
   test_comments_store.py
@@ -51,6 +51,7 @@ GitSavvy imports `agent_review/comments.py`, so the plugin and the agent run the
       "id": "a1b2c3",
       "branch": "agent-review",
       "commit": "32cc58a0...",
+      "seen_in": null,
       "path": "core/commands/gutter.py",
       "side": "new",
       "start": 41,
@@ -68,6 +69,7 @@ GitSavvy imports `agent_review/comments.py`, so the plugin and the agent run the
 ```
 
 - The file is named after the repo's common git directory (its folder name plus a short hash), so all worktrees share it. Moving the repo on disk loses the link to its comments.
+- `commit` is HEAD at the time. `seen_in` is the commit the user looked at, if it wasn't the working tree or the index, and `list` tells the agent about it.
 - During a rebase, use the branch being rebased. Comments made on a detached HEAD are filed together.
 - Each write takes a lock, reads the file again, changes it, and replaces it atomically. An unreadable file is reported and never overwritten.
 - Resolved threads are dropped 30 days after they were resolved. Open threads are never deleted automatically.
@@ -144,7 +146,7 @@ diff --git a/core/commands/gutter.py b/core/commands/gutter.py
 - Because the text is a real diff, the existing diff parsing works on it, including the jump to the same line in the inline diff.
 - Like in the other diff views, there is an empty line between files and before each hunk.
 - Threads are ordered by file and line. Those waiting for the user are marked with a dot.
-- `[` and `]` move between threads, `o` opens the inline diff at the thread, and `r`, `E` and `x` work as in the inline diff. New threads can only be started in the inline diff.
+- `[` and `]` move between threads, `o` opens the inline diff at the thread, and `r`, `E` and `x` work as in the inline diff. New threads can only be started in the other views.
 - It opens with `R` in the inline diff or the status view, or with `GitSavvy: Agent Review` in the command palette, and updates the same way as the inline diff.
 - It has no staging.
 
@@ -164,18 +166,19 @@ One commit each, with its tests and a short README entry when the user can see t
 4. Comments view
 5. Skill, and a full round trip with a real agent
 6. Comments in `DIFF:` views
+7. Comments in `SHOW-COMMIT:` and in diffs between commits
 
 ## Known limits
 
 - Renaming a file leaves its comments at the old path. They stay in the comments view, but the inline diff of the renamed file doesn't show them.
 - Renaming a branch hides its comments.
 
-## 6. Diff view
+## 6. Diff and commit views
 
-`DIFF:` views show and take comments too, for the working tree or the index compared to anything: uncommitted changes, and e.g. the diff of a branch against the working tree. Not for diffs between two commits, nor for `SHOW-COMMIT:`. Comments on old commits can be made in the inline diff.
+`DIFF:` and `SHOW-COMMIT:` tabs show and take comments too, whatever they compare. The commit panel below the graph doesn't. Comments on a commit belong to the current branch, even if the commit is on another one.
 
 - **Keys:** the same as in the inline diff: `r`, `E`, `x` / `X`, `[` / `]` and `R`.
 - **Cards:** phantoms below the commented lines, as in the inline diff. They don't change the text of the view, from which the patches for staging are built. They're redrawn whenever the diff is.
 - **Finding the lines:** a diff only has parts of each file, but threads are located using the whole file. `comments_in_diff.py` reads the whole file of each side, locates the thread in it, and maps its line numbers to rows of the diff with `recount_lines`. New comments go the other way.
-- **Threads outside the hunks:** the top of the view says how many there are, for the file in a diff of one file, otherwise for the whole branch. `R` lists them all.
-- **Staged diffs:** show a thread only if its text is found in that version, as in the inline diff.
+- **Threads outside the hunks:** the top of the view says how many there are, for the file in a diff of one file, otherwise for the whole branch. `R` lists them all. `SHOW-COMMIT:` doesn't say it, as most comments aren't about that commit.
+- **Staged changes and commits:** show a thread only if its text is found in that version, as in the inline diff.

@@ -136,6 +136,13 @@ class TestStore(unittest.TestCase):
         self.assertNotIn(id, self.cli("list", "--all"))
         self.assertIn("No open thread", self.cli("reply", id, stdin="x", ok=False))
 
+    def test_tells_which_commit_the_user_looked_at(self):
+        message = comments.make_message("user", "You", "Why?")
+        self.add("On the working tree")
+        self.assertNotIn("in commit", self.cli("list"))
+        comments.add_thread(self.repo, "f.py", "new", LINES, 1, 1, message, seen_in="abc1234")
+        self.assertIn("(the user commented on this in commit abc1234)", self.cli("list"))
+
     def test_agent_adds_thread(self):
         os.mkdir(os.path.join(self.root, "sub"))
         self.cli("add", "../f.py", "9-10", stdin="Look", cwd=os.path.join(self.root, "sub"))

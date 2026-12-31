@@ -14,7 +14,7 @@ class TestCommentsInDiff(CommentsTestCase):
         super().setUp()
         self.write(self.lines(LONG), "long.txt")
         self.git("add", "long.txt")
-        self.git("commit", "-m", "Add long.txt")
+        self.git("commit", "-m", "Add long.txt", "--allow-empty")
         self.write(self.lines(self.long_with("line 20", "changed")), "long.txt")
 
     def lines(self, lines):
@@ -134,8 +134,106 @@ class TestCommentsInDiff(CommentsTestCase):
 
         self.git("commit", "-am", "Change long.txt")
         between_commits = self.open_file_diff("long.txt", base_commit=first, target_commit="HEAD", disable_stage=True)
-        self.assertNotIn(between_commits.id(), comments.states)
-        self.assertFalse(comments.gs_comment(between_commits).is_enabled())
+        self.assertEqual(self.shown_lines(between_commits), [("+changed", "+changed", False)])
+        self.comment(between_commits, self.row(between_commits, "-line 20"), text="Removed")
+        self.assertEqual(
+            self.shown_lines(between_commits), [("+changed", "+changed", False), ("-line 20", "-line 20", False)]
+        )
+        self.assertEqual(self.seen_in(), [None, self.short_hash("HEAD")])
+
+    def test_comparison_with_the_merge_base(self):
+        self.git("commit", "-am", "Change")
+        self.git("branch", "-f", "feature")
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.write(self.lines(["new", *LONG[:19], *LONG[20:]]), "long.txt")  # Has no "line 20"
+        self.git("commit", "-am", "Change on master")
+        view = self.open_file_diff("long.txt", base_commit="master...feature", disable_stage=True)
+        self.comment(view, self.row(view, "-line 20"), text="Removed")
+        self.comment(view, self.row(view, r"\+changed"))
+        self.assertEqual(self.shown_lines(view), [("+changed", "+changed", False), ("-line 20", "-line 20", False)])
+        self.assertEqual(self.seen_in(), [self.short_hash("feature")] * 2)
+
+    def seen_in(self):
+        return [t["seen_in"] for t in self.threads()]
+
+    def short_hash(self, name):
+        return self.git("rev-parse", "--short", name).strip()
+
+    def open_commit(self, commit="HEAD", **kwargs):
+        self.window.run_command("gs_show_commit", {"commit_hash": commit, **kwargs})
+        view = self.window.active_view()
+        self.addCleanup(view.close)
+        return view
+
+    def test_commit(self):
+        self.add("f.txt", 3)  # Before committing it
+        self.add("long.txt", 2)
+        self.git("commit", "-am", "Change both")
+        view = self.open_commit()
+        self.assertEqual(self.shown_lines(view), [("+C", "+C", False)])
+        self.assertEqual(self.notice(view), [])
+
+        self.comment(view, self.row(view, "-line 20"), text="Removed")
+        self.assertEqual(self.shown_lines(view), [("+C", "+C", False), ("-line 20", "-line 20", False)])
+        self.assertEqual(self.seen_in(), [None, None, self.short_hash("HEAD")])
+
+        # The commit message has no lines to comment on
+        self.select(view, 0)
+        view.run_command("gs_comment")
+        self.assertNotEqual(self.window.active_panel(), f"output.{comments.EDITOR_PANEL}")
+
+        # The parent doesn't have the lines
+        view.run_command("gs_show_commit_open_previous_commit")
+        self.assertEqual(comments.states[view.id()].shown, [])
+        view.run_command("gs_show_commit_open_next_commit")
+        self.assertEqual(len(self.shown_lines(view)), 2)
+        yield AWAIT_WORKER
+
+    def test_drafts_belong_to_a_commit(self):
+        for text in ("one", "two"):
+            self.write(self.lines([text]), "draft.txt")
+            self.git("add", "draft.txt")
+            self.git("commit", "-m", text)
+        view = self.open_commit()
+        self.select(view, self.row(view, r"\+two"))
+        view.run_command("gs_comment")
+        self.write_comment("About two", save=False)
+        self.window.run_command("hide_panel")
+        view.run_command("gs_show_commit_open_previous_commit")
+        self.select(view, self.row(view, r"\+one"))
+        view.run_command("gs_comment")
+        self.assertEqual(self.write_comment("", save=False), "")
+        self.window.run_command("hide_panel")
+        yield AWAIT_WORKER
+
+    def test_first_and_renaming_commit(self):
+        self.git("checkout", "-q", "--orphan", "other")
+        self.git("commit", "-qam", "First")
+        self.repo = comments.store.describe_repo(self._temp_dir)
+        view = self.open_commit()
+        self.comment(view, self.row(view, r"\+C"))
+        self.assertEqual(self.shown_lines(view), [("+C", "+C", False)])
+
+        self.git("mv", "long.txt", "renamed.txt")
+        self.write(self.lines(self.long_with("line 30", "changed too")), "renamed.txt")
+        self.git("commit", "-qam", "Rename")
+        view = self.open_commit()
+        self.comment(view, self.row(view, "-line 30"))
+        self.assertEqual(self.shown_lines(view), [("-line 30", "-line 30", False)])
+        self.git("checkout", "-qf", "master")
+        yield AWAIT_WORKER
+
+    def test_commit_panel_has_no_comments(self):
+        self.git("commit", "-am", "Change")
+        self.add("f.txt", 3)
+        self.window.run_command("gs_show_commit_info", {"commit_hash": "HEAD"})
+        panel = self.window.find_output_panel("show_commit_info")
+        self.addCleanup(self.window.destroy_output_panel, "show_commit_info")
+        yield lambda: panel.find(r"^\+C$", 0)
+        panel.run_command("gs_show_commit_refresh")
+        self.assertNotIn(panel.id(), comments.states)
+        self.assertFalse(comments.gs_comment(panel).is_enabled())
+        yield AWAIT_WORKER
 
     def test_does_not_comment_on_a_file_that_changed_meanwhile(self):
         view = self.open_file_diff()

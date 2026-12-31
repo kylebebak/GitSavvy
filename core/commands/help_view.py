@@ -172,6 +172,13 @@ class gs_show_commit_help(GsAbstractOpenHelp):
     [g]            show in graph
     [j]/[k]        go to previous/next hunk
 
+    ### Comments ###
+    [r]            comment on the line or selection, or reply
+    [E]            edit your last comment
+    [x]/[X]        resolve thread, reopen it
+    [[]/[]]        go to previous/next thread
+    [R]            show all open threads
+
     ### Other ###
     [w]            ignore white space
     [?]            show this help

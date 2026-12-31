@@ -46,4 +46,5 @@ Line numbers are those of the file on disk. To answer an existing thread, use `r
 - Never read or edit the JSON file behind this directly.
 - Only the user resolves threads. Don't look for a way to do it, and don't ask for it.
 - Pass your own name with `--name`.
+- If a thread says that the user commented on it in a commit, they were looking at that version. Use `git show <commit>` to see it, but make changes in the working tree, and don't rewrite the commit.
 - If a thread is marked as changed since, the line number is a guess. Rely on the commented lines it shows.

@@ -117,9 +117,9 @@ In the editable file, add your own shortcuts for these commands:
 
 ## Review Comments for Coding Agents
 
-Press `r` in the inline diff or in `DIFF:` to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `E` edits your last comment, `x` resolves the thread and `X` reopens it. `GitSavvy: Agent Review` in the command palette, or `R` in the status view, the inline diff or `DIFF:`, shows all open threads with the code around them. There, `[` and `]` move between threads and `o` opens the inline diff.
+Press `r` in `INLINE:`, `DIFF:` or `SHOW-COMMIT:` to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `E` edits your last comment, `x` resolves the thread and `X` reopens it. `GitSavvy: Agent Review` in the command palette, or `R` in those views or the status view, shows all open threads with the code around them. There, `[` and `]` move between threads and `o` opens the inline diff.
 
-Comments belong to a branch, not a commit, and stay open until you resolve them. `DIFF:` shows them for uncommitted changes and for comparisons with the working tree, e.g. of a branch; not for diffs between two commits. If a comment is about lines outside the shown changes, the top of the view says so.
+Comments belong to a branch, not a commit, and stay open until you resolve them. Views of the working tree always show them. Views of a commit, a comparison or the staged changes show them if the commented lines are the same there. If a comment is about lines outside the changes shown in `DIFF:`, the top of the view says so.
 
 Resolved comments are deleted after 30 days. They are stored in `~/.local/share/gitsavvy/comments`, outside of your repository.
 

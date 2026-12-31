@@ -22,7 +22,16 @@ from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
 from ..utils import flash
 from ..view import visible_views
-from .comments_in_diff import LineInDiff, Side, place_threads, read_side, rows_of_diff, takes_comments
+from .comments_in_diff import (
+    LineInDiff,
+    Side,
+    is_show_commit_tab,
+    place_threads,
+    read_side,
+    revision_of_side,
+    rows_of_diff,
+    takes_comments,
+)
 from .comments_placement import DiffLines, ShownThread, path_in_repo, place_thread
 from .comments_view import CommentsDocumentMixin, is_comments_view
 from .diff import is_diff_view
@@ -96,7 +105,7 @@ is_polling = False
 
 class GsCommentsListener(EventListener):
     def on_activated(self, view: sublime.View) -> None:
-        if is_comments_view(view):
+        if is_comments_view(view) or is_show_commit_tab(view):
             view.run_command("gs_comments_refresh")  # HEAD or the files may have changed
         # Working tree diffs refresh themselves.
         elif view.id() not in states and is_inline_diff_view(view) and view.id() in diff_view_hunks:
@@ -156,7 +165,7 @@ def refresh_visible_views() -> None:
 class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
     def run(self, edit: sublime.Edit) -> None:
         view = self.view
-        if is_diff_view(view) and not takes_comments(view):
+        if not (is_comments_view(view) or is_inline_diff_view(view) or takes_comments(view)):
             return
         try:
             repo = store.describe_repo(self.repo_path)
@@ -176,7 +185,7 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
         hidden_count = 0
         if is_comments_view(view):
             shown = self.draw_comments_document(view, repo, threads)
-        elif is_diff_view(view):
+        elif takes_comments(view):
             shown, hidden_count = place_threads(self, view, repo, threads) if threads else ([], 0)
         else:
             shown = self.find_rows(repo, threads) if threads else []
@@ -357,9 +366,8 @@ class gs_comment(CommentCommand):
             return
 
         path = path_in_repo(repo, settings.get("git_savvy.file_path"))
-        commit = settings.get("git_savvy.inline_diff_view.target_commit")
-        repo = repo._replace(commit=commit or repo.commit)
-        open_new_thread_editor(view, repo, path, side, text, commented[0], commented[-1])
+        seen_in = settings.get("git_savvy.inline_diff_view.target_commit")
+        open_new_thread_editor(view, repo, path, side, text, commented[0], commented[-1], seen_in)
 
     def start_thread_in_diff(self, repo: Repo) -> None:
         view = self.view
@@ -378,10 +386,13 @@ class gs_comment(CommentCommand):
         text = read_side(self, view, repo, path, rows.files_by_path[path], side)
         if any(text[n - 1 : n] != [line_text] for n, line_text in commented.items()):
             # E.g. an agent edited the file, and the lines may be elsewhere now
-            view.run_command("gs_diff_refresh", {"sync": False, "preserve_history": True})
+            if is_diff_view(view):
+                view.run_command("gs_diff_refresh", {"sync": False, "preserve_history": True})
             flash(view, "The file has changed, please try again")
             return
-        open_new_thread_editor(view, repo, path, side, text, min(commented), max(commented))
+        revision = revision_of_side(self, view, "new")
+        seen_in = self.git("rev-parse", "--short", revision).strip() if revision else None
+        open_new_thread_editor(view, repo, path, side, text, min(commented), max(commented), seen_in)
 
 
 def commented_side(selected: list[LineInDiff]) -> tuple[Side, dict[LineNo, str]]:
@@ -392,15 +403,24 @@ def commented_side(selected: list[LineInDiff]) -> tuple[Side, dict[LineNo, str]]
 
 
 def open_new_thread_editor(
-    view: sublime.View, repo: Repo, path: str, side: Side, text: list[str], start: int, end: int
+    view: sublime.View,
+    repo: Repo,
+    path: str,
+    side: Side,
+    text: list[str],
+    start: int,
+    end: int,
+    seen_in: str | None,
 ) -> None:
     line_range = f"{start}-{end}" if start != end else str(start)
     open_editor(
         view,
-        (repo.common_dir, repo.branch, path, side, start, end),
+        (repo.common_dir, repo.branch, path, side, start, end, seen_in),
         f"Comment on {path}:{line_range}{' (removed)' if side == 'old' else ''}",
         "",
-        lambda body: void(store.add_thread(repo, path, side, text, start, end, store.make_message("user", USER, body))),
+        lambda body: void(
+            store.add_thread(repo, path, side, text, start, end, store.make_message("user", USER, body), seen_in)
+        ),
     )
 
 

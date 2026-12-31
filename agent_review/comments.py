@@ -179,15 +179,27 @@ def make_message(from_: str, name: str, body: str) -> dict[str, str]:
 
 
 def add_thread(
-    repo: Repo, path: str, side: str, lines: list[str], start: int, end: int, message: dict[str, str]
+    repo: Repo,
+    path: str,
+    side: str,
+    lines: list[str],
+    start: int,
+    end: int,
+    message: dict[str, str],
+    seen_in: str | None = None,
 ) -> Thread:
-    """Comment on the lines `start` to `end` of a file with the content `lines`."""
+    """
+    Comment on the lines `start` to `end` of a file with the content `lines`.
+
+    `seen_in` is the commit the user looked at, if it wasn't the working tree or the index.
+    """
     if not 1 <= start <= end <= len(lines):
         raise CommentsError(f"{path} has {len(lines)} lines")
     thread = {
         "id": uuid.uuid4().hex[:6],
         "branch": repo.branch,
         "commit": repo.commit,
+        "seen_in": seen_in,
         "path": path,
         "side": side,
         "start": start,
@@ -336,6 +348,8 @@ def format_thread(thread: Thread, root: str) -> str:
     output = [f"## {thread['id']} {thread['path']}:{start}" + (f"-{end}" if end != start else "")]
     if notes:
         output.append(f"({notes[0]})")
+    if seen_in := thread.get("seen_in"):  # Older threads don't have it
+        output.append(f"(the user commented on this in commit {seen_in})")
     output.append("Commented lines:")
     output += [f"    {line}" for line in thread["text"]]
     for message in thread["messages"]:
