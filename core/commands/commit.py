@@ -7,24 +7,21 @@ import sublime
 from sublime_plugin import EventListener, TextCommand, ViewEventListener, WindowCommand
 
 from ...common import util
-from ..diff_colors import add_rules
 from ..fns import flatten
 from ..git_command import GitCommand, GitSavvyError
 from ..parse_diff import space_out_diff
 from ..runtime import enqueue_on_worker, text_command
-from ..settings import GitSavvySettings, SettingsMixin
+from ..settings import SettingsMixin
 from ..ui_mixins.quick_panel import LogHelperMixin
 from ..utils import focus_view
 from ..view import replace_view_content
-from . import diff_highlighter, multi_selector
+from . import diff_highlighter
 from .diff import DECODE_ERROR_MESSAGE, compute_reference_document
 
 __all__ = (
     "gs_commit",
     "gs_prepare_commit_refresh_diff",
-    "gs_commit_view_unstage_in_all_mode",
     "gs_commit_view_do_commit",
-    "gs_commit_view_sign",
     "gs_commit_view_close",
     "gs_commit_log_helper",
     "GsPrepareCommitFocusEventListener",
@@ -34,36 +31,10 @@ __all__ = (
 
 from ..git_mixins.history import LogEntry
 
-COMMIT_HELP_TEXT_EXTRA = """##
-## "<tab>"       at the very first char to see the recent log
-"""
-
-HELP_WHEN_PATCH_IS_VISIBLE = """\
-## In the diff below, [o] will open the file under the cursor.
-## [ctrl+r]      to navigate between files
-"""
-HELP_WHEN_UNSTAGING_IS_POSSIBLE = """\
-## [u]/[U]       to unstage
-"""
-HELP_WHEN_DISCARDING_IS_POSSIBLE = """\
-## [d]/[D]       to discard changes
-"""
-HELP_WHEN_UNDOING_IS_POSSIBLE = """\
-## [{key}+z]{space}     to undo
-""".format(key=util.super_key, space=" " * (5 - len(util.super_key)))
-
-COMMIT_HELP_TEXT = (
-    f"""\
+COMMIT_HELP_TEXT = f"""\
 ## To make a commit, type your commit message and press {util.super_key}-ENTER.
-## To cancel the commit, close the window. To sign off on the commit,
-## press {util.super_key}-S.
-"""
-    + COMMIT_HELP_TEXT_EXTRA
-)
-
-COMMIT_SIGN_TEXT = """
-
-Signed-off-by: {name} <{email}>
+##
+## "<tab>"       at the very first char to see the recent log
 """
 
 COMMIT_TITLE = "COMMIT: {}"
@@ -106,12 +77,10 @@ class gs_commit(WindowCommand, GitCommand):
             settings.set("git_savvy.commit_view", True)
             settings.set("git_savvy.commit_view.include_unstaged", include_unstaged)
             settings.set("git_savvy.commit_view.automatically_switched_to_all", False)
-            settings.set("git_savvy.diff_view.in_cached_mode", not include_unstaged)
             settings.set("git_savvy.commit_view.amend", amend)
             util.view.mark_as_lintable(view)
 
             view.set_syntax_file("Packages/GitSavvy/syntax/make_commit.sublime-syntax")
-            augment_color_scheme(view)
 
             title = COMMIT_TITLE.format(os.path.basename(repo_path))
             view.set_name(title)
@@ -137,7 +106,7 @@ class gs_commit(WindowCommand, GitCommand):
             with util.file.safe_open(merge_msg_path, "r") as f:
                 initial_text += f.read()
 
-        initial_text += "\n\n" + generate_help_text(view)
+        initial_text += "\n\n" + COMMIT_HELP_TEXT
 
         commit_help_extra_path = os.path.join(self.repo_path, ".commit_help")
         if os.path.exists(commit_help_extra_path):
@@ -146,29 +115,6 @@ class gs_commit(WindowCommand, GitCommand):
 
         replace_view_content(view, initial_text)
         view.run_command("gs_prepare_commit_refresh_diff")
-
-
-def augment_color_scheme(view: sublime.View) -> None:
-    settings = GitSavvySettings()
-    colors = settings.get("colors").get("commit")
-    if not colors:
-        return
-
-    style = {"background": colors["multiselect_foreground"], "foreground": colors["multiselect_background"]}
-    add_rules(view, {multi_selector.MULTISELECT_SCOPE: style})
-
-
-def generate_help_text(view: sublime.View, with_patch_commands: bool = False) -> str:
-    settings = view.settings()
-    help_text = COMMIT_HELP_TEXT
-    if with_patch_commands:
-        help_text += HELP_WHEN_PATCH_IS_VISIBLE
-        help_text += HELP_WHEN_UNSTAGING_IS_POSSIBLE
-        if not settings.get("git_savvy.diff_view.in_cached_mode"):
-            help_text += HELP_WHEN_DISCARDING_IS_POSSIBLE
-        if settings.get("git_savvy.diff_view.history"):
-            help_text += HELP_WHEN_UNDOING_IS_POSSIBLE
-    return help_text
 
 
 class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
@@ -217,22 +163,18 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
         if not raw_diff_text and (show_patch or show_stat) and not include_unstaged:
             settings.set("git_savvy.commit_view.include_unstaged", True)
             settings.set("git_savvy.commit_view.automatically_switched_to_all", True)
-            settings.set("git_savvy.diff_view.in_cached_mode", False)
             view.run_command("gs_prepare_commit_refresh_diff", {"sync": sync, "just_switched": True})
             return
 
         try:
             diff_text = raw_diff_text.decode("utf-8")
-            has_decoding_errors = False
         except UnicodeDecodeError:
-            has_decoding_errors = True
             diff_text = DECODE_ERROR_MESSAGE
             diff_text += "\n-- Partially decoded output follows; � denotes decoding errors --\n\n"
             diff_text += raw_diff_text.decode("utf-8", "replace")
-        settings.set("git_savvy.diff_view.has_decoding_errors", has_decoding_errors)
         diff_text = space_out_diff(diff_text)
 
-        final_text = generate_help_text(view, with_patch_commands=show_patch and bool(diff_text))
+        final_text = COMMIT_HELP_TEXT
         if diff_text:
             final_text += ("\n" + diff_text) if show_patch or show_stat else ""
         else:
@@ -303,7 +245,6 @@ class gs_prepare_commit_refresh_diff(TextCommand, GitCommand):
             self.git_throwing_silently("diff", "--cached", "--quiet")
         except GitSavvyError:
             settings.set("git_savvy.commit_view.include_unstaged", False)
-            settings.set("git_savvy.diff_view.in_cached_mode", True)
             view.run_command("gs_prepare_commit_refresh_diff", {"sync": False, "just_switched": True})
 
     def the_empty_sha(self) -> str:
@@ -332,22 +273,6 @@ def commit_view_prelude(view: sublime.View) -> str:
     if prelude_regions:
         return "".join(view.substr(r) for r in prelude_regions)
     return ""
-
-
-class gs_commit_view_unstage_in_all_mode(TextCommand, GitCommand):
-    def run(self, edit: sublime.Edit, whole_file: bool = False) -> None:
-        view = self.view
-        self.add_all_tracked_files()
-        settings = view.settings()
-        settings.set("git_savvy.commit_view.include_unstaged", False)
-        settings.set("git_savvy.diff_view.in_cached_mode", True)
-        view.run_command("gs_diff_stage_or_reset_hunk", {"whole_file": whole_file})
-
-        history = settings.get("git_savvy.diff_view.history") or []
-        if history:
-            args, patch, cursor_pts, in_cached_mode = history.pop()
-            history.append((["add", "-u"], patch, cursor_pts, in_cached_mode))
-            settings.set("git_savvy.diff_view.history", history)
 
 
 class GsPrepareCommitFocusEventListener(ViewEventListener):
@@ -540,24 +465,6 @@ def mark_all_diff_views(window: sublime.Window, repo_path: str) -> list[sublime.
 def is_relevant_diff_view(view: sublime.View, repo_path: str) -> bool:
     settings = view.settings()
     return settings.get("git_savvy.diff_view") and settings.get("git_savvy.repo_path") == repo_path
-
-
-class gs_commit_view_sign(TextCommand, GitCommand):
-    """
-    Sign off on the commit with full name and email.
-    """
-
-    def run(self, edit):
-        config_name = self.git("config", "user.name").strip()
-        config_email = self.git("config", "user.email").strip()
-        commit_message = extract_commit_message(self.view)
-
-        sign_text = COMMIT_SIGN_TEXT.format(name=config_name, email=config_email)
-        new_commit_message = commit_message.rstrip() + sign_text + "\n"
-
-        view_text = self.view.substr(sublime.Region(0, self.view.size()))
-        new_view_text = new_commit_message + view_text[len(commit_message) :]
-        replace_view_content(self.view, new_view_text)
 
 
 class gs_commit_view_close(TextCommand, GitCommand):

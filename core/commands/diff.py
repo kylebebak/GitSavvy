@@ -1379,10 +1379,7 @@ class gs_diff_stage_or_reset_hunk(TextCommand, GitCommand):
         self.view.settings().set("git_savvy.diff_view.history", history)
         self.view.settings().set("git_savvy.diff_view.just_hunked", patch)
 
-        if self.view.settings().get("git_savvy.commit_view"):
-            self.view.run_command("gs_prepare_commit_refresh_diff")
-        else:
-            self.view.run_command("gs_diff_refresh")
+        self.view.run_command("gs_diff_refresh")
         # Ideally we would compute the next WorkingDirState but that's not
         # trivial, so we just ask for it:
         self.view.run_command("gs_update_status")
@@ -1749,9 +1746,7 @@ class gs_diff_undo(TextCommand, GitCommand):
 
         args, stdin, cursors, in_cached_mode = history.pop()
         if args[0] == "add":
-            if args[1] == "-u":
-                self.unstage_all_files()
-            elif args[1] == "--intent-to-add":
+            if args[1] == "--intent-to-add":
                 self.undo_intent_to_add(args[2])
             elif args[1] == "--add-untracked-files":
                 self.unstage_file(*args[2])
@@ -1768,15 +1763,10 @@ class gs_diff_undo(TextCommand, GitCommand):
         settings.set("git_savvy.diff_view.history", history)
         settings.set("git_savvy.diff_view.just_hunked", stdin)
 
-        if settings.get("git_savvy.commit_view"):
-            self.view.run_command("gs_prepare_commit_refresh_diff")
-        else:
-            self.view.run_command("gs_diff_refresh")
+        self.view.run_command("gs_diff_refresh")
 
         # The cursor is only applicable if we're still in the same cache/stage mode
-        if settings.get("git_savvy.diff_view.in_cached_mode") == in_cached_mode or settings.get(
-            "git_savvy.commit_view"
-        ):
+        if settings.get("git_savvy.diff_view.in_cached_mode") == in_cached_mode:
             set_and_show_cursor(self.view, cursors)
 
 

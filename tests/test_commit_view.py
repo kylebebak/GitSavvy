@@ -110,3 +110,7 @@ class TestExtractCommitMessage(DeferrableTestCase):
         self.assertTrue(commit_view.find_by_selector("git-savvy.diff"))
 
         self.assertEqual("", extract_commit_message(commit_view).rstrip())
+        # Changes can only be staged and unstaged in the other views
+        text = commit_view.substr(sublime.Region(0, commit_view.size()))
+        self.assertEqual(text.count("## To make a commit"), 1)
+        self.assertNotIn("unstage", text)
