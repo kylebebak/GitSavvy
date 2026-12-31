@@ -47,7 +47,7 @@ class GsAbstractOpenHelp(GsTextCommand):
 
 
 class gs_blame_help(GsAbstractOpenHelp):
-    title = "blame help"
+    title = "BLAME: help"
     key_bindings = dedent("""\
     ### Actions ###
     [enter]        show all commands
@@ -76,7 +76,7 @@ class gs_blame_help(GsAbstractOpenHelp):
 
 
 class gs_inline_diff_help(GsAbstractOpenHelp):
-    title = "inline help"
+    title = "INLINE: help"
     key_bindings = dedent("""\
     ### Open ###
     [f]            full diff: all files, or the whole commit
@@ -116,7 +116,7 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
 
 
 class gs_diff_help(GsAbstractOpenHelp):
-    title = "diff help"
+    title = "DIFF: help"
     key_bindings = dedent("""\
     ### Open ###
     [i]            inline diff of the file under the cursor
@@ -157,7 +157,7 @@ class gs_diff_help(GsAbstractOpenHelp):
 
 
 class gs_show_commit_help(GsAbstractOpenHelp):
-    title = "show-commit help"
+    title = "SHOW-COMMIT: help"
     key_bindings = dedent("""\
     ### Open ###
     [i]            inline diff of the file under the cursor
@@ -182,7 +182,7 @@ class gs_show_commit_help(GsAbstractOpenHelp):
 
 
 class gs_show_file_at_commit_help(GsAbstractOpenHelp):
-    title = "file help"
+    title = "FILE: help"
     key_bindings = dedent("""\
     ### Open ###
     [i]            inline diff of this file
@@ -203,7 +203,7 @@ class gs_show_file_at_commit_help(GsAbstractOpenHelp):
 
 
 class gs_log_graph_help(GsAbstractOpenHelp):
-    title = "graph help"
+    title = "GRAPH: help"
     key_bindings = dedent("""\
     [space]        select commit; [{cr}+space] to clear the selection
     [enter]        open main menu with additional commands
@@ -235,7 +235,7 @@ class gs_log_graph_help(GsAbstractOpenHelp):
 
 
 class gs_line_history_help(GsAbstractOpenHelp):
-    title = "line history help"
+    title = "LOG: help"
     key_bindings = dedent("""\
     ### Actions ###
     [o]            open commit; on `#issues`, open a browser
@@ -249,7 +249,7 @@ class gs_line_history_help(GsAbstractOpenHelp):
 
 
 class gs_stash_help(GsAbstractOpenHelp):
-    title = "stash help"
+    title = "STASH: help"
     key_bindings = dedent("""\
     ### Actions ###
     [enter]        Open action panel

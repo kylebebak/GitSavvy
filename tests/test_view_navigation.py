@@ -346,7 +346,7 @@ class TestViewNavigation(GitRepoTestCase):
         diff_view.run_command("gs_diff_help")
         help_view = self.window.active_view()
         self.views.append(help_view)
-        self.assertEqual(help_view.name(), "diff help")
+        self.assertEqual(help_view.name(), "DIFF: help")
         self.assertTrue(help_view.is_read_only())
         self.assertEqual(self.line(help_view), "### Open ###")
         self.window.focus_view(diff_view)
