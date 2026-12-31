@@ -1709,12 +1709,10 @@ class gs_diff_navigate(GsNavigate):
 
     offset = 0
     log_position = True
-    shrink_to_cursor = False
     in_chunks = False
 
     def run(self, edit: sublime.Edit, forward: bool = True, in_chunks: bool = False) -> None:
         self.in_chunks = in_chunks
-        self.shrink_to_cursor = not in_chunks
         super().run(edit, forward)
 
     def get_available_regions(self):

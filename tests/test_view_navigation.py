@@ -340,6 +340,17 @@ class TestViewNavigation(GitRepoTestCase):
         self.assertTrue(diff_view.is_valid())
         yield AWAIT_WORKER
 
+    def test_navigating_a_diff_only_moves_the_cursor(self):
+        self.write("a.txt", ["new", *LINES, "new"])
+        self.write("b.txt", ["new", *LINES])
+        view = self.run_command("gs_diff", repo_path=self._temp_dir)
+        yield lambda: view.find("^@@", 0)
+        for in_chunks, line_start in ((True, ("+", "-")), (False, "@@")):
+            for forward in (True, True, False):
+                view.run_command("gs_diff_navigate", {"forward": forward, "in_chunks": in_chunks})
+                self.assertEqual([s.empty() for s in view.sel()], [True])
+                self.assertTrue(self.line(view).startswith(line_start), self.line(view))
+
     def test_help(self):
         diff_view = self.run_command("gs_diff", repo_path=self._temp_dir)
         yield AWAIT_WORKER
