@@ -6,7 +6,7 @@ scope: git-savvy.help
 contexts:
   main:
     - meta_scope: comment.git-savvy.key-bindings-menu
-    - match: '(##+) ([A-Z ]+)(?: (##+))?'
+    - match: '(##+) ([A-Za-z ]+?) (##+)'
       scope: meta.git-savvy.key-bindings-header
       captures:
         1: punctuation.definition.git-savvy.section

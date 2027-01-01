@@ -275,11 +275,11 @@ class TestViewNavigation(GitRepoTestCase):
             self.assertIn(commit, view.name())
 
         # Back to the side we left it on.  Only one of the views is open.
-        self.assertFalse(diff_view.is_valid())
+        yield lambda: not diff_view.is_valid()
         self.git("reset", "-q")
         diff_view = self.run_view_command(view, "gs_show_commit_open_next_commit")
         self.assertEqual(self.kind(diff_view), "DIFF")
-        self.assertFalse(view.is_valid())
+        yield lambda: not view.is_valid()
         yield lambda: diff_view.name().endswith(", STAGE")
 
         # A commit that wasn't opened from the diff shows the staged changes if that's all there is
@@ -403,6 +403,8 @@ class TestViewNavigation(GitRepoTestCase):
         self.assertEqual(help_view.name(), "DIFF: help")
         self.assertTrue(help_view.is_read_only())
         self.assertEqual(self.line(help_view), "### Open ###")
+        header_text = help_view.find_by_selector("support.type.git-savvy.key-bindings-header-text")
+        self.assertEqual(help_view.substr(header_text[0]), "Open")
         self.window.focus_view(diff_view)
         diff_view.run_command("gs_diff_help")
         self.assertEqual(self.window.active_view(), help_view)
