@@ -72,9 +72,11 @@ def is_comments_view(view: sublime.View) -> bool:
 
 
 class CommentsDocumentMixin(GitCommand):
-    def draw_comments_document(self, view: sublime.View, repo: Repo, threads: list[Thread]) -> list[ShownThread]:
+    def draw_comments_document(
+        self, view: sublime.View, repo: Repo, threads: list[Thread], resolved_count: int
+    ) -> list[ShownThread]:
         files = self.read_files(repo, sorted({t["path"] for t in threads}))
-        document = make_document(repo, threads, files)
+        document = make_document(repo, threads, resolved_count, files)
         if view.substr(sublime.Region(0, view.size())) != document.text or has_lost_colors(view):
             replace_view_content(view, document.text)
             whole_files = {path: (join_lines(lines, " -"), join_lines(lines, " +")) for path, lines in files.items()}
@@ -124,12 +126,17 @@ def join_lines(typed_lines: list[TypedLine], types: str) -> str:
     return "\n".join(line for type_, line in typed_lines if type_ in types)
 
 
-def make_document(repo: Repo, threads: list[Thread], files: dict[str, list[TypedLine]]) -> CommentsDocument:
+def make_document(
+    repo: Repo, threads: list[Thread], resolved_count: int, files: dict[str, list[TypedLine]]
+) -> CommentsDocument:
     waiting = sum(not store.waits_for_agent(t) for t in threads)
+    summary = f"{len(threads)} open, {waiting} waiting for you" if threads else "No open comments"
+    if resolved_count:
+        summary += f", {resolved_count} resolved ([X] to reopen)"
     output = [
         "",
         f"  AGENT REVIEW: {os.path.basename(repo.root)}, {repo.branch}",
-        f"  {len(threads)} open, {waiting} waiting for you" if threads else "  No open comments",
+        f"  {summary}",
         "",
         "--",
     ]

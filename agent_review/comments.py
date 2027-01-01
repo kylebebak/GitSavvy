@@ -152,6 +152,12 @@ def open_threads(repo: Repo) -> list[Thread]:
     return sorted(threads, key=lambda t: (t["path"], t["start"]))
 
 
+def resolved_threads(repo: Repo) -> list[Thread]:
+    """Return the resolved threads of the branch, the one resolved last first."""
+    threads = [t for t in load(repo) if t["branch"] == repo.branch and t["resolved_at"]]
+    return sorted(threads, key=lambda t: t["resolved_at"], reverse=True)
+
+
 def find_open(threads: list[Thread], thread_id: str) -> Thread:
     for thread in threads:
         if thread["id"] == thread_id and not thread["resolved_at"]:

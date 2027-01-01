@@ -70,7 +70,7 @@ The inline diff view (`git: diff current file inline`) shows a whole file with i
 | `n` / `p`         | Go to the next / previous commit of the file                   |
 | `a` / `b`         | Fold the added / removed lines, to see the file before / after |
 | `r`               | Comment on the line or selection, or reply to a comment        |
-| `E` / `x`         | Edit your last comment / resolve the thread (`X` reopens it)   |
+| `E` / `x`         | Edit your last comment / resolve the thread (`X` reopens one)  |
 | `[` / `]`         | Go to the previous / next comment                              |
 | `R`               | Show all open comments                                         |
 | `o` / `O`         | Open the file at this version / the editable file              |
@@ -117,9 +117,9 @@ In the editable file, add your own shortcuts for these commands:
 
 ## Review Comments for Coding Agents
 
-Press `r` in `INLINE:`, `DIFF:` or `SHOW-COMMIT:` to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `E` edits your last comment, `x` resolves the thread and `X` reopens it. `GitSavvy: Agent Review` in the command palette, or `R` in those views or the status view, shows all open threads with the code around them. There, `[` and `]` move between threads and `o` opens the inline diff.
+Press `r` in `INLINE:`, `DIFF:` or `SHOW-COMMIT:` to comment on a line or selection, then ask your agent to address your comments. Its replies show up below the code. `E` edits your last comment, `x` resolves the thread and `X` reopens a resolved one. `GitSavvy: Agent Review` in the command palette, or `R` in those views or the status view, shows all open threads with the code around them. There, `[` and `]` move between threads and `o` opens the inline diff.
 
-Comments belong to a branch, not a commit, and stay open until you resolve them. Views of the working tree always show them. Views of a commit, a comparison or the staged changes show them if the commented lines are the same there. If a comment is about lines outside the changes shown in `DIFF:`, the top of the view says so.
+Comments belong to a branch, not a commit, and stay open until you resolve them. Views of the working tree always show them. Views of a commit, a comparison or the staged changes only show them if the commented lines are the same there. If a comment is about lines outside the changes shown in `DIFF:`, the top of the view says so.
 
 Resolved comments are deleted after 30 days. They are stored in `~/.local/share/gitsavvy/comments`, outside of your repository.
 

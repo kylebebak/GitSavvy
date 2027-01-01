@@ -107,9 +107,10 @@ class TestCommentsView(CommentsTestCase):
         self.assertEqual(self.header(view), "2 open, 0 waiting for you")
         view.run_command("gs_comment_resolve")
         self.assertEqual([t["id"] for t in self.threads()], [first])
+        self.assertEqual(self.header(view), "1 open, 0 waiting for you, 1 resolved ([X] to reopen)")
         view.run_command("gs_comment_navigate")
         view.run_command("gs_comment_resolve")
-        self.assertEqual(self.header(view), "No open comments")
+        self.assertEqual(self.header(view), "No open comments, 2 resolved ([X] to reopen)")
 
     def test_removed_lines_and_files(self):
         self.add("f.txt", 3, side="old", text=store.split_lines("a\nb\nc\nd\ne\nf\ng\n"))

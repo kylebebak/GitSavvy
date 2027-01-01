@@ -107,7 +107,7 @@ Tests: moved, edited, deleted and duplicated lines, two writers at once, worktre
 | --- | --- |
 | `r` | Comment on the line or selection, or reply if the cursor is on a thread |
 | `E` | Edit your last message in the thread |
-| `x` / `X` | Resolve the thread / reopen the one resolved last |
+| `x` / `X` | Resolve the thread / reopen a resolved one, from a list if there are several |
 | `[` / `]` | Previous / next thread |
 | `R` | Open the comments view |
 

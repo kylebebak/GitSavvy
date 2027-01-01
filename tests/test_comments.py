@@ -110,6 +110,24 @@ class TestComments(CommentsTestCase):
         view.run_command("gs_comment_reopen")
         self.assertEqual(len(self.shown(view)), 1)
 
+    def test_choose_which_thread_to_reopen(self):
+        view = self.open()
+        self.comment(view, 3, text="First")
+        self.comment(view, 6, text="Second")
+        for row in (3, 6):
+            self.select(view, row)
+            view.run_command("gs_comment_resolve")
+        self.assertEqual(self.shown(view), [])
+
+        with patch.object(comments, "show_quick_panel") as show_quick_panel:
+            view.run_command("gs_comment_reopen")
+        _, items, on_done = show_quick_panel.call_args.args
+        on_done([item.trigger for item in items].index("First"))
+        self.assertEqual([s[3] for s in self.shown(view)], [["First"]])
+
+        view.run_command("gs_comment_reopen")  # Only one is left
+        self.assertEqual([s[3] for s in self.shown(view)], [["First"], ["Second"]])
+
     def test_agent_changes_code_and_replies(self):
         view = self.open()
         self.comment(view, 6)

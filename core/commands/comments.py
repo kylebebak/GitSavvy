@@ -20,6 +20,7 @@ from GitSavvy.core.types import LineNo, ViewId, WindowId
 
 from ..git_command import GitCommand
 from ..runtime import enqueue_on_ui
+from ..ui__quick_panel import show_quick_panel
 from ..utils import flash
 from ..view import visible_views
 from .comments_in_diff import (
@@ -96,7 +97,6 @@ class Editor(NamedTuple):
 states: dict[ViewId, ViewState] = {}
 editors: dict[WindowId, Editor] = {}
 drafts: dict[tuple, str] = {}
-last_resolved: tuple[Repo, str] | None = None
 is_polling = False
 
 
@@ -177,14 +177,16 @@ class gs_comments_refresh(TextCommand, CommentsDocumentMixin):
         time_ = modified_at(path)
         try:
             threads = store.open_threads(repo)
+            resolved_count = len(store.resolved_threads(repo)) if is_comments_view(view) else 0
         except CommentsError as e:
             flash(view, str(e))
             threads = []
+            resolved_count = 0
         state = states.get(view.id())
         current = thread_at_cursor(view)
         hidden_count = 0
         if is_comments_view(view):
-            shown = self.draw_comments_document(view, repo, threads)
+            shown = self.draw_comments_document(view, repo, threads, resolved_count)
         elif takes_comments(view):
             shown, hidden_count = place_threads(self, view, repo, threads) if threads else ([], 0)
         else:
@@ -240,8 +242,10 @@ def lines_of_inline_diff(view: sublime.View) -> DiffLines:
 
 
 def make_phantom(view: sublime.View, shown: ShownThread) -> sublime.Phantom:
+    # At the end of the line, otherwise the card splits lines that wrap
+    end = view.line(view.text_point(shown.last, 0)).b
     return sublime.Phantom(
-        view.line(view.text_point(shown.last, 0)),
+        sublime.Region(end),
         render(shown),
         sublime.PhantomLayout.BLOCK,
         on_navigate=lambda command: view.run_command(command, {"thread_id": shown.thread["id"]}),
@@ -459,27 +463,38 @@ class gs_comment_edit(CommentCommand):
 
 class gs_comment_resolve(CommentCommand):
     def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
-        global last_resolved
         if not thread:
             flash(self.view, "No comment here")
             return
         store.resolve(repo, thread["id"])
-        last_resolved = repo, thread["id"]
         refresh_visible_views()
         flash(self.view, "Resolved, press X to reopen")
 
 
 class gs_comment_reopen(CommentCommand):
-    """Reopen the thread that was resolved last."""
+    """Reopen a resolved thread, and let the user choose if there are several."""
 
     def act(self, repo: Repo, thread: Thread | None, thread_id: str | None) -> None:
-        global last_resolved
-        if not last_resolved:
+        threads = store.resolved_threads(repo)
+
+        def on_done(index: int) -> None:
+            store.reopen(repo, threads[index]["id"])
+            refresh_visible_views()
+
+        if not threads:
             flash(self.view, "Nothing to reopen")
-            return
-        store.reopen(*last_resolved)
-        last_resolved = None
-        refresh_visible_views()
+        elif len(threads) == 1:
+            on_done(0)
+        elif window := self.view.window():
+            show_quick_panel(window, [describe_resolved(t) for t in threads], on_done)
+
+
+def describe_resolved(thread: Thread) -> sublime.QuickPanelItem:
+    return sublime.QuickPanelItem(
+        thread["messages"][0]["body"].splitlines()[0],
+        html.escape(f"{thread['path']}:{thread['start']}"),
+        f"resolved {time_ago(time.time() - store.parse_time(thread['resolved_at']))}",
+    )
 
 
 class gs_comment_navigate(GsNavigate):

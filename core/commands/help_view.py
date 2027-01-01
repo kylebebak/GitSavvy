@@ -105,7 +105,7 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
     ### Comments ###
     [r]            comment on the line or selection, or reply
     [E]            edit your last comment
-    [x]/[X]        resolve thread, reopen it
+    [x]/[X]        resolve thread, reopen one
     [[]/[]]        go to previous/next thread
     [R]            show all open threads
 
@@ -144,7 +144,7 @@ class gs_diff_help(GsAbstractOpenHelp):
     ### Comments ###
     [r]            comment on the line or selection, or reply
     [E]            edit your last comment
-    [x]/[X]        resolve thread, reopen it
+    [x]/[X]        resolve thread, reopen one
     [[]/[]]        go to previous/next thread
     [R]            show all open threads
 
@@ -175,7 +175,7 @@ class gs_show_commit_help(GsAbstractOpenHelp):
     ### Comments ###
     [r]            comment on the line or selection, or reply
     [E]            edit your last comment
-    [x]/[X]        resolve thread, reopen it
+    [x]/[X]        resolve thread, reopen one
     [[]/[]]        go to previous/next thread
     [R]            show all open threads
 
