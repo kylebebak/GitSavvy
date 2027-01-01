@@ -70,11 +70,6 @@
         "command": "gs_quick_stage_current_file_and_amend"
     },
     {
-        "caption": "git: graph (overview)",
-        "command": "gs_graph",
-        "args": { "overview": true, "show_tags": true }
-    },
-    {
         "caption": "git: graph",
         "command": "gs_graph",
         "args": { "all": true }
@@ -222,14 +217,6 @@
     {
         "caption": "git: push to branch name",
         "command": "gs_push_to_branch_name"
-    },
-    {
-        "caption": "git: ignore current file",
-        "command": "gs_ignore"
-    },
-    {
-        "caption": "git: ignore pattern",
-        "command": "gs_ignore_pattern"
     },
     {
         "caption": "git: assume file unchanged",

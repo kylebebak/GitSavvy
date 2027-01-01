@@ -287,6 +287,26 @@ class TestViewNavigation(GitRepoTestCase):
         yield lambda: diff_view.name().endswith(", STAGE")
         yield AWAIT_WORKER
 
+    def test_dashboards_replace_each_other(self):
+        def dashboards():
+            return [v.name().split(":")[0] for v in self.window.views() if v.name().endswith(f": {name}")]
+
+        name = os.path.basename(self._temp_dir)
+        view = self.run_command("gs_show_status")
+        for source, expected in (("status", "BRANCHES"), ("branch", "GRAPH"), ("graph", "STATUS")):
+            view.run_command("gs_tab_cycle", {"source": source})
+            view = self.window.active_view()
+            self.views.append(view)
+            yield AWAIT_WORKER
+            self.assertEqual(dashboards(), [expected])
+
+        # Opens a new tab.  As it's not in `tab_order`, `tab` goes to the first dashboard.
+        tags_view = self.run_command("gs_show_tags")
+        self.assertEqual(sorted(dashboards()), ["STATUS", "TAGS"])
+        tags_view.run_command("gs_tab_cycle", {"source": "tags"})
+        self.assertEqual(dashboards(), ["STATUS"])
+        yield AWAIT_WORKER
+
     def test_walk_across_a_rename(self):
         self.git("mv", "b.txt", "c.txt")
         renamed = self.commit("Rename")

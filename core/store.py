@@ -40,7 +40,6 @@ if TYPE_CHECKING:
         stashes: list[Stash]
         recent_commits: list[Commit]
         descriptions: dict[str, str]
-        default_graph_options: dict[str, str]
 
     RepoPath = str
     SubscriberKey = str

@@ -282,20 +282,6 @@
     /////////////////////////////////
 
     {
-        "keys": [" "],
-        "command": "gs_dashboard_multiselect",
-        "context": [
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["ctrl+space"],
-        "command": "gs_clear_multiselect",
-        "context": [
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
         "keys": ["o"],
         "command": "gs_status_open_file",
         "context": [
@@ -331,13 +317,6 @@
         ]
     },
     {
-        "keys": ["M"],
-        "command": "gs_status_launch_merge_tool",
-        "context": [
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
         "keys": ["l"],
         "command": "gs_status_diff_inline",
         "context": [
@@ -361,13 +340,6 @@
     {
         "keys": ["b"],
         "command": "gs_status_use_base_version",
-        "context": [
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["B"],
-        "command": "gs_merge_abort",
         "context": [
             { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
         ]
@@ -465,13 +437,6 @@
     {
         "keys": ["i"],
         "command": "gs_status_ignore_file",
-        "context": [
-            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
-        "keys": ["I"],
-        "command": "gs_status_ignore_pattern",
         "context": [
             { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
         ]
@@ -595,9 +560,15 @@
         ]
     },
     {
-        "keys": ["G"],
-        "command": "gs_graph",
-        "args": { "overview": true },
+        "keys": ["B"],
+        "command": "gs_show_branch",
+        "context": [
+            { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
+        ]
+    },
+    {
+        "keys": ["T"],
+        "command": "gs_show_tags",
         "context": [
             { "key": "setting.git_savvy.status_view", "operator": "equal", "operand": true }
         ]
@@ -1828,13 +1799,6 @@
         ]
     },
     {
-        "keys": ["s"],
-        "command": "gs_log_graph_toggle_overview",
-        "context": [
-            { "key": "setting.git_savvy.log_graph_view", "operator": "equal", "operand": true }
-        ]
-    },
-    {
         "keys": ["up"],
         "command": "gs_input_handler_go_history",
         "args": { "forward": false },
@@ -1929,15 +1893,16 @@
     },
     {
         "keys": ["tab"],
-        "command": "gs_log_graph_tab_out",
+        "command": "gs_tab_cycle",
+        "args": { "source": "graph" },
         "context": [
             { "key": "setting.git_savvy.log_graph_view", "operator": "equal", "operand": true }
         ]
     },
     {
         "keys": ["shift+tab"],
-        "command": "gs_log_graph_tab_out",
-        "args": { "reverse": true },
+        "command": "gs_tab_cycle",
+        "args": { "source": "graph", "reverse": true },
         "context": [
             { "key": "setting.git_savvy.log_graph_view", "operator": "equal", "operand": true }
         ]

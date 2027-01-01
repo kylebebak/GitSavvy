@@ -554,22 +554,8 @@ class gs_log_graph_refresh(GsTextCommand):
 
         ASCII_ART_LENGHT_LIMIT = 48
         SHORTENED_ASCII_ART = ".. / \n"
-        in_overview_mode = settings.get("git_savvy.log_graph_view.overview")
         awaiting_head_commit = True
         additional_decorations = resolve_refs_from_the_logs()
-
-        def simplify_decoration(decoration: str) -> str:
-            """Simplify decoration by omitting remote branches if they match
-            local branches.
-            """
-            decoration_parts = decoration.split(", ")
-            decoration_parts_ = [
-                d[8:] if d.startswith("HEAD -> ") else d[9:] if d.startswith("HEAD* -> ") else d
-                for d in decoration_parts
-            ]
-            return ", ".join(
-                d for d in decoration_parts if "/" not in d or d[d.index("/") + 1 :] not in decoration_parts_
-            )
 
         def format_line(line: str | GraphLine) -> str:
             nonlocal awaiting_head_commit
@@ -583,12 +569,10 @@ class gs_log_graph_refresh(GsTextCommand):
                 hash = hash.replace("*", DEFAULT_NODE_CHAR, 1)
             else:
                 hash = hash.replace("*", ROOT_NODE_CHAR, 1)
-            if len(hash) > ASCII_ART_LENGHT_LIMIT or in_overview_mode or additional_decorations:
+            if len(hash) > ASCII_ART_LENGHT_LIMIT or additional_decorations:
                 commit_hash = hash.rsplit(" ", 1)[1]
                 if len(hash) > ASCII_ART_LENGHT_LIMIT:
                     hash = f".. {DEFAULT_NODE_CHAR} {commit_hash}"
-                elif in_overview_mode:
-                    hash = hash.ljust(len(commit_hash) + 6)
 
                 if commit_hash in additional_decorations:
                     ref = additional_decorations.pop(commit_hash)
@@ -604,8 +588,6 @@ class gs_log_graph_refresh(GsTextCommand):
                     if repo_is_dirty:
                         decoration = decoration.replace("HEAD", "HEAD*", 1)
                     remember_drawn_repo_status(self.view, bool(repo_is_dirty))
-                if in_overview_mode:
-                    decoration = simplify_decoration(decoration)
                 left = f"{hash} ({decoration})"
             else:
                 left = f"{hash}"
@@ -817,32 +799,7 @@ class gs_log_graph_refresh(GsTextCommand):
         settings = self.view.settings()
         filters = settings.get("git_savvy.log_graph_view.filters")
         apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
-        overview = settings.get("git_savvy.log_graph_view.overview")
         remotes = self.current_state().get("remotes") or self.get_remotes()
-        if overview:
-            show_tags = settings.get("git_savvy.log_graph_view.show_tags")
-            args = [
-                "log",
-                "--graph",
-                "--decorate",  # set explicitly for "decorate-refs-exclude" to work
-                *[
-                    # cosmetics
-                    f"--decorate-refs-exclude=refs/remotes/{remote}/HEAD"
-                    for remote in remotes
-                ],
-                "--decorate-refs-exclude=refs/tags" if not show_tags else None,
-                "--date=format:%b %e %Y",
-                "--format={}".format("%00".join(("%h", "%D", "", "%ad, %an", "%p"))),
-                "--date-order",
-                "--exclude=refs/stash",
-                "--all",
-                "--simplify-by-decoration",
-            ]
-            if filters and apply_filters:
-                args += shlex.split(filters)
-
-            return args
-
         all_branches = settings.get("git_savvy.log_graph_view.all_branches")
         branches = settings.get("git_savvy.log_graph_view.branches")
         paths: list[str] = settings.get("git_savvy.log_graph_view.paths", [])
@@ -886,12 +843,11 @@ def prelude(view: sublime.View) -> str:
     apply_filters = settings.get("git_savvy.log_graph_view.apply_filters")
     branches = settings.get("git_savvy.log_graph_view.branches") or []
     filters = settings.get("git_savvy.log_graph_view.filters") or ""
-    overview = settings.get("git_savvy.log_graph_view.overview")
     paths = settings.get("git_savvy.log_graph_view.paths") or []
     repo_path = settings.get("git_savvy.repo_path")
 
     prelude = "\n"
-    if paths and apply_filters and not overview:
+    if paths and apply_filters:
         prelude += "  FILE: {}\n".format(" ".join(paths))
     elif repo_path:
         prelude += f"  REPO: {repo_path}\n"
@@ -916,7 +872,7 @@ def prelude(view: sublime.View) -> str:
     else:
         formatted_filters = None
 
-    if not all_branches and not overview:
+    if not all_branches:
         formatted_branches = " ".join(branches)
     else:
         formatted_branches = None
@@ -924,7 +880,7 @@ def prelude(view: sublime.View) -> str:
     prelude += "  " + "  ".join(
         filter_(
             (
-                ("OVERVIEW" if overview else "[a]ll: true" if all_branches else "[a]ll: false"),
+                ("[a]ll: true" if all_branches else "[a]ll: false"),
                 formatted_branches,
                 formatted_filters,
             )

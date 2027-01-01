@@ -717,7 +717,6 @@ from .git_mixins.branches import BranchesMixin
 from .git_mixins.checkout_discard import CheckoutDiscardMixin
 from .git_mixins.history import HistoryMixin
 from .git_mixins.ignore import IgnoreMixin
-from .git_mixins.merge import MergeMixin
 from .git_mixins.remotes import RemotesMixin
 from .git_mixins.stage_unstage import StageUnstageMixin
 from .git_mixins.stash import StashMixin
@@ -735,7 +734,6 @@ class GitCommand(
     StatusMixin,  # depends on HistoryMixin
     HistoryMixin,
     IgnoreMixin,
-    MergeMixin,
     StageUnstageMixin,
     StashMixin,
     TagsMixin,

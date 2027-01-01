@@ -95,12 +95,6 @@ def log_git(
     add_to_log(message)
 
 
-def log_process(command, cwd, env, startupinfo):
-    """Add Popen call details to debug log"""
-    message = make_log_message("subprocess.Popen", command=command, cwd=cwd, env=env, startupinfo=startupinfo)
-    add_to_log(message)
-
-
 def try_to_decode(message, name):
     try:
         return (message.decode(),)

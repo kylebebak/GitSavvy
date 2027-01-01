@@ -1,44 +1,9 @@
-import os
-
 import sublime
 from sublime_plugin import WindowCommand
 
 from ...common import util
 from ..git_command import GitCommand
 from ..ui__quick_panel import show_noop_panel, show_quick_panel
-from ..ui_mixins.input_panel import show_single_line_input_panel
-
-IGNORE_PATTERN_PROMPT = "Enter pattern to ignore:"
-
-
-class GsIgnoreCommand(WindowCommand, GitCommand):
-    """
-    Add a `.gitignore` entry for the provided relative path or pattern
-    at the Git repo's root.
-    """
-
-    def run(self, file_path_or_pattern=None):
-        if not file_path_or_pattern:
-            file_path_or_pattern = self.file_path
-
-        self.add_ignore(os.path.join("/", file_path_or_pattern))  # ty: ignore[no-matching-overload]
-        self.window.status_message(f"Ignored file `{file_path_or_pattern}`.")
-        util.view.refresh_gitsavvy(self.window.active_view())
-
-
-class GsIgnorePatternCommand(WindowCommand, GitCommand):
-    """
-    Prompt the user for an ignore pattern and, once entered, create
-    a corresponding `.gitignore` entry at the Git repo's root.
-    """
-
-    def run(self, pre_filled=None):
-        show_single_line_input_panel(IGNORE_PATTERN_PROMPT, pre_filled or "", self.on_done)
-
-    def on_done(self, ignore_pattern):
-        self.add_ignore(ignore_pattern)
-        self.window.status_message(f"Ignored pattern `{ignore_pattern}`.")
-        util.view.refresh_gitsavvy(self.window.active_view())
 
 
 class GsAssumeUnchangedCommand(WindowCommand, GitCommand):

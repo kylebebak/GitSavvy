@@ -33,9 +33,7 @@ __all__ = (
     "gs_status_unstage_all_files",
     "gs_status_discard_all_changes",
     "gs_status_ignore_file",
-    "gs_status_ignore_pattern",
     "gs_status_stash",
-    "gs_status_launch_merge_tool",
     "gs_status_use_commit_version",
     "gs_status_use_base_version",
     "gs_status_navigate_file",
@@ -157,10 +155,7 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
       [p] push current branch               [t][c] create stash
       [P] pull current branch               [t][u] create stash including untracked files
                                             [t][g] create stash of staged changes only
-      [I] add .gitignore pattern            [t][d] drop stash
-
-      [M] launch external merge tool
-      [B] abort merge
+                                            [t][d] drop stash
 
       ###########
       ## OTHER ##
@@ -169,7 +164,8 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
       [enter]     open main menu
       [O]         show most recent commit
       [g]         show graph repo history
-      [G]         show overview of branches and tags
+      [B]         show branches
+      [T]         show tags
       [R]         show agent review comments
       [?]         toggle this help menu
       [tab]       transition to next dashboard
@@ -195,9 +191,6 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
 
       [l] diff file inline                  [f] diff all files
       [e] diff file                         [F] show staged changes
-
-      [space] to select multiple items
-      [ctrl-space] to clear selection
     """
         + _template_help
     )
@@ -219,9 +212,6 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
 
                                             [f] diff all files
                                             [F] show staged changes
-
-      [space] to select multiple items
-      [ctrl-space] to clear selection
     """
         + _template_help
     )
@@ -613,7 +603,6 @@ class gs_status_stage_file(StatusInterfaceCommand):
             self.stage_file(*file_paths, force=False)
             self.window.status_message("Staged files successfully.")
             self.interface.refresh_repo_status_and_render()
-            self.view.run_command("gs_clear_multiselect")
 
 
 class gs_status_unstage_file(StatusInterfaceCommand):
@@ -637,7 +626,6 @@ class gs_status_unstage_file(StatusInterfaceCommand):
             else:
                 self.window.status_message("Reset files successfully.")
             self.interface.refresh_repo_status_and_render()
-            self.view.run_command("gs_clear_multiselect")
 
 
 class gs_status_discard_changes_to_file(StatusInterfaceCommand):
@@ -652,7 +640,6 @@ class gs_status_discard_changes_to_file(StatusInterfaceCommand):
         if untracked_files or unstaged_files:
             self.window.status_message("Successfully discarded changes.")
             self.interface.refresh_repo_status_and_render()
-            self.view.run_command("gs_clear_multiselect")
 
         if self.get_selected_subjects("staged"):
             self.window.status_message("Staged files cannot be discarded.  Unstage them first.")
@@ -784,19 +771,6 @@ class gs_status_ignore_file(StatusInterfaceCommand):
             self.interface.refresh_repo_status_and_render()
 
 
-class gs_status_ignore_pattern(StatusInterfaceCommand):
-    """
-    For the first file that is selected or under a cursor (other
-    selections/cursors will be ignored), prompt the user for
-    a new pattern to `.gitignore`, prefilled with the filename.
-    """
-
-    def run(self, edit: sublime.Edit) -> None:
-        file_paths = self.get_selected_subjects("staged", "unstaged", "untracked", "added", "merge-conflicts")
-        if file_paths:
-            self.window.run_command("gs_ignore_pattern", {"pre_filled": file_paths[0]})
-
-
 class gs_status_stash(StatusInterfaceCommand):
     """
     Run action from status dashboard to stash commands. Need to have this command to
@@ -828,20 +802,6 @@ class gs_status_stash(StatusInterfaceCommand):
             self.window.run_command("gs_stash_pop", {"stash_id": ids[0]})
         elif action == "drop":
             self.window.run_command("gs_stash_drop", {"stash_id": ids[0]})
-
-
-class gs_status_launch_merge_tool(StatusInterfaceCommand):
-    """
-    Launch external merge tool for selected file.
-    """
-
-    def run(self, edit: sublime.Edit) -> None:
-        file_paths = self.get_selected_subjects("staged", "unstaged", "untracked", "added", "merge-conflicts")
-        if len(file_paths) > 1:
-            sublime.error_message("You can only launch merge tool for a single file at a time.")
-            return
-
-        sublime.set_timeout_async(lambda: self.launch_tool_for_file(file_paths[0]), 0)
 
 
 class gs_status_use_commit_version(StatusInterfaceCommand):

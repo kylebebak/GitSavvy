@@ -214,8 +214,7 @@ class gs_log_graph_help(GsAbstractOpenHelp):
     key_bindings = dedent("""\
     [space]        select commit; [{cr}+space] to clear the selection
     [enter]        open main menu with additional commands
-    [s]            toggle to overview mode
-    [a]            toggle --all / in overview mode: toggle tags
+    [a]            toggle --all
 
     [o]            open commit in a new view; on `#issues`, open a browser
     [m]/[M]        toggle commit panel on the bottom, [M] to also focus the panel

@@ -152,7 +152,6 @@ class gs_dashboard_multiselect(TextCommand):
             navigation_command = {
                 "tags": "gs_tags_navigate_tag",
                 "branch": "gs_branches_navigate_branch",
-                "status": "gs_status_navigate_file",
             }.get(view.settings().get("git_savvy.interface"))
             if navigation_command:
                 view.run_command(navigation_command)
