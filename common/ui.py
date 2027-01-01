@@ -130,7 +130,6 @@ class Interface(metaclass=_PrepareInterface):
 
     @classmethod
     def create_view(cls, window: sublime.Window, repo_path: str) -> Interface:
-        window = sublime.active_window()
         view = window.new_file()
 
         view.settings().set("git_savvy.repo_path", repo_path)
