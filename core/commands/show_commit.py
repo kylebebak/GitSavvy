@@ -302,17 +302,23 @@ class gs_show_commit_open_next_commit(TextCommand, GitCommand):
     def open_working_tree_diff(self, window: sublime.Window, file_path: str | None) -> None:
         repo_path = self.repo_path
         this_id = (repo_path, file_path, None, None)
+        closed_diff: diff.ClosedDiff | None = self.view.settings().get("git_savvy.show_commit_view.closed_diff")
         is_open = any(diff.compute_identifier_for_view(view) == this_id for view in window.views())
+        in_cached_mode: bool | None
+        if is_open:
+            in_cached_mode = None  # Keep showing the side the user left it on
+        elif closed_diff:
+            in_cached_mode = closed_diff["in_cached_mode"]
+        else:
+            in_cached_mode = self.has_only_staged_changes(file_path)
         window.run_command(
-            "gs_diff",
-            {
-                "repo_path": repo_path,
-                "file_path": file_path,
-                # An open view keeps showing the side the user left it on
-                "in_cached_mode": None if is_open else self.has_only_staged_changes(file_path),
-            },
+            "gs_diff", {"repo_path": repo_path, "file_path": file_path, "in_cached_mode": in_cached_mode}
         )
         if diff_view := window.active_view():
+            if closed_diff and not is_open:
+                diff_view.settings().set("git_savvy.diff_view.history", closed_diff["history"])
+            if self.view.element() is None:  # Not a panel
+                self.view.close()
             is_clean = not self.git("status", "--porcelain", "--", file_path).strip()
             flash(diff_view, "No uncommitted changes." if is_clean else "On the working tree")
 

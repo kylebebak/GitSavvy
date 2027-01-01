@@ -274,17 +274,40 @@ class TestViewNavigation(GitRepoTestCase):
             self.assertEqual(self.run_view_command(view, "gs_show_commit_open_next_commit"), view)
             self.assertIn(commit, view.name())
 
-        # Back to the view as we left it
-        self.assertEqual(self.run_view_command(view, "gs_show_commit_open_next_commit"), diff_view)
-        self.assertTrue(diff_view.name().endswith(", STAGE"))
-        yield AWAIT_WORKER
-        # Without an open view, show the staged changes as that's all there is
+        # Back to the side we left it on.  Only one of the views is open.
+        self.assertFalse(diff_view.is_valid())
+        self.git("reset", "-q")
+        diff_view = self.run_view_command(view, "gs_show_commit_open_next_commit")
+        self.assertEqual(self.kind(diff_view), "DIFF")
+        self.assertFalse(view.is_valid())
+        yield lambda: diff_view.name().endswith(", STAGE")
+
+        # A commit that wasn't opened from the diff shows the staged changes if that's all there is
+        self.git("add", ".")
+        view = self.run_command(
+            "gs_show_commit", commit_hash=commits[0], **({"only_file": self.path("b.txt")} if only_file else {})
+        )
         diff_view.close()
-        self.window.focus_view(view)
         yield AWAIT_WORKER
         diff_view = self.run_view_command(view, "gs_show_commit_open_next_commit")
         self.assertEqual(self.kind(diff_view), "DIFF")
         yield lambda: diff_view.name().endswith(", STAGE")
+        yield AWAIT_WORKER
+
+    def test_undo_still_works_after_visiting_a_commit(self):
+        self.write("b.txt", self.changed("line 30", "changed b"))
+        diff_view = self.run_command("gs_diff", repo_path=self._temp_dir, file_path=self.path("b.txt"))
+        yield lambda: diff_view.find("changed b", 0)
+        self.go_to(diff_view, "+changed b")
+        diff_view.run_command("gs_diff_stage_or_reset_hunk", {"reset": True})
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+        view = self.run_view_command(diff_view, "gs_diff_open_previous_commit")
+        self.assertEqual(self.kind(view), "SHOW-COMMIT")
+        diff_view = self.run_view_command(view, "gs_show_commit_open_next_commit")
+        self.assertEqual(self.kind(diff_view), "DIFF")
+        diff_view.run_command("gs_diff_undo")
+        self.assertEqual(self.git("status", "--porcelain").strip(), "M b.txt")
         yield AWAIT_WORKER
 
     def test_dashboards_replace_each_other(self):

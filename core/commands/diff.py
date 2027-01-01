@@ -61,8 +61,10 @@ __all__ = (
 
 from collections.abc import Callable, Iterable, Iterator
 from typing import (
+    Any,
     Literal,
     NamedTuple,
+    TypedDict,
 )
 
 from ..git_mixins.history import EMPTY_TREE
@@ -82,6 +84,11 @@ type MatchPosition = PositionFromFile | PositionFromDiff
 class HunkLineWithB(NamedTuple):
     line: HunkLine
     b: LineNo
+
+
+class ClosedDiff(TypedDict):
+    in_cached_mode: bool
+    history: list[Any]  # What undo needs
 
 
 DIFF_HISTORY: dict[ViewId, list[str]] = defaultdict(list)
@@ -703,6 +710,19 @@ class gs_diff_open_previous_commit(TextCommand, GitCommand):
             return
         if window := view.window():
             window.run_command("gs_show_commit", {"commit_hash": commit_hash, "only_file": file_path})
+            if (commit_view := window.active_view()) and commit_view != view:
+                remember_closed_diff(view, commit_view)
+                view.close()
+
+
+def remember_closed_diff(view: sublime.View, commit_view: sublime.View) -> None:
+    """Let the commit view keep what we need to reopen the diff as the user left it."""
+    settings = view.settings()
+    closed_diff: ClosedDiff = {
+        "in_cached_mode": bool(settings.get("git_savvy.diff_view.in_cached_mode")),
+        "history": settings.get("git_savvy.diff_view.history") or [],
+    }
+    commit_view.settings().set("git_savvy.show_commit_view.closed_diff", closed_diff)
 
 
 class gs_diff_open_next_commit(TextCommand):
@@ -733,8 +753,9 @@ def walk_from_shown_commit(view: sublime.View, command: str) -> None:
             "only_file": settings.get("git_savvy.file_path"),
         },
     )
-    if commit_view := window.active_view():
+    if (commit_view := window.active_view()) and commit_view != view:
         commit_view.run_command(command)
+        view.close()
 
 
 class gs_diff_toggle_setting(TextCommand):
