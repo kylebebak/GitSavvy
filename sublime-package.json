@@ -1,0 +1,189 @@
+{
+    "contributions": {
+        "settings": [
+            {
+                "file_patterns": ["/GitSavvy.sublime-settings"],
+                "schema": {
+                    "$id": "sublime://settings/GitSavvy",
+                    "definitions": {
+                        "color": {
+                            "type": "string",
+                            "markdownDescription": "A color, e.g. `#0af`, `#0af1` (with alpha) or `#00aaff`"
+                        },
+                        "multiselect_colors": {
+                            "type": "object",
+                            "properties": {
+                                "multiselect_foreground": { "$ref": "#/definitions/color" },
+                                "multiselect_background": { "$ref": "#/definitions/color" }
+                            },
+                            "additionalProperties": false
+                        },
+                        "rgb_color": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "markdownDescription": "A color of the form `#rrggbb`"
+                        },
+                        "flags_by_command": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "array",
+                                "items": { "type": "string" }
+                            }
+                        }
+                    },
+                    "type": "object",
+                    "properties": {
+                        "git_path": {
+                            "anyOf": [
+                                { "type": "string" },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "default": { "type": "string" },
+                                        "osx": { "type": "string" },
+                                        "linux": { "type": "string" },
+                                        "windows": { "type": "string" }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            ],
+                            "default": "",
+                            "markdownDescription": "Path to the git binary, or one for each platform. If empty, search `PATH` for `git`"
+                        },
+                        "env": {
+                            "type": "object",
+                            "additionalProperties": { "type": "string" },
+                            "markdownDescription": "Environment variables for git. Environment and project variables are expanded, e.g. `\"PATH\": \"${project_path}/venv/bin:${PATH}\"`"
+                        },
+                        "api_tokens": {
+                            "type": "object",
+                            "additionalProperties": { "type": "string" },
+                            "markdownDescription": "GitHub API tokens by host, e.g. `\"github.com\"`. The environment variable `GITHUB_TOKEN` is used for hosts without one"
+                        },
+                        "show_commit_diff": {
+                            "enum": ["full", "stat", true, false],
+                            "default": "full",
+                            "markdownDescription": "What to show below the commit message: the `\"full\"` diff, only the `\"stat\"`, or nothing (`false`)"
+                        },
+                        "colors": {
+                            "type": "object",
+                            "properties": {
+                                "log_graph": {
+                                    "type": "object",
+                                    "properties": {
+                                        "commit_dot_foreground": { "$ref": "#/definitions/color" },
+                                        "commit_dot_background": { "$ref": "#/definitions/color" },
+                                        "path_foreground": { "$ref": "#/definitions/color" },
+                                        "path_background": { "$ref": "#/definitions/color" },
+                                        "commit_dot_above_foreground": { "$ref": "#/definitions/color" },
+                                        "commit_dot_above_background": { "$ref": "#/definitions/color" },
+                                        "path_above_foreground": { "$ref": "#/definitions/color" },
+                                        "path_above_background": { "$ref": "#/definitions/color" },
+                                        "multiselect_foreground": { "$ref": "#/definitions/color" },
+                                        "multiselect_background": { "$ref": "#/definitions/color" }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "diff": { "$ref": "#/definitions/multiselect_colors" },
+                                "dashboard": { "$ref": "#/definitions/multiselect_colors" },
+                                "inline_diff": {
+                                    "type": "object",
+                                    "properties": {
+                                        "added": { "$ref": "#/definitions/rgb_color" },
+                                        "removed": { "$ref": "#/definitions/rgb_color" },
+                                        "staged": { "$ref": "#/definitions/rgb_color" }
+                                    },
+                                    "additionalProperties": false,
+                                    "markdownDescription": "These get mixed into the background of your color scheme. `added` and `removed` are also used in all other diffs"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "markdownDescription": "Colors by view. This replaces the default as a whole, so copy all of it"
+                        },
+                        "diff_syntax_highlighting_max_lines": {
+                            "type": ["integer", "null"],
+                            "minimum": 0,
+                            "default": null,
+                            "markdownDescription": "Diffs with more lines than this don't get syntax colors, only red and green. `null` means no limit, `0` turns syntax colors off"
+                        },
+                        "hide_diff_syntax_highlighting_on_minimap": {
+                            "type": "boolean",
+                            "default": true,
+                            "markdownDescription": "Show only red and green on the minimap of diffs, which makes scrolling faster. Doesn't affect the inline diff"
+                        },
+                        "show_panel_for": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "uniqueItems": true,
+                            "default": [],
+                            "markdownDescription": "Git commands whose output is always shown in a panel, e.g. `pull` or `push`"
+                        },
+                        "commit_ruler_first_line_length": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 50,
+                            "markdownDescription": "Where to show a ruler for the first line of a commit message"
+                        },
+                        "commit_ruler_message_line_length": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 72,
+                            "markdownDescription": "Where to show a ruler for the other lines of a commit message"
+                        },
+                        "git_status_in_status_bar": {
+                            "type": "boolean",
+                            "default": true,
+                            "markdownDescription": "Show the git status in the status bar"
+                        },
+                        "global_flags": {
+                            "$ref": "#/definitions/flags_by_command",
+                            "markdownDescription": "Flags to always add **after** a git command, e.g. `\"commit\": [\"--cleanup=strip\"]`"
+                        },
+                        "global_pre_flags": {
+                            "$ref": "#/definitions/flags_by_command",
+                            "markdownDescription": "Flags to always add **before** a git command, e.g. `\"commit\": [\"-c\", \"commit.gpgsign=true\"]`"
+                        },
+                        "sort_by_recent_in_branch_dashboard": {
+                            "type": "boolean",
+                            "default": false,
+                            "markdownDescription": "Sort branches by their commit date, not by their name"
+                        },
+                        "group_by_distance_to_head_in_branch_dashboard": {
+                            "type": "boolean",
+                            "default": true,
+                            "markdownDescription": "Group branches by their distance to HEAD. Requires git 2.41"
+                        },
+                        "blame_detect_move_or_copy_within": {
+                            "enum": ["file", "commit", "all_commits"],
+                            "default": "file",
+                            "markdownDescription": "Where the blame view looks for moved or copied lines"
+                        },
+                        "tab_order": {
+                            "type": "array",
+                            "items": { "enum": ["status", "branch", "tags", "graph"] },
+                            "uniqueItems": true,
+                            "default": ["status", "branch", "graph"],
+                            "markdownDescription": "The dashboards that `tab` goes through, in this order"
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            {
+                "file_patterns": ["/*.sublime-project"],
+                "schema": {
+                    "properties": {
+                        "settings": {
+                            "properties": {
+                                "GitSavvy": {
+                                    "$ref": "sublime://settings/GitSavvy",
+                                    "markdownDescription": "GitSavvy settings for this project"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
