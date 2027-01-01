@@ -276,6 +276,13 @@
             { "key": "setting.git_savvy.comments_view", "operator": "equal", "operand": true }
         ]
     },
+    {
+        "keys": ["?"],
+        "command": "gs_comments_view_help",
+        "context": [
+            { "key": "setting.git_savvy.comments_view", "operator": "equal", "operand": true }
+        ]
+    },
 
     /////////////////////////////////
     // STATUS VIEW - SELECTED FILE //

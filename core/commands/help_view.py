@@ -15,6 +15,7 @@ __all__ = (
     "gs_inline_diff_help",
     "gs_diff_help",
     "gs_show_commit_help",
+    "gs_comments_view_help",
     "gs_show_file_at_commit_help",
     "gs_log_graph_help",
     "gs_line_history_help",
@@ -185,6 +186,21 @@ class gs_show_commit_help(GsAbstractOpenHelp):
     [M]            toggle between a full view and a panel
     [m]            minimize to a panel, or close if already minimized
     [{cr}-,]       Change Settings for current syntax
+    """)
+
+
+class gs_comments_view_help(GsAbstractOpenHelp):
+    title = "AGENT REVIEW: help"
+    key_bindings = dedent("""\
+    ### Comments ###
+    [r]            reply
+    [E]            edit your last comment
+    [x]/[X]        resolve thread, reopen one
+    [[]/[]]        go to previous/next thread
+
+    ### Other ###
+    [o]            inline diff of the file under the cursor
+    [?]            show this help
     """)
 
 
