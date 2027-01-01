@@ -124,7 +124,7 @@ class TagsInterface(ui.ReactiveInterface, GitCommand):
                                       [shift-tab] transition to previous dashboard
       [h] open tag on GitHub (if configured)
       [o] show commit
-      [g] show log graph
+      [g] show in graph
 
       [space] to select multiple items
       [ctrl-space] to clear selection

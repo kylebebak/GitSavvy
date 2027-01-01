@@ -91,52 +91,16 @@ PROJECT_MSG = """
 """.replace(" ", "&nbsp;")
 
 
-class KeyboardSettingsListener(EventListener):
+class ProjectSettingsListener(EventListener):
     def on_post_window_command(self, window, command, args):
-        if command == "edit_settings":
-            if args.get("user_file", "").endswith(".sublime-project"):
-                w = sublime.active_window()
-                view = w.active_view()
-                data = window.project_data()
-                if view and "GitSavvy" not in data.get("settings", {}):
-                    sublime.set_timeout_async(lambda: view.show_popup(PROJECT_MSG, max_width=550))
-            else:
-                w = sublime.active_window()
-                w.focus_group(1)
-                right_view = w.active_view()
-                if not right_view:
-                    return
-                filename = os.path.basename(right_view.file_name() or "")
-                if not filename:
-                    return
-
-                w.focus_group(0)
-                for r in sublime.find_resources(filename):
-                    if r.startswith("Packages/") and "/GitSavvy/syntax/" in r:
-                        w.run_command("open_file", {"file": "${packages}/" + r[9:]})
-                w.focus_group(1)
-
-
-class GsEditSettingsCommand(WindowCommand):
-    """
-    For some reasons, the command palette doesn't trigger `on_post_window_command` for
-    dev version of Sublime Text. The command palette would call `gs_edit_settings` and
-    subsequently trigger `on_post_window_command`.
-    Ref: https://github.com/sublimehq/sublime_text/issues/2234
-    """
-
-    def run(self, **kwargs):
-        self.window.run_command("edit_settings", kwargs)
+        if command == "edit_settings" and args.get("user_file", "").endswith(".sublime-project"):
+            view = sublime.active_window().active_view()
+            data = window.project_data()
+            if view and "GitSavvy" not in data.get("settings", {}):
+                sublime.set_timeout_async(lambda: view.show_popup(PROJECT_MSG, max_width=550))
 
 
 class GsEditProjectSettingsCommand(WindowCommand):
-    """
-    For some reasons, the command palette doesn't trigger `on_post_window_command` for
-    dev version of Sublime Text. The command palette would call `gs_edit_settings` and
-    subsequently trigger `on_post_window_command`.
-    Ref: https://github.com/sublimehq/sublime_text/issues/2234
-    """
-
     def run(self):
         project_file_name = self.window.project_file_name()
         project_data = self.window.project_data()

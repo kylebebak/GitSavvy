@@ -123,7 +123,7 @@ class BranchInterface(ui.ReactiveInterface, GitCommand):
       [t] configure tracking                        [u] unset upstream on selected branch
 
       [f] open diff                                 [l] show log in a quick panel
-      [F] open diff from merge base                 [g] show branch graph
+      [F] open diff from merge base                 [g] show in graph
       [H] compare commit history                    [E] edit branch description
 
       [space] to select multiple items

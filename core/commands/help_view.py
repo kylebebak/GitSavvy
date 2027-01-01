@@ -66,13 +66,12 @@ class gs_blame_help(GsAbstractOpenHelp):
     [alt+>]        Blame next commit
 
     ### Navigation ###
-    [g]            show (commit under cursor) in graph
+    [g]            show in graph
     [h]            move through the current chunks
     [j]/[k]        go to previous/next chunk
 
     ### Other ###
     [?]            show this help
-    [{cr}-,]       Change Settings for current syntax
     """)
 
 
@@ -98,7 +97,7 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
     [m]            amend previous commit
 
     ### Navigation ###
-    [g]            show context in graph
+    [g]            show in graph
     [n]/[p]        show next/previous revision of this file
     [j]/[k]        go to previous/next hunk
     [alt+j]/[alt+k]  same, but also stop at staged changes
@@ -112,7 +111,6 @@ class gs_inline_diff_help(GsAbstractOpenHelp):
 
     ### Other ###
     [?]            show this help
-    [{cr}-,]       Change Settings for current syntax
     """)
 
 
@@ -153,7 +151,6 @@ class gs_diff_help(GsAbstractOpenHelp):
     [w]            ignore white space
     [+]/[-]        show more/less context lines
     [?]            show this help
-    [{cr}-,]       Change Settings for current syntax
     """)
 
 
@@ -185,7 +182,6 @@ class gs_show_commit_help(GsAbstractOpenHelp):
     [?]            show this help
     [M]            toggle between a full view and a panel
     [m]            minimize to a panel, or close if already minimized
-    [{cr}-,]       Change Settings for current syntax
     """)
 
 
@@ -252,7 +248,6 @@ class gs_log_graph_help(GsAbstractOpenHelp):
     [?]            show this help
     [tab]          transition to next dashboard
     [shift-tab]    transition to previous dashboard
-    [{cr}-,]       Change Settings for current syntax
     """)
 
 
@@ -282,5 +277,4 @@ class gs_stash_help(GsAbstractOpenHelp):
 
     ### Other ###
     [?]            show this help
-    [{cr}-,]       Change Settings for current syntax
     """)

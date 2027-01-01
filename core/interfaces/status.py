@@ -162,8 +162,8 @@ class StatusInterface(ui.ReactiveInterface, GitCommand):
       ###########
 
       [enter]     open main menu
+      [g]         graph
       [O]         show most recent commit
-      [g]         show graph repo history
       [B]         show branches
       [T]         show tags
       [R]         show agent review comments
